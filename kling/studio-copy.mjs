@@ -1,9 +1,9 @@
 import { copyCatalog } from "../site-language.mjs";
 
 export const studioText = copyCatalog(`
-Create video and still images with Kling in ImaginiaAI Studio.|ImaginiaAI 스튜디오에서 Kling으로 영상과 이미지를 만들어 보세요.|ImaginiaAIスタジオでKlingを使って動画や静止画を作成できます。|在 ImaginiaAI 工作室使用 Kling 制作视频和静态图片。|Créez des vidéos et des images fixes avec Kling dans ImaginiaAI Studio.
+Create video and still images with Kling in toastai Studio.|toastai 스튜디오에서 Kling으로 영상과 이미지를 만들어 보세요.|toastaiスタジオでKlingを使って動画や静止画を作成できます。|在 toastai 工作室使用 Kling 制作视频和静态图片。|Créez des vidéos et des images fixes avec Kling dans toastai Studio.
 Return to original studio|기존 스튜디오로 돌아가기|元のスタジオに戻る|返回原工作室|Retour au studio d’origine
-ImaginiaAI / Creation tools|ImaginiaAI / 제작 도구|ImaginiaAI / 制作ツール|ImaginiaAI / 创作工具|ImaginiaAI / Outils de création
+toastai / Creation tools|toastai / 제작 도구|toastai / 制作ツール|toastai / 创作工具|toastai / Outils de création
 Make a film from a prompt or keyframes, edit a source clip, or create a high-resolution still.|프롬프트나 키프레임으로 영상을 만들거나, 원본 영상 편집과 고해상도 이미지 제작을 해 보세요.|プロンプトやキーフレームから動画を作成したり、元の動画を編集したり、高解像度の静止画を作成したりできます。|通过提示词或关键帧制作视频，也可编辑原始片段或创建高分辨率静态图。|Créez un film à partir d’un prompt ou d’images clés, montez un clip source ou créez une image fixe en haute résolution.
 Checking studio connection…|스튜디오 연결 확인 중…|スタジオの接続を確認中…|正在检查工作室连接……|Vérification de la connexion au studio…
 Open admin sign-in ↗|관리자 로그인 열기 ↗|管理者ログインを開く ↗|打开管理员登录 ↗|Ouvrir la connexion administrateur ↗
@@ -49,7 +49,7 @@ Auto|자동|自動|自动|Automatique
 Demo mode · {reason} Preview settings only.|데모 모드 · {reason} 설정 미리보기만 가능해요.|デモモード · {reason} 設定のプレビューのみ可能です。|演示模式 · {reason} 仅可预览设置。|Mode démo · {reason} Seul l’aperçu des réglages est disponible.
 FAL_KEY is empty.|fal.ai 연결이 설정되지 않았어요.|fal.aiへの接続が設定されていません。|fal.ai 连接尚未配置。|La connexion à fal.ai n’est pas configurée.
 Live mode · Generation uses your fal.ai credits.|실시간 모드 · 생성 시 fal.ai 크레딧이 사용됩니다.|ライブモード · 生成にはfal.aiのクレジットを使用します。|实时模式 · 生成会使用你的 fal.ai 积分。|Mode réel · La génération utilise vos crédits fal.ai.
-Live generation requires an ImaginiaAI admin session.|실시간 생성에는 ImaginiaAI 관리자 로그인이 필요합니다.|ライブ生成にはImaginiaAIの管理者ログインが必要です。|实时生成需要 ImaginiaAI 管理员登录。|La génération réelle nécessite une session administrateur ImaginiaAI.
+Live generation requires an toastai admin session.|실시간 생성에는 toastai 관리자 로그인이 필요합니다.|ライブ生成にはtoastaiの管理者ログインが必要です。|实时生成需要 toastai 管理员登录。|La génération réelle nécessite une session administrateur toastai.
 Preview request|요청 미리보기|リクエストをプレビュー|预览请求|Prévisualiser la demande
 Generate with Kling|Kling으로 생성|Klingで生成|使用 Kling 生成|Générer avec Kling
 Studio connection unavailable. Refresh to retry.|스튜디오에 연결할 수 없어요. 새로고침해 다시 시도하세요.|スタジオに接続できません。再読み込みしてお試しください。|无法连接工作室，请刷新后重试。|Connexion au studio indisponible. Actualisez pour réessayer.
