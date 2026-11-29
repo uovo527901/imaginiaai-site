@@ -1,6 +1,7 @@
 import { maxImageBytes, maxReferences, models } from "./catalog.mjs";
 import { studioText } from "./studio-copy.mjs";
 import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
+import { generationComingSoon, showGenerationComingSoon, videoGenerationEnabled } from "../generation-availability.mjs";
 
 const language = readSiteLanguage("en");
 const translate = (source, values) => studioText(language, source, values);
@@ -8,6 +9,7 @@ localizeStaticPage(language, translate);
 
 const endpoint = "/.netlify/functions/kling";
 const byId = id => document.getElementById(id);
+const studio = byId("studio");
 const inputs = byId("inputs");
 const submit = byId("submit");
 const check = byId("check");
@@ -108,6 +110,13 @@ async function request(url, options) {
 }
 
 async function connect() {
+  if (!videoGenerationEnabled) {
+    byId("connection").textContent = generationComingSoon;
+    inputs.disabled = false;
+    studio.noValidate = true;
+    submit.textContent = translate("Generate with Kling");
+    return;
+  }
   try {
     session = await request(endpoint);
     byId("connection").textContent = session.demo
@@ -227,8 +236,12 @@ async function poll(job, attempts) {
   }
 }
 
-byId("studio").addEventListener("submit", async event => {
+studio.addEventListener("submit", async event => {
   event.preventDefault();
+  if (!videoGenerationEnabled) {
+    showGenerationComingSoon();
+    return;
+  }
   if (!session?.authorized || submit.disabled) return;
   submit.disabled = true;
   output.replaceChildren();

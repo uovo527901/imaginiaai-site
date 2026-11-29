@@ -107,6 +107,10 @@ exports.handler = async (event) => {
     }
 
     // 영상 만들기 - RunPod
+    if (action === "generate" || action === "runpod.generate") {
+      const { generationComingSoon, videoGenerationEnabled } = await import("../../generation-availability.mjs");
+      if (!videoGenerationEnabled) return failure(503, generationComingSoon);
+    }
     if (action === "generate") {
       if (!RUNPOD_API_KEY || !RUNPOD_ENDPOINT_ID) return failure(200, "RunPod 키가 설정이 안 됐어요.");
       return success({ message: "RunPod 호출 준비됨" });

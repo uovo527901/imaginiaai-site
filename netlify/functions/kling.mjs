@@ -1,4 +1,5 @@
 import { maxImageBytes, maxReferences, models } from "../../kling/catalog.mjs";
+import { generationComingSoon, videoGenerationEnabled } from "../../generation-availability.mjs";
 import { hasAdminSession } from "./gallery.mjs";
 
 const falQueue = "https://queue.fal.run";
@@ -223,6 +224,7 @@ async function falStatus(apiKey, taskId) {
 }
 
 export default async function kling(request) {
+  if (!videoGenerationEnabled) return json({ error: generationComingSoon }, 503);
   const apiKey = process.env.FAL_KEY?.trim();
   const demo = !apiKey;
   const authorized = demo || hasAdminSession(request.headers.get("cookie"));

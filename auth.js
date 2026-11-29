@@ -4,6 +4,7 @@
 // ============================================================
 
 import { bindHomeMessage, homeText } from "./homepage-copy.mjs";
+import { generationComingSoon, videoGenerationEnabled } from "./generation-availability.mjs";
 
 (function () {
 
@@ -81,7 +82,8 @@ import { bindHomeMessage, homeText } from "./homepage-copy.mjs";
     modal.innerHTML =
       '<div style="background:#fff;border-radius:16px;padding:28px;max-width:400px;width:100%;color:#111;">' +
       '<h2 data-auth-copy style="font-size:22px;margin:0 0 8px 0;">로그인해 주세요</h2>' +
-      '<p data-auth-copy style="font-size:14px;color:#555;margin:0 0 16px 0;">로그인한 사람만 하루 3번까지 영상을 만들 수 있어요.</p>' +
+      '<p data-auth-copy style="font-size:14px;color:#555;margin:0 0 16px 0;">' +
+      (videoGenerationEnabled ? "로그인한 사람만 하루 3번까지 영상을 만들 수 있어요." : generationComingSoon) + '</p>' +
       '<label data-auth-copy style="font-size:14px;">이메일</label>' +
       '<input id="imaginia-email" type="email" placeholder="email@example.com" style="width:100%;padding:12px;margin:6px 0 12px 0;border:1px solid #ddd;border-radius:8px;font-size:15px;box-sizing:border-box;" />' +
       '<label data-auth-copy style="font-size:14px;">비밀번호</label>' +
@@ -193,6 +195,7 @@ import { bindHomeMessage, homeText } from "./homepage-copy.mjs";
   }
 
   function protectGenerate() {
+    if (!videoGenerationEnabled) return;
     document.addEventListener("click", function (e) {
       var target = e.target;
       if (!target?.closest?.("[data-home-generate]")) return;

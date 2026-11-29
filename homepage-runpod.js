@@ -3,8 +3,10 @@
 // ============================================================
 
 import { bindHomeMessage, homeText } from "./homepage-copy.mjs";
+import { videoGenerationEnabled } from "./generation-availability.mjs";
 
 (function () {
+  if (!videoGenerationEnabled) return;
 
   var RUNPOD_URL = "/actions";
   var POLL_MAX = 60;

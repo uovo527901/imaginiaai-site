@@ -1,6 +1,8 @@
 // Netlify Function: runpod-generate
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return { statusCode: 405, body: JSON.stringify({ ok: false }) };
+  const { generationComingSoon, videoGenerationEnabled } = await import("../../generation-availability.mjs");
+  if (!videoGenerationEnabled) return { statusCode: 503, body: JSON.stringify({ ok: false, error: generationComingSoon }) };
   const apiKey = process.env.RUNPOD_API_KEY || "";
   const endpointId = process.env.RUNPOD_ENDPOINT_ID || "";
   if (!apiKey) return { statusCode: 503, body: JSON.stringify({ ok: false, reason: "no-key" }) };

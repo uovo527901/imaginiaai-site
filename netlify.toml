@@ -5,6 +5,9 @@
 [functions.actions]
   node_bundler = "esbuild"
 
+[functions."runpod-generate*"]
+  node_bundler = "esbuild"
+
 [[redirects]]
   from = "/actions"
   to = "/.netlify/functions/actions"
