@@ -11,7 +11,7 @@ const observer = new MutationObserver((records) => {
 });
 let selected = "KO";
 let displayed = "KO";
-let picker;
+let restoreSelection;
 let request;
 let refreshTimer;
 
@@ -131,10 +131,7 @@ async function fetchTranslations(language, texts, signal) {
       body: JSON.stringify({ language, texts: items }),
       signal,
     });
-    if (!response.ok) {
-      const details = await response.json().catch(() => null);
-      throw new Error(details?.code === "DEEPL_NOT_CONFIGURED" ? "DeepL 연결이 아직 설정되지 않았습니다." : "번역하지 못했습니다. 다시 시도해 주세요.");
-    }
+    if (!response.ok) throw new Error("Translation request failed");
     const { translations: translated } = await response.json();
     if (!Array.isArray(translated) || translated.length !== items.length || translated.some((text) => typeof text !== "string")) {
       throw new Error("Invalid translation response");
@@ -168,23 +165,23 @@ async function refresh() {
     showLanguage(language, current);
     showStatus("");
     if (current.some(({ trimmed }) => !dictionary.has(trimmed))) scheduleRefresh();
-  } catch (error) {
+  } catch {
     if (request !== controller) return;
     observer.disconnect();
     controller.abort();
     selected = displayed;
-    if (picker) picker.value = displayed;
-    showStatus(error.message === "DeepL 연결이 아직 설정되지 않았습니다." ? error.message : "번역하지 못했습니다. 다시 시도해 주세요.");
+    restoreSelection(displayed);
+    showStatus("번역하지 못했습니다. 다시 시도해 주세요.");
     if (displayed !== "KO") observe();
   } finally {
     if (request === controller) request = null;
   }
 }
 
-export function selectHomepageLanguage(control) {
-  if (!Object.hasOwn(homepageLanguages, control.value)) return;
-  picker = control;
-  selected = control.value;
+export function selectHomepageLanguage(language, onError) {
+  if (!Object.hasOwn(homepageLanguages, language)) return;
+  restoreSelection = onError;
+  selected = language;
   request?.abort();
   request = null;
   clearTimeout(refreshTimer);

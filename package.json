@@ -2,6 +2,7 @@
   "name": "imaginiaai-site",
   "private": true,
   "dependencies": {
-    "@netlify/database": "2.0.4"
+    "@netlify/database": "2.0.4",
+    "openai": "7.65.0"
   }
 }

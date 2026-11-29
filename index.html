@@ -3080,8 +3080,10 @@ a{
 }
 </style>
 <style>
-.homepage-language-picker:focus-within{outline:2px solid #54E0FF;outline-offset:2px}
-.homepage-language-picker select{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0}
+.homepage-language-trigger:focus{outline:2px solid #54E0FF;outline-offset:2px}
+.homepage-language-menu{position:fixed;z-index:1;min-width:10rem;max-height:min(22rem, 55vh);overflow-y:auto;overscroll-behavior:contain;padding:0.25rem;border-radius:0.5rem;background:#fff;color:#000;box-shadow:0 4px 16px #0003}
+.homepage-language-option{display:block;width:100%;padding:0.375rem 0.625rem;border-radius:0.25rem;color:#000;text-align:left}
+.homepage-language-option:hover,.homepage-language-option:focus-visible{background:#f3f4f6;color:#000}
 #homepage-language-status:not(:empty){position:fixed;right:0.75rem;top:calc(var(--safe-area-inset-top, 0px) + 3.5rem);max-width:calc(100% - 1.5rem);padding:0.5rem 0.75rem;border:1px solid #ffffff33;border-radius:0.75rem;background:#060B12;color:#F2F7FF;font-size:0.875rem;pointer-events:none}
 </style>
 <link rel="stylesheet" href="/copy-protection.css">
@@ -3094,6 +3096,108 @@ a{
 import { galleryLanguages, galleryTranslations, galleryTextFields, galleryWorkText, localizedGalleryWork, savedGalleryText } from "./gallery-localization.js";
 import { homepageLanguages } from "./homepage-languages.mjs";
 import { selectHomepageLanguage } from "./homepage-translation.mjs";
+
+function HomepageLanguagePicker() {
+  const [open, setOpen] = Y.useState(false);
+  const [language, setLanguage] = Y.useState("KO");
+  const picker = Y.useRef(null);
+  const trigger = Y.useRef(null);
+  const menu = Y.useRef(null);
+
+  Y.useLayoutEffect(() => {
+    if (!open) return;
+    const positionMenu = () => {
+      const anchor = trigger.current.getBoundingClientRect();
+      const width = menu.current.offsetWidth;
+      const maxLeft = document.documentElement.clientWidth - width - 8;
+      menu.current.style.top = `${anchor.bottom + 4}px`;
+      menu.current.style.left = `${Math.max(8, Math.min(anchor.right - width, maxLeft))}px`;
+    };
+    positionMenu();
+    menu.current.querySelector('[aria-checked="true"]')?.focus();
+    const closeOutside = (event) => {
+      if (!picker.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    window.addEventListener("resize", positionMenu);
+    window.addEventListener("scroll", positionMenu, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      window.removeEventListener("resize", positionMenu);
+      window.removeEventListener("scroll", positionMenu, true);
+    };
+  }, [open]);
+
+  function closeMenu() {
+    trigger.current.focus();
+    setOpen(false);
+  }
+
+  function navigateMenu(event) {
+    if (event.key === "Escape" || event.key === "Tab") {
+      if (event.key === "Escape") event.preventDefault();
+      closeMenu();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const options = Array.from(menu.current.children);
+    const index = options.indexOf(document.activeElement);
+    const offset = event.key === "ArrowDown" ? 1 : -1;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 :
+      (index + offset + options.length) % options.length;
+    options[next].focus();
+  }
+
+  return u("div", {
+    ref: picker,
+    className: "relative shrink-0",
+    translate: "no",
+    lang: "ko",
+    onBlur: (event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    },
+    children: [
+      t("button", {
+        ref: trigger,
+        type: "button",
+        "aria-label": "언어",
+        "aria-haspopup": "menu",
+        "aria-expanded": open,
+        className: "homepage-language-trigger flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/[0.03] pl-2.5 pr-2 text-sm font-bold",
+        onClick: () => setOpen(!open),
+        onKeyDown: (event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          if (open) menu.current.querySelector('[aria-checked="true"]')?.focus();
+          else setOpen(true);
+        },
+        children: "🌐 언어",
+      }),
+      open && t("div", {
+        ref: menu,
+        role: "menu",
+        "aria-label": "언어",
+        className: "homepage-language-menu text-sm",
+        onKeyDown: navigateMenu,
+        children: Object.entries(homepageLanguages).map(([id, label]) => t("button", {
+          type: "button",
+          role: "menuitemradio",
+          "aria-checked": id === language,
+          tabIndex: -1,
+          className: "homepage-language-option",
+          lang: id.toLowerCase(),
+          onClick: () => {
+            closeMenu();
+            setLanguage(id);
+            selectHomepageLanguage(id, setLanguage);
+          },
+          children: label,
+        }, id)),
+      }),
+    ],
+  });
+}
 
 const homeHeroClips = [
   "/hero-media/robot-battle.mp4",
@@ -3294,10 +3398,7 @@ function Ml(){Tn(null),gz(!0)}function Vl(){if(Pv)return;gz(!1)}function ft(){if
       ]})
     ]}),
     u("div",{className:"flex flex-wrap items-center gap-2",children:[
-      u("label",{className:"homepage-language-picker relative flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-white/[0.03] pl-2.5 pr-2 text-sm font-bold",translate:"no",lang:"ko",children:[
-        t("span",{"aria-hidden":"true",children:"🌐 언어"}),
-        t("select",{"aria-label":"언어",defaultValue:"KO",onChange:(event)=>selectHomepageLanguage(event.currentTarget),children:Object.entries(homepageLanguages).map(([id,label])=>t("option",{value:id,lang:id.toLowerCase(),children:label},id))})
-      ]}),
+      t(HomepageLanguagePicker,{}),
       t("span",{id:"homepage-language-status",role:"status",translate:"no",lang:"ko"}),
       t("a",{href:"#pricing",className:"flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-white/20 bg-white/[0.03] px-3.5 text-sm",children:"요금제"}),
       k7?u(WA,{children:[
