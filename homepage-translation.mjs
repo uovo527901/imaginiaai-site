@@ -10,8 +10,8 @@ const observer = new MutationObserver((records) => {
   }
 });
 let selected = "KO";
-let displayed = "KO";
-let restoreSelection;
+let bundledCopy;
+let attempted = new Set();
 let request;
 let refreshTimer;
 
@@ -80,11 +80,11 @@ function writeEntry(entry, next) {
   entry.rendered = next;
 }
 
-function showLanguage(language, copy) {
+function showLanguage(language, copy, fallback) {
   observer.disconnect();
   const dictionary = translations.get(language);
   for (const { entries, text, trimmed } of copy) {
-    const translated = dictionary?.get(trimmed);
+    const translated = dictionary?.get(trimmed) ?? fallback?.(language, trimmed);
     if (!translated || translated === trimmed) {
       entries.forEach((entry) => writeEntry(entry, entry.original));
     } else if (entries.length === 1) {
@@ -95,7 +95,6 @@ function showLanguage(language, copy) {
     }
   }
   document.documentElement.lang = language.toLowerCase();
-  displayed = language;
   if (language !== "KO") observe();
 }
 
@@ -123,78 +122,75 @@ async function fetchTranslations(language, texts, signal) {
     characters += text.length;
   }
   if (batch.length) batches.push(batch);
-  return Promise.allSettled(batches.map((items) => fetchTranslationBatch(language, items, signal)));
-}
-
-async function fetchTranslationBatch(language, items, signal) {
-  try {
-    return await requestTranslations(language, items, signal);
-  } catch {
-    signal.throwIfAborted();
-    await new Promise((resolve) => setTimeout(resolve, 750));
-    signal.throwIfAborted();
-    return requestTranslations(language, items, signal);
-  }
+  return Promise.allSettled(batches.map((items) => requestTranslations(language, items, signal)));
 }
 
 async function requestTranslations(language, items, signal) {
   const response = await fetch("/api/homepage-translate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "omit",
+    credentials: "same-origin",
     body: JSON.stringify({ language, texts: items }),
     signal,
   });
   if (!response.ok) throw new Error("Translation request failed");
   const { translations: translated } = await response.json();
-  if (!Array.isArray(translated) || translated.length !== items.length || translated.some((text) => typeof text !== "string" || !text.trim())) {
+  if (!Array.isArray(translated) || translated.length !== items.length ||
+      translated.some((text) => text !== null && (typeof text !== "string" || !text.trim()))) {
     throw new Error("Invalid translation response");
   }
   return items.map((text, index) => [text, translated[index]]);
 }
 
 async function refresh() {
-  if (selected === "KO" || request) return;
+  if (selected === "KO") return;
   const language = selected;
+  const tried = attempted;
+  bundledCopy ??= import("./homepage-translations.mjs").then((module) => module.translateBundledHomepageText).catch(() => null);
+  const fallback = await bundledCopy;
+  if (attempted !== tried) return;
+
   const copy = collectCopy();
   if (!translations.has(language)) translations.set(language, new Map());
   const dictionary = translations.get(language);
-  const missing = [...new Set(copy.map(({ trimmed }) => trimmed))].filter((text) => !dictionary.has(text));
-  if (!missing.length) {
-    showLanguage(language, copy);
+  if (fallback || dictionary.size) {
+    showLanguage(language, copy, fallback);
     showStatus("");
-    return;
   }
+  if (request) return;
 
+  const needsTranslation = (text) => !tried.has(text) && !dictionary.has(text);
+  const missing = [...new Set(copy.map(({ trimmed }) => trimmed))].filter(needsTranslation);
+  if (!missing.length) return;
+  missing.forEach((text) => tried.add(text));
   const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
   request = controller;
-  if (language !== displayed) showStatus("번역 중…");
   try {
     const results = await fetchTranslations(language, missing, controller.signal);
     if (request !== controller) return;
-    const completed = results.filter((result) => result.status === "fulfilled");
-    for (const { value: pairs } of completed) {
-      for (const [original, translated] of pairs) dictionary.set(original, translated);
-    }
-    if (!dictionary.size) {
-      selected = displayed;
-      restoreSelection(displayed);
-      showStatus("");
-      return;
+    for (const { status, value: pairs } of results) {
+      if (status !== "fulfilled") continue;
+      for (const [original, translated] of pairs) {
+        if (translated !== null) dictionary.set(original, translated);
+      }
     }
     const current = collectCopy();
-    showLanguage(language, current);
-    showStatus("");
-    if (completed.length === results.length && current.some(({ trimmed }) => !dictionary.has(trimmed))) scheduleRefresh();
+    if (fallback || dictionary.size) showLanguage(language, current, fallback);
+    if (current.some(({ trimmed }) => needsTranslation(trimmed))) scheduleRefresh();
   } finally {
-    if (request === controller) request = null;
+    clearTimeout(timeout);
+    if (request === controller) {
+      request = null;
+      showStatus("");
+    }
   }
 }
 
-export function selectHomepageLanguage(language, onError) {
+export function selectHomepageLanguage(language) {
   if (!Object.hasOwn(homepageLanguages, language)) return;
-  restoreSelection = onError;
   selected = language;
+  attempted = new Set();
   request?.abort();
   request = null;
   clearTimeout(refreshTimer);
@@ -202,6 +198,7 @@ export function selectHomepageLanguage(language, onError) {
     showLanguage("KO", collectCopy());
     showStatus("");
   } else {
+    showStatus("번역 중…");
     refresh();
   }
 }
