@@ -2,11 +2,14 @@
 // homepage-runpod.js v5 - 사진 + 프롬프트 같이 보내기
 // ============================================================
 
+import { bindHomeMessage, homeText } from "./homepage-copy.mjs";
+
 (function () {
 
   var RUNPOD_URL = "/actions";
   var POLL_MAX = 60;
   var POLL_MS = 10000;
+  const translate = (source) => homeText(document.documentElement.lang, source);
 
   // ------------------------------------------------------------
   // 1. 사진 파일 -> base64로 바꾸기
@@ -38,17 +41,17 @@
         return;
       }
       if (!check.ok && check.reason === "limit") {
-        alert("오늘은 3번 다 썼어요. 내일 다시 해주세요.");
+        alert(translate("오늘은 3번 다 썼어요. 내일 다시 해주세요."));
         return;
       }
     }
 
     if (!prompt) {
-      alert("프롬프트를 입력해 주세요.");
+      alert(translate("프롬프트를 입력해 주세요."));
       return;
     }
 
-    if (statusEl) statusEl.textContent = "사진 준비 중...";
+    bindHomeMessage(statusEl, "사진 준비 중...");
 
     // 사진이 있으면 base64로 바꾸기
     var imageBase64 = null;
@@ -64,7 +67,7 @@
       }
     }
 
-    if (statusEl) statusEl.textContent = "진짜 영상 만드는 중... 0/" + POLL_MAX + " - 시작함";
+    bindHomeMessage(statusEl, "진짜 영상 만드는 중... {step}/{total} - 시작함", { step: 0, total: POLL_MAX });
 
     // 얼굴 지키는 프롬프트로 바꾸기
     var safePrompt = "The same person from the input image, keep the exact same face, same hairstyle, same clothes, do not change gender, do not change age, do not change identity. " + prompt + ". Only add gentle natural movement, keep her face exactly the same.";
@@ -89,14 +92,14 @@
       var data = await res.json();
       var jobId = data.data && data.data.jobId;
       if (!jobId) {
-        if (statusEl) statusEl.textContent = "시작 실패. 다시 해주세요.";
+        bindHomeMessage(statusEl, "시작 실패. 다시 해주세요.");
         return;
       }
 
       // 10초마다 확인하기
       for (var i = 1; i <= POLL_MAX; i++) {
         await new Promise(function (r) { setTimeout(r, POLL_MS); });
-        if (statusEl) statusEl.textContent = "진짜 영상 만드는 중... " + i + "/" + POLL_MAX + " - 확인 중";
+        bindHomeMessage(statusEl, "진짜 영상 만드는 중... {step}/{total} - 확인 중", { step: i, total: POLL_MAX });
 
         var s = await fetch(RUNPOD_URL, {
           method: "POST",
@@ -118,21 +121,21 @@
             videoEl.style.display = "block";
             videoEl.play();
           }
-          if (statusEl) statusEl.textContent = "진짜 완성!";
+          bindHomeMessage(statusEl, "진짜 완성!");
           return;
         }
 
         if (st === "FAILED") {
-          if (statusEl) statusEl.textContent = "실패했어요. 다시 해주세요.";
+          bindHomeMessage(statusEl, "실패했어요. 다시 해주세요.");
           return;
         }
       }
 
-      if (statusEl) statusEl.textContent = "시간이 오래 걸려요. 조금 더 기다려 주세요.";
+      bindHomeMessage(statusEl, "시간이 오래 걸려요. 조금 더 기다려 주세요.");
 
     } catch (e) {
       console.log(e);
-      if (statusEl) statusEl.textContent = "에러가 났어요. 다시 해주세요.";
+      bindHomeMessage(statusEl, "에러가 났어요. 다시 해주세요.");
     }
   }
 
@@ -141,10 +144,8 @@
   // ------------------------------------------------------------
   window.addEventListener("load", function () {
     // Generate 버튼 찾기
-    var btns = document.querySelectorAll("button");
+    var btns = document.querySelectorAll("button[data-home-generate]");
     btns.forEach(function (btn) {
-      var t = (btn.textContent || "").toLowerCase();
-      if (!btn.hasAttribute("data-home-generate") && t.indexOf("generate") === -1) return;
       if (btn.dataset.imaginiaBound) return;
       btn.dataset.imaginiaBound = "1";
 

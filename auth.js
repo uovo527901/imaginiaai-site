@@ -3,9 +3,12 @@
 // 메뉴바에 있는 로그인 버튼만 사용하기 - 까만 버튼 안 만듦
 // ============================================================
 
+import { bindHomeMessage, homeText } from "./homepage-copy.mjs";
+
 (function () {
 
   var API = "/.netlify/functions/actions";
+  const translate = (source, values) => homeText(document.documentElement.lang, source, values);
 
   function getUser() {
     try {
@@ -77,19 +80,21 @@
 
     modal.innerHTML =
       '<div style="background:#fff;border-radius:16px;padding:28px;max-width:400px;width:100%;color:#111;">' +
-      '<h2 style="font-size:22px;margin:0 0 8px 0;">로그인해 주세요</h2>' +
-      '<p style="font-size:14px;color:#555;margin:0 0 16px 0;">로그인한 사람만 하루 3번까지 영상을 만들 수 있어요.</p>' +
-      '<label style="font-size:14px;">이메일</label>' +
+      '<h2 data-auth-copy style="font-size:22px;margin:0 0 8px 0;">로그인해 주세요</h2>' +
+      '<p data-auth-copy style="font-size:14px;color:#555;margin:0 0 16px 0;">로그인한 사람만 하루 3번까지 영상을 만들 수 있어요.</p>' +
+      '<label data-auth-copy style="font-size:14px;">이메일</label>' +
       '<input id="imaginia-email" type="email" placeholder="email@example.com" style="width:100%;padding:12px;margin:6px 0 12px 0;border:1px solid #ddd;border-radius:8px;font-size:15px;box-sizing:border-box;" />' +
-      '<label style="font-size:14px;">비밀번호</label>' +
+      '<label data-auth-copy style="font-size:14px;">비밀번호</label>' +
       '<input id="imaginia-password" type="password" placeholder="비밀번호" style="width:100%;padding:12px;margin:6px 0 16px 0;border:1px solid #ddd;border-radius:8px;font-size:15px;box-sizing:border-box;" />' +
-      '<button id="imaginia-login-btn" style="width:100%;padding:13px;background:#7c3aed;color:#fff;border:0;border-radius:10px;font-size:16px;cursor:pointer;">로그인</button>' +
-      '<button id="imaginia-signup-btn" style="width:100%;padding:13px;margin-top:8px;background:#fff;color:#7c3aed;border:1px solid #7c3aed;border-radius:10px;font-size:16px;cursor:pointer;">회원가입</button>' +
+      '<button id="imaginia-login-btn" data-auth-copy style="width:100%;padding:13px;background:#7c3aed;color:#fff;border:0;border-radius:10px;font-size:16px;cursor:pointer;">로그인</button>' +
+      '<button id="imaginia-signup-btn" data-auth-copy style="width:100%;padding:13px;margin-top:8px;background:#fff;color:#7c3aed;border:1px solid #7c3aed;border-radius:10px;font-size:16px;cursor:pointer;">회원가입</button>' +
       '<p id="imaginia-auth-msg" style="font-size:13px;color:#e11d48;min-height:18px;margin:12px 0 0 0;text-align:center;"></p>' +
-      '<button id="imaginia-close-btn" style="width:100%;padding:10px;margin-top:8px;background:transparent;border:0;color:#666;font-size:14px;cursor:pointer;">닫기</button>' +
+      '<button id="imaginia-close-btn" data-auth-copy style="width:100%;padding:10px;margin-top:8px;background:transparent;border:0;color:#666;font-size:14px;cursor:pointer;">닫기</button>' +
       '</div>';
 
     document.body.appendChild(modal);
+    modal.querySelectorAll("[data-auth-copy]").forEach((element) => bindHomeMessage(element, element.textContent));
+    bindHomeMessage(document.getElementById("imaginia-password"), "비밀번호", undefined, "placeholder");
 
     document.getElementById("imaginia-close-btn").onclick = function () {
       modal.style.display = "none";
@@ -106,10 +111,10 @@
       var pw = document.getElementById("imaginia-password").value;
       var msg = document.getElementById("imaginia-auth-msg");
       if (!email || !pw) {
-        msg.textContent = "이메일과 비밀번호를 입력해 주세요.";
+        bindHomeMessage(msg, "이메일과 비밀번호를 입력해 주세요.");
         return;
       }
-      msg.textContent = "로그인 중...";
+      bindHomeMessage(msg, "로그인 중...");
       try {
         var res = await fetch(API, {
           method: "POST",
@@ -119,18 +124,18 @@
         var data = await res.json();
         if (data.data && data.data.ok) {
           saveUser({ email: email, token: data.data.token });
-          msg.textContent = "";
+          bindHomeMessage(msg, "");
           modal.style.display = "none";
           updateLoginUI();
-          alert("로그인됐어요! 오늘 " + (3 - getTodayCount(email)) + "번 만들 수 있어요.");
+          alert(translate("로그인됐어요! 오늘 {count}번 만들 수 있어요.", { count: 3 - getTodayCount(email) }));
         } else {
-          msg.textContent = "로그인 실패. 이메일이나 비밀번호를 확인해 주세요.";
+          bindHomeMessage(msg, "로그인 실패. 이메일이나 비밀번호를 확인해 주세요.");
         }
       } catch (e) {
         saveUser({ email: email, token: "local" });
         modal.style.display = "none";
         updateLoginUI();
-        alert("로그인됐어요! (테스트 모드)");
+        alert(translate("로그인됐어요! (테스트 모드)"));
       }
     };
 
@@ -139,14 +144,14 @@
       var pw = document.getElementById("imaginia-password").value;
       var msg = document.getElementById("imaginia-auth-msg");
       if (!email || !pw) {
-        msg.textContent = "이메일과 비밀번호를 입력해 주세요.";
+        bindHomeMessage(msg, "이메일과 비밀번호를 입력해 주세요.");
         return;
       }
       if (pw.length < 4) {
-        msg.textContent = "비밀번호는 4자 이상으로 해 주세요.";
+        bindHomeMessage(msg, "비밀번호는 4자 이상으로 해 주세요.");
         return;
       }
-      msg.textContent = "회원가입 중...";
+      bindHomeMessage(msg, "회원가입 중...");
       try {
         var res = await fetch(API, {
           method: "POST",
@@ -156,18 +161,18 @@
         var data = await res.json();
         if (data.data && data.data.ok) {
           saveUser({ email: email, token: data.data.token });
-          msg.textContent = "";
+          bindHomeMessage(msg, "");
           modal.style.display = "none";
           updateLoginUI();
-          alert("회원가입됐어요! 오늘 3번 만들 수 있어요.");
+          alert(translate("회원가입됐어요! 오늘 3번 만들 수 있어요."));
         } else {
-          msg.textContent = "회원가입 실패. 이미 있는 이메일일 수 있어요.";
+          bindHomeMessage(msg, "회원가입 실패. 이미 있는 이메일일 수 있어요.");
         }
       } catch (e) {
         saveUser({ email: email, token: "local" });
         modal.style.display = "none";
         updateLoginUI();
-        alert("회원가입됐어요! (테스트 모드)");
+        alert(translate("회원가입됐어요! (테스트 모드)"));
       }
     };
   }
@@ -184,16 +189,13 @@
   function logout() {
     clearUser();
     updateLoginUI();
-    alert("로그아웃됐어요.");
+    alert(translate("로그아웃됐어요."));
   }
 
   function protectGenerate() {
     document.addEventListener("click", function (e) {
       var target = e.target;
-      if (!target) return;
-      var text = (target.textContent || "").toLowerCase();
-      var isGenerate = target.closest?.("[data-home-generate]") || text.indexOf("generate") !== -1;
-      if (!isGenerate) return;
+      if (!target?.closest?.("[data-home-generate]")) return;
 
       var check = canGenerate();
       if (!check.ok && check.reason === "login") {
@@ -205,7 +207,7 @@
       if (!check.ok && check.reason === "limit") {
         e.preventDefault();
         e.stopPropagation();
-        alert("오늘은 3번 다 썼어요. 내일 다시 해주세요.");
+        alert(translate("오늘은 3번 다 썼어요. 내일 다시 해주세요."));
         return;
       }
 

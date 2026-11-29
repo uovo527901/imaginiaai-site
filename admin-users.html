@@ -24,20 +24,27 @@ input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; borde
 <h1>관리자 로그인</h1>
 <p style="font-size:14px;color:#555;">관리자 비밀번호를 입력해 주세요.</p>
 <input id="admin-pw" type="password" placeholder="관리자 비밀번호" />
-<button onclick="checkAdmin()">들어가기</button>
+<button id="admin-login">들어가기</button>
 <p id="msg" style="font-size:13px;color:#e11d48;"></p>
 </div>
 
 <div id="main-box">
 <h1>가입한 사람 목록</h1>
 <p id="total">불러오는 중...</p>
-<button onclick="loadUsers()">새로고침</button>
-<button onclick="location.href='/'" style="background:#fff;color:#111;border:1px solid #ddd;">사이트로 돌아가기</button>
+<button id="admin-refresh">새로고침</button>
+<button id="admin-home" style="background:#fff;color:#111;border:1px solid #ddd;">사이트로 돌아가기</button>
 <a href="/kling/">Kling Studio ↗</a>
 <div id="list"></div>
 </div>
 
-<script>
+<script type="module">
+import { adminText } from "./admin-copy.mjs";
+import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from "./site-language.mjs";
+
+const language = readSiteLanguage();
+const translate = (source, values) => adminText(language, source, values);
+localizeStaticPage(language, translate);
+
 async function requestAdmin(action, args) {
   let response;
   try {
@@ -61,12 +68,12 @@ async function checkAdmin() {
   const input = document.getElementById("admin-pw");
   const message = document.getElementById("msg");
   if (!input.value) {
-    message.textContent = "비밀번호를 입력해 주세요.";
+    message.textContent = translate("비밀번호를 입력해 주세요.");
     return;
   }
   const { error } = await requestAdmin("admin.login", { password: input.value });
   if (error) {
-    message.textContent = error;
+    message.textContent = translate(error);
     return;
   }
   input.value = "";
@@ -80,13 +87,13 @@ async function loadUsers({ silentUnauthorized = false } = {}) {
   const total = document.getElementById("total");
   const list = document.getElementById("list");
   const showError = (error) => {
-    if (main.style.display === "block") total.textContent = error;
+    if (main.style.display === "block") total.textContent = translate(error);
     else {
-      document.getElementById("msg").textContent = error;
+      document.getElementById("msg").textContent = translate(error);
       login.hidden = false;
     }
   };
-  total.textContent = "불러오는 중...";
+  total.textContent = translate("불러오는 중...");
   const { status, data, error } = await requestAdmin("admin.list_users", {});
   if (status === 401) {
     main.style.display = "none";
@@ -102,15 +109,15 @@ async function loadUsers({ silentUnauthorized = false } = {}) {
     const { data: { users } } = data;
     login.hidden = true;
     main.style.display = "block";
-    total.textContent = "총 " + users.length + "명 가입했어요";
+    total.textContent = translate("총 {count}명 가입했어요", { count: users.length });
     list.replaceChildren();
     users.forEach(function (user) {
       const card = document.createElement("div");
       card.className = "card";
       const fields = [
         ["email", user.email],
-        ["meta", "가입: " + new Date(user.createdAt).toLocaleString("ko-KR")],
-        ["meta", "오늘 만든 횟수: " + user.todayCount + "번 · 전체: " + user.totalCount + "번"]
+        ["meta", translate("가입: {date}", { date: new Date(user.createdAt).toLocaleString(language) })],
+        ["meta", translate("오늘 만든 횟수: {today}번 · 전체: {total}번", { today: user.todayCount, total: user.totalCount })]
       ];
       fields.forEach(function ([className, text]) {
         const detail = document.createElement("div");
@@ -123,7 +130,7 @@ async function loadUsers({ silentUnauthorized = false } = {}) {
     if (users.length === 0) {
       const card = document.createElement("div");
       card.className = "card";
-      card.textContent = "아직 가입한 사람이 없어요.";
+      card.textContent = translate("아직 가입한 사람이 없어요.");
       list.append(card);
     }
   } catch {
@@ -131,6 +138,9 @@ async function loadUsers({ silentUnauthorized = false } = {}) {
   }
 }
 
+document.getElementById("admin-login").addEventListener("click", checkAdmin);
+document.getElementById("admin-refresh").addEventListener("click", () => loadUsers());
+document.getElementById("admin-home").addEventListener("click", () => { location.href = siteLanguageUrl("/", language); });
 loadUsers({ silentUnauthorized: true });
 </script>
 </body>
