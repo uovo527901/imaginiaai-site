@@ -2700,30 +2700,12 @@ body{
           mask-composite:intersect;
 }
 
-/* 검투사 전용: 왼쪽은 또렷하게 남기고 오른쪽(센터 쪽)으로 갈수록 투명해져 센터 3장을 가리지 않는다. */
-
-.hero-gladiator-clear{
-  -webkit-mask-image:radial-gradient(ellipse 118% 110% at 42% 50%, #000 34%, rgba(0,0,0,.72) 54%, rgba(0,0,0,.26) 72%, transparent 90%), linear-gradient(to right, #000 0%, #000 52%, rgba(0,0,0,.55) 68%, transparent 86%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 84%, transparent 100%);
-  -webkit-mask-composite:source-in;
-  mask-image:radial-gradient(ellipse 118% 110% at 42% 50%, #000 34%, rgba(0,0,0,.72) 54%, rgba(0,0,0,.26) 72%, transparent 90%), linear-gradient(to right, #000 0%, #000 52%, rgba(0,0,0,.55) 68%, transparent 86%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 84%, transparent 100%);
-  -webkit-mask-composite:source-in, xor;
-          mask-composite:intersect;
-}
-
 /* 오른쪽 캐릭터가 센터 아치의 스트린터를 가리지 않게 안쪽을 먼저 투명하게 비우는 페더. */
 
 .hero-zombie-clear{
   -webkit-mask-image:radial-gradient(ellipse 112% 106% at 58% 50%, #000 42%, rgba(0,0,0,.80) 62%, rgba(0,0,0,.28) 78%, transparent 92%), linear-gradient(to right, transparent 0%, transparent 30%, #000 48%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 8%, #000 90%, transparent 100%);
   -webkit-mask-composite:source-in;
   mask-image:radial-gradient(ellipse 112% 106% at 58% 50%, #000 42%, rgba(0,0,0,.80) 62%, rgba(0,0,0,.28) 78%, transparent 92%), linear-gradient(to right, transparent 0%, transparent 30%, #000 48%, #000 92%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 8%, #000 90%, transparent 100%);
-  -webkit-mask-composite:source-in, xor;
-          mask-composite:intersect;
-}
-
-.hero-monster-clear{
-  -webkit-mask-image:radial-gradient(ellipse 112% 106% at 58% 56%, #000 38%, rgba(0,0,0,.78) 60%, rgba(0,0,0,.26) 78%, transparent 92%), linear-gradient(to right, transparent 0%, transparent 22%, #000 42%, #000 90%, transparent 100%), linear-gradient(to bottom, transparent 0%, transparent 26%, #000 48%, #000 88%, transparent 100%);
-  -webkit-mask-composite:source-in;
-  mask-image:radial-gradient(ellipse 112% 106% at 58% 56%, #000 38%, rgba(0,0,0,.78) 60%, rgba(0,0,0,.26) 78%, transparent 92%), linear-gradient(to right, transparent 0%, transparent 22%, #000 42%, #000 90%, transparent 100%), linear-gradient(to bottom, transparent 0%, transparent 26%, #000 48%, #000 88%, transparent 100%);
   -webkit-mask-composite:source-in, xor;
           mask-composite:intersect;
 }
@@ -2738,16 +2720,6 @@ body{
   -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 2%, #000 98%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 2%, #000 98%, transparent 100%);
   -webkit-mask-composite:source-in;
   mask-image:linear-gradient(to right, transparent 0%, #000 2%, #000 98%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 2%, #000 98%, transparent 100%);
-  -webkit-mask-composite:source-in, xor;
-          mask-composite:intersect;
-}
-
-/* 몬스터 보라색 프린지/그림자 전용 — 가장자리 흡수를 조금 더 넓혀 보라 프린지가 검정바탕에 자연스럽게 녹아들게 한다. */
-
-.cutout-monster{
-  -webkit-mask-image:radial-gradient(ellipse 104% 102% at 50% 50%, #000 72%, rgba(0,0,0,.82) 86%, transparent 96%), linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 3%, #000 97%, transparent 100%);
-  -webkit-mask-composite:source-in;
-  mask-image:radial-gradient(ellipse 104% 102% at 50% 50%, #000 72%, rgba(0,0,0,.82) 86%, transparent 96%), linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 3%, #000 97%, transparent 100%);
   -webkit-mask-composite:source-in, xor;
           mask-composite:intersect;
 }
@@ -3212,6 +3184,11 @@ function HomeHeroBackground() {
   const players = Y.useRef([]);
   const activeSlot = clipIndex % 2;
 
+  Y.useEffect(() => {
+    const firstPlayer = players.current[0];
+    if (firstPlayer?.paused) firstPlayer.play().catch(() => {});
+  }, []);
+
   return u("div", {
     "aria-hidden": true,
     className: "home-hero-background pointer-events-none absolute inset-0 overflow-hidden",
@@ -3224,6 +3201,7 @@ function HomeHeroBackground() {
           players.current[slot] = video;
           if (video) {
             video.defaultMuted = true;
+            video.muted = true;
             video.volume = 0;
           }
         },
