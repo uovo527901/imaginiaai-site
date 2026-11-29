@@ -1,4 +1,10 @@
 import { maxImageBytes, maxReferences, models } from "./catalog.mjs";
+import { studioText } from "./studio-copy.mjs";
+import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
+
+const language = readSiteLanguage("en");
+const translate = (source, values) => studioText(language, source, values);
+localizeStaticPage(language, translate);
 
 const endpoint = "/.netlify/functions/kling";
 const byId = id => document.getElementById(id);
@@ -16,7 +22,7 @@ let session;
 let pendingTask;
 
 function showStatus(message, error = false) {
-  status.textContent = message;
+  status.textContent = translate(message);
   status.toggleAttribute("data-error", error);
 }
 
@@ -39,13 +45,13 @@ function updateFields() {
 function selectModel(option) {
   model = option;
   byId("model-name").textContent = model.name;
-  byId("description").textContent = model.description;
-  byId("prompt-help").textContent = model.storyboard
+  byId("description").textContent = translate(model.description);
+  byId("prompt-help").textContent = translate(model.storyboard
     ? 'For a storyboard, try “shot 1, 2, Wide establishing shot; shot 2, 3, Close-up of the subject;” Match the total to the duration.'
-    : "Describe the result you want. For references or edits, name the inputs using the @ labels below.";
-  prompt.placeholder = model.kind === "image" ? "A museum poster with the title ‘Night Garden’…" : "A slow tracking shot through a rain-soaked garden…";
+    : "Describe the result you want. For references or edits, name the inputs using the @ labels below.");
+  prompt.placeholder = translate(model.kind === "image" ? "A museum poster with the title ‘Night Garden’…" : "A slow tracking shot through a rain-soaked garden…");
   resolution.replaceChildren(...model.resolutions.map(value => new Option(value.toUpperCase(), value)));
-  ratio.replaceChildren(...model.ratios.map(value => new Option(value === "auto" ? "Auto" : value, value)));
+  ratio.replaceChildren(...model.ratios.map(value => new Option(value === "auto" ? translate("Auto") : value, value)));
   duration.max = model.maxDuration ?? 5;
   if (Number(duration.value) > Number(duration.max)) duration.value = duration.max;
   setField("start", model.frames || model.startFrame);
@@ -72,7 +78,7 @@ for (const option of models) {
   const title = document.createElement("strong");
   const badge = document.createElement("small");
   title.textContent = option.name;
-  badge.textContent = option.badge;
+  badge.textContent = translate(option.badge);
   text.append(title, badge);
   label.append(radio, text);
   byId("models").append(label);
@@ -84,7 +90,9 @@ byId("start").addEventListener("change", updateFields);
 
 function errorMessage(body, fallback) {
   const message = body?.error || fallback;
-  return body?.falStatus ? `fal.ai HTTP ${body.falStatus}: ${message}` : message;
+  const durationError = message.match(/^Choose a duration from 3 to (\d+) seconds\.$/);
+  const localized = durationError ? translate("Choose a duration from 3 to {count} seconds.", { count: durationError[1] }) : translate(message);
+  return body?.falStatus ? `fal.ai HTTP ${body.falStatus}: ${localized}` : localized;
 }
 
 async function request(url, options) {
@@ -103,15 +111,15 @@ async function connect() {
   try {
     session = await request(endpoint);
     byId("connection").textContent = session.demo
-      ? `Demo mode · ${session.demoReason} Preview settings only.`
-      : session.authorized ? "Live mode · Generation uses your fal.ai credits."
-        : "Live generation requires an ImaginiaAI admin session.";
+      ? translate("Demo mode · {reason} Preview settings only.", { reason: translate(session.demoReason) })
+      : translate(session.authorized ? "Live mode · Generation uses your fal.ai credits."
+        : "Live generation requires an ImaginiaAI admin session.");
     byId("admin-link").hidden = session.authorized;
     inputs.disabled = !session.authorized;
-    submit.textContent = session.demo ? "Preview request" : "Generate with Kling";
+    submit.textContent = translate(session.demo ? "Preview request" : "Generate with Kling");
   } catch {
-    byId("connection").textContent = "Studio connection unavailable. Refresh to retry.";
-    submit.textContent = "Studio unavailable";
+    byId("connection").textContent = translate("Studio connection unavailable. Refresh to retry.");
+    submit.textContent = translate("Studio unavailable");
   }
 }
 connect();
@@ -141,7 +149,7 @@ async function readForm() {
   const elementIds = value("elements").split(",").map(id => id.trim()).filter(Boolean);
   const all = [...start, ...middle, ...end, ...references];
   if (all.reduce((bytes, file) => bytes + file.size, 0) > maxImageBytes) throw new Error("Image inputs must total 2 MB or less.");
-  if ([middle, references, elementIds].some(group => group.length > maxReferences)) throw new Error(`Use up to ${maxReferences} middle frames, reference images, or Kling Elements per field.`);
+  if ([middle, references, elementIds].some(group => group.length > maxReferences)) throw new Error(translate("Use up to {count} middle frames, reference images, or Kling Elements per field.", { count: maxReferences }));
   if (!start.length && (middle.length || end.length)) throw new Error("Add a first frame before adding middle or last frames.");
   const requestBody = {
     live: !session.demo, model: model.id, prompt: prompt.value.trim(),
@@ -159,9 +167,9 @@ function showPreview(preview) {
   const settings = preview.settings;
   const details = [
     settings.resolution.toUpperCase(), settings.aspect_ratio,
-    settings.duration && `${settings.duration} sec`, settings.dynamic_range && "HDR",
-    settings.multi_shot && "Multi-shot", settings.audio === "native" && "Native audio",
-    preview.inputs > 0 && `${preview.inputs} media ${preview.inputs === 1 ? "input" : "inputs"}`,
+    settings.duration && translate("{count} sec", { count: settings.duration }), settings.dynamic_range && "HDR",
+    settings.multi_shot && translate("Multi-shot"), settings.audio === "native" && translate("Native audio"),
+    preview.inputs > 0 && translate(preview.inputs === 1 ? "{count} media input" : "{count} media inputs", { count: preview.inputs }),
   ].filter(Boolean).join(" · ");
   const line = document.createElement("p");
   line.textContent = `${preview.model} · ${details}`;
@@ -179,13 +187,13 @@ function showMedia(outputs) {
       media.playsInline = true;
       media.preload = "metadata";
     } else {
-      media.alt = "Kling-generated still";
+      media.alt = translate("Kling-generated still");
     }
     const link = document.createElement("a");
     link.href = item.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = `Open ${item.type} ↗`;
+    link.textContent = translate(item.type === "video" ? "Open video ↗" : "Open image ↗");
     figure.append(media, link);
     output.append(figure);
   }
