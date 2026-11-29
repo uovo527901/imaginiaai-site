@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { homepageLanguages, translationLimits } from "../../homepage-languages.mjs";
+import { translateBundledHomepageText } from "../../homepage-translations.mjs";
 
 const maxBodyBytes = 64 * 1024;
 const gatewayModel = "gpt-4.1-mini";
@@ -60,9 +61,21 @@ async function translateWithGateway(language, texts, signal) {
         },
       },
     },
-  }, { signal, timeout: 16000, maxRetries: 1 });
+  }, { signal, timeout: 14000, maxRetries: 0 });
   const result = JSON.parse(response.choices[0]?.message.content ?? "null");
   return checkedTranslations(result?.translations, texts.length);
+}
+
+async function translateBatch(language, texts, apiKey, signal) {
+  if (apiKey) {
+    const translated = await translateWithDeepL(language, texts, apiKey, signal).catch(() => null);
+    if (translated) return translated;
+  }
+  const fallback = texts.map((text) => translateBundledHomepageText(language, text));
+  const missing = [...new Set(texts.filter((text, index) => fallback[index] === undefined))];
+  const translated = missing.length ? await translateWithGateway(language, missing, signal).catch(() => null) : null;
+  const live = new Map(missing.map((text, index) => [text, translated?.[index]]));
+  return texts.map((text, index) => fallback[index] ?? live.get(text) ?? null);
 }
 
 export default async function translateHomepage(request) {
@@ -93,17 +106,9 @@ export default async function translateHomepage(request) {
 
   const apiKey = process.env.DEEPL_API_KEY?.trim();
   const batchSize = 40;
-  try {
-    const batches = await Promise.all(Array.from({ length: Math.ceil(texts.length / batchSize) }, async (_, index) => {
-      const batch = texts.slice(index * batchSize, (index + 1) * batchSize);
-      if (apiKey) {
-        const translated = await translateWithDeepL(language, batch, apiKey, request.signal).catch(() => null);
-        if (translated) return translated;
-      }
-      return translateWithGateway(language, batch, request.signal);
-    }));
-    return json({ translations: batches.flat() });
-  } catch {
-    return json({ error: "Translation is unavailable" }, 502);
-  }
+  const batches = await Promise.all(Array.from({ length: Math.ceil(texts.length / batchSize) }, (_, index) => {
+    const batch = texts.slice(index * batchSize, (index + 1) * batchSize);
+    return translateBatch(language, batch, apiKey, request.signal);
+  }));
+  return json({ translations: batches.flat() });
 }
