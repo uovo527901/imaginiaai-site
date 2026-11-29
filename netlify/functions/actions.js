@@ -29,12 +29,12 @@ function adminCookie(event) {
   return event.headers?.cookie ?? event.headers?.Cookie ?? "";
 }
 
-async function handleAdminLogin(args) {
+async function handleAdminLogin(event, args, generationLogin) {
   const password = process.env.ADMIN_PASSWORD;
   if (!password) return failure(503, "ADMIN_PASSWORD가 없어요.");
   if (args.password === password) {
-    const { startSession } = await import("./gallery.mjs");
-    const cookie = startSession(password).headers.get("set-cookie");
+    const { hasGenerationSession, startAdminSession } = await import("../lib/admin-session.mjs");
+    const cookie = startAdminSession(password, generationLogin || hasGenerationSession(adminCookie(event)));
     return json(200, { ok: true }, { "Set-Cookie": cookie });
   }
   return failure(401, "비밀번호가 틀렸어요.");
@@ -88,15 +88,17 @@ exports.handler = async (event) => {
       return success({ token: "token-" + email });
     }
 
-    if (action === "admin.login") return await handleAdminLogin(args);
+    if (action === "admin.login" || action === "admin.generation_login") {
+      return await handleAdminLogin(event, args, action === "admin.generation_login");
+    }
     if (action === "admin.set_password") {
       return failure(409, "관리자 비밀번호는 ADMIN_PASSWORD에서만 변경할 수 있어요.");
     }
 
     // 가입한 사람 목록
     if (action === "admin.list_users") {
-      const { hasAdminSession } = await import("./gallery.mjs");
-      if (!hasAdminSession(adminCookie(event))) return failure(401, "관리자 로그인이 필요해요.");
+      const { hasGenerationSession } = await import("../lib/admin-session.mjs");
+      if (!hasGenerationSession(adminCookie(event))) return failure(401, "관리자 로그인이 필요해요.");
       const users = global.__users.map(u => ({
         email: u.email,
         createdAt: u.createdAt,
@@ -107,9 +109,13 @@ exports.handler = async (event) => {
     }
 
     // 영상 만들기 - RunPod
-    if (action === "generate" || action === "runpod.generate") {
-      const { generationComingSoon, videoGenerationEnabled } = await import("../../generation-availability.mjs");
-      if (!videoGenerationEnabled) return failure(503, generationComingSoon);
+    if (["admin.generation_access", "generate", "runpod.generate", "runpod.status"].includes(action)) {
+      const { hasGenerationSession } = await import("../lib/admin-session.mjs");
+      if (!hasGenerationSession(adminCookie(event))) {
+        const { generationComingSoon } = await import("../../generation-availability.mjs");
+        return json(401, { ok: false, error: generationComingSoon });
+      }
+      if (action === "admin.generation_access") return json(200, { ok: true });
     }
     if (action === "generate") {
       if (!RUNPOD_API_KEY || !RUNPOD_ENDPOINT_ID) return failure(200, "RunPod 키가 설정이 안 됐어요.");

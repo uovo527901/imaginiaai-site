@@ -1,8 +1,12 @@
 // Netlify Background Function: runpod-generate-background
 // 15분까지 기다릴 수 있어. API 키는 Netlify에만 둠.
 exports.handler = async (event) => {
-  const { generationComingSoon, videoGenerationEnabled } = await import("../../generation-availability.mjs");
-  if (!videoGenerationEnabled) return { statusCode: 503, body: JSON.stringify({ ok: false, error: generationComingSoon }) };
+  if (event.httpMethod !== "POST") return { statusCode: 405, body: JSON.stringify({ ok: false }) };
+  const { hasGenerationSession } = await import("../lib/admin-session.mjs");
+  if (!hasGenerationSession(event.headers?.cookie ?? event.headers?.Cookie)) {
+    const { generationComingSoon } = await import("../../generation-availability.mjs");
+    return { statusCode: 401, body: JSON.stringify({ ok: false, error: generationComingSoon }) };
+  }
   const apiKey = process.env.RUNPOD_API_KEY || "";
   const endpointId = process.env.RUNPOD_ENDPOINT_ID || "";
   if (!apiKey || !endpointId) return { statusCode: 200, body: JSON.stringify({ ok: false, reason: "no-key" }) };

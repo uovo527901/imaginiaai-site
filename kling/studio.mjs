@@ -1,7 +1,7 @@
 import { maxImageBytes, maxReferences, models } from "./catalog.mjs";
 import { studioText } from "./studio-copy.mjs";
 import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { generationComingSoon, showGenerationComingSoon, videoGenerationEnabled } from "../generation-availability.mjs";
+import { generationComingSoon, showGenerationComingSoon } from "../generation-availability.mjs";
 
 const language = readSiteLanguage("en");
 const translate = (source, values) => studioText(language, source, values);
@@ -110,26 +110,19 @@ async function request(url, options) {
 }
 
 async function connect() {
-  if (!videoGenerationEnabled) {
-    byId("connection").textContent = generationComingSoon;
-    inputs.disabled = false;
-    studio.noValidate = true;
-    submit.textContent = translate("Generate with Kling");
-    return;
-  }
   try {
     session = await request(endpoint);
-    byId("connection").textContent = session.demo
+    byId("connection").textContent = !session.authorized ? generationComingSoon : session.demo
       ? translate("Demo mode · {reason} Preview settings only.", { reason: translate(session.demoReason) })
-      : translate(session.authorized ? "Live mode · Generation uses your fal.ai credits."
-        : "Live generation requires an ImaginiaAI admin session.");
-    byId("admin-link").hidden = session.authorized;
-    inputs.disabled = !session.authorized;
-    submit.textContent = translate(session.demo ? "Preview request" : "Generate with Kling");
+      : translate("Live mode · Generation uses your fal.ai credits.");
   } catch {
+    session = null;
     byId("connection").textContent = translate("Studio connection unavailable. Refresh to retry.");
-    submit.textContent = translate("Studio unavailable");
   }
+  byId("admin-link").hidden = !!session?.authorized;
+  inputs.disabled = false;
+  studio.noValidate = !session?.authorized;
+  submit.textContent = translate(session?.demo ? "Preview request" : "Generate with Kling");
 }
 connect();
 
@@ -238,15 +231,16 @@ async function poll(job, attempts) {
 
 studio.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!videoGenerationEnabled) {
-    showGenerationComingSoon();
-    return;
-  }
-  if (!session?.authorized || submit.disabled) return;
+  if (submit.disabled) return;
   submit.disabled = true;
-  output.replaceChildren();
-  showStatus(session.demo ? "Validating demo settings…" : "Submitting your request to Kling…");
   try {
+    if (!session?.authorized) await connect();
+    if (!session?.authorized) {
+      showGenerationComingSoon();
+      return;
+    }
+    output.replaceChildren();
+    showStatus(session.demo ? "Validating demo settings…" : "Submitting your request to Kling…");
     const body = await readForm();
     const result = await request(endpoint, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -259,7 +253,10 @@ studio.addEventListener("submit", async event => {
     }
   } catch (error) {
     showStatus(error.message, true);
-    if (error.status === 401 && !error.falStatus) connect();
+    if (error.status === 401 && !error.falStatus) {
+      showGenerationComingSoon();
+      await connect();
+    }
   } finally {
     submit.disabled = !!pendingTask;
   }

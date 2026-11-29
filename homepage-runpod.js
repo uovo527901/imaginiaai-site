@@ -3,10 +3,9 @@
 // ============================================================
 
 import { bindHomeMessage, homeText } from "./homepage-copy.mjs";
-import { videoGenerationEnabled } from "./generation-availability.mjs";
+import { requireGenerationAccess } from "./generation-availability.mjs";
 
 (function () {
-  if (!videoGenerationEnabled) return;
 
   var RUNPOD_URL = "/actions";
   var POLL_MAX = 60;
@@ -30,23 +29,7 @@ import { videoGenerationEnabled } from "./generation-availability.mjs";
   // ------------------------------------------------------------
   async function generateVideo(prompt, imageFile, statusEl, videoEl) {
 
-    // 로그인 확인
-    if (window.ImaginiaAuth && !window.ImaginiaAuth.isLoggedIn()) {
-      window.ImaginiaAuth.showLoginModal();
-      return;
-    }
-
-    if (window.ImaginiaAuth) {
-      var check = window.ImaginiaAuth.canGenerate();
-      if (!check.ok && check.reason === "login") {
-        window.ImaginiaAuth.showLoginModal();
-        return;
-      }
-      if (!check.ok && check.reason === "limit") {
-        alert(translate("오늘은 3번 다 썼어요. 내일 다시 해주세요."));
-        return;
-      }
-    }
+    if (!await requireGenerationAccess()) return;
 
     if (!prompt) {
       alert(translate("프롬프트를 입력해 주세요."));

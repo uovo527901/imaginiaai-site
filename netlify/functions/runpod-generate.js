@@ -1,8 +1,11 @@
 // Netlify Function: runpod-generate
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return { statusCode: 405, body: JSON.stringify({ ok: false }) };
-  const { generationComingSoon, videoGenerationEnabled } = await import("../../generation-availability.mjs");
-  if (!videoGenerationEnabled) return { statusCode: 503, body: JSON.stringify({ ok: false, error: generationComingSoon }) };
+  const { hasGenerationSession } = await import("../lib/admin-session.mjs");
+  if (!hasGenerationSession(event.headers?.cookie ?? event.headers?.Cookie)) {
+    const { generationComingSoon } = await import("../../generation-availability.mjs");
+    return { statusCode: 401, body: JSON.stringify({ ok: false, error: generationComingSoon }) };
+  }
   const apiKey = process.env.RUNPOD_API_KEY || "";
   const endpointId = process.env.RUNPOD_ENDPOINT_ID || "";
   if (!apiKey) return { statusCode: 503, body: JSON.stringify({ ok: false, reason: "no-key" }) };

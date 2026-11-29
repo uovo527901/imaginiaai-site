@@ -1,6 +1,6 @@
 import { maxImageBytes, maxReferences, models } from "../../kling/catalog.mjs";
-import { generationComingSoon, videoGenerationEnabled } from "../../generation-availability.mjs";
-import { hasAdminSession } from "./gallery.mjs";
+import { generationComingSoon } from "../../generation-availability.mjs";
+import { hasGenerationSession } from "../lib/admin-session.mjs";
 
 const falQueue = "https://queue.fal.run";
 const queueApps = { v4: "kling/v4", v3: "fal-ai/kling-video" };
@@ -224,14 +224,16 @@ async function falStatus(apiKey, taskId) {
 }
 
 export default async function kling(request) {
-  if (!videoGenerationEnabled) return json({ error: generationComingSoon }, 503);
+  if (request.method !== "GET" && request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const authorized = hasGenerationSession(request.headers.get("cookie"));
+  const taskId = new URL(request.url).searchParams.get("taskId");
+  if (!authorized) {
+    if (request.method === "GET" && taskId === null) return json({ authorized: false });
+    return json({ error: generationComingSoon }, 401);
+  }
   const apiKey = process.env.FAL_KEY?.trim();
   const demo = !apiKey;
-  const authorized = demo || hasAdminSession(request.headers.get("cookie"));
-  const taskId = new URL(request.url).searchParams.get("taskId");
   if (request.method === "GET" && taskId === null) return json({ demo, authorized, ...(demo && { demoReason: missingKeyMessage }) });
-  if (request.method !== "GET" && request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!authorized) return json({ error: "Unlock Admin on the homepage to use live Kling generation." }, 401);
 
   try {
     if (request.method === "GET") {
