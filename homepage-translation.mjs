@@ -43,7 +43,7 @@ function collectCopy() {
     if (!entries.length) return;
     const text = entries.map((entry) => entry.original).join("");
     const trimmed = text.trim();
-    if (trimmed.length > 1 && trimmed.length <= translationLimits.perText && /\p{L}/u.test(trimmed) &&
+    if (trimmed.length <= translationLimits.perText && /\p{L}/u.test(trimmed) &&
         !/^(?:ImaginiaAI|Kling Studio)$|[@]|(?:https?|blob):\/\//i.test(trimmed)) copy.push({ entries, text, trimmed });
   };
   for (const root of document.querySelectorAll("#root, #imaginia-login-modal")) {
@@ -123,22 +123,34 @@ async function fetchTranslations(language, texts, signal) {
     characters += text.length;
   }
   if (batch.length) batches.push(batch);
-  const results = await Promise.all(batches.map(async (items) => {
-    const response = await fetch("/api/homepage-translate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "omit",
-      body: JSON.stringify({ language, texts: items }),
-      signal,
-    });
-    if (!response.ok) throw new Error("Translation request failed");
-    const { translations: translated } = await response.json();
-    if (!Array.isArray(translated) || translated.length !== items.length || translated.some((text) => typeof text !== "string")) {
-      throw new Error("Invalid translation response");
-    }
-    return items.map((text, index) => [text, translated[index]]);
-  }));
-  return results.flat();
+  return Promise.allSettled(batches.map((items) => fetchTranslationBatch(language, items, signal)));
+}
+
+async function fetchTranslationBatch(language, items, signal) {
+  try {
+    return await requestTranslations(language, items, signal);
+  } catch {
+    signal.throwIfAborted();
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    signal.throwIfAborted();
+    return requestTranslations(language, items, signal);
+  }
+}
+
+async function requestTranslations(language, items, signal) {
+  const response = await fetch("/api/homepage-translate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "omit",
+    body: JSON.stringify({ language, texts: items }),
+    signal,
+  });
+  if (!response.ok) throw new Error("Translation request failed");
+  const { translations: translated } = await response.json();
+  if (!Array.isArray(translated) || translated.length !== items.length || translated.some((text) => typeof text !== "string" || !text.trim())) {
+    throw new Error("Invalid translation response");
+  }
+  return items.map((text, index) => [text, translated[index]]);
 }
 
 async function refresh() {
@@ -160,19 +172,20 @@ async function refresh() {
   try {
     const results = await fetchTranslations(language, missing, controller.signal);
     if (request !== controller) return;
-    for (const [original, translated] of results) dictionary.set(original, translated);
+    const completed = results.filter((result) => result.status === "fulfilled");
+    for (const { value: pairs } of completed) {
+      for (const [original, translated] of pairs) dictionary.set(original, translated);
+    }
+    if (!dictionary.size) {
+      selected = displayed;
+      restoreSelection(displayed);
+      showStatus("");
+      return;
+    }
     const current = collectCopy();
     showLanguage(language, current);
     showStatus("");
-    if (current.some(({ trimmed }) => !dictionary.has(trimmed))) scheduleRefresh();
-  } catch {
-    if (request !== controller) return;
-    observer.disconnect();
-    controller.abort();
-    selected = displayed;
-    restoreSelection(displayed);
-    showStatus("번역하지 못했습니다. 다시 시도해 주세요.");
-    if (displayed !== "KO") observe();
+    if (completed.length === results.length && current.some(({ trimmed }) => !dictionary.has(trimmed))) scheduleRefresh();
   } finally {
     if (request === controller) request = null;
   }
