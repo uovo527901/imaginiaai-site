@@ -144,7 +144,7 @@
     var btns = document.querySelectorAll("button");
     btns.forEach(function (btn) {
       var t = (btn.textContent || "").toLowerCase();
-      if (t.indexOf("generate") === -1) return;
+      if (!btn.hasAttribute("data-home-generate") && t.indexOf("generate") === -1) return;
       if (btn.dataset.imaginiaBound) return;
       btn.dataset.imaginiaBound = "1";
 

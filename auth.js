@@ -192,7 +192,7 @@
       var target = e.target;
       if (!target) return;
       var text = (target.textContent || "").toLowerCase();
-      var isGenerate = text.indexOf("generate") !== -1;
+      var isGenerate = target.closest?.("[data-home-generate]") || text.indexOf("generate") !== -1;
       if (!isGenerate) return;
 
       var check = canGenerate();
