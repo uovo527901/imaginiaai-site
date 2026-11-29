@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ImaginiaAI Academy에서 첫 영상 만들기부터 카메라 연출, 캐릭터 유지, 홈페이지 공개까지 7개 레슨으로 배워 보세요.">
+  <title>Academy / 배우기 · ImaginiaAI</title>
+  <link rel="stylesheet" href="./academy.css">
+  <script type="module" src="./academy.mjs"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>ImaginiaAI</a>
+      <nav class="site-nav" aria-label="주 메뉴">
+        <a href="/#mode-nav">스튜디오</a>
+        <a href="/kling/" lang="en">Kling Studio</a>
+        <a href="/#gallery">갤러리</a>
+        <a href="/academy/" aria-current="page"><span lang="en">Academy</span> / 배우기</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="academy-title">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow hero-label" lang="en">ImaginiaAI Academy</p>
+          <h1 id="academy-title">AI 영상, <span>처음부터 배워 보세요.</span></h1>
+          <p class="hero-description">레슨 7개, 90분. 첫 번째 레슨에서 첫 동영상을 만들어요.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#lesson-1">첫 레슨 시작하기 <span aria-hidden="true">→</span></a>
+            <a class="button button-outline" href="#curriculum">커리큘럼 보기 <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <figure class="hero-frame">
+          <img src="/hero-media/robot-battle.webp" width="960" height="960" alt="로봇 전투 예시 영상의 한 장면" fetchpriority="high">
+          <figcaption><span class="frame-label" lang="en">ImaginiaAI Original</span><span>레슨 06 · 로봇 전투</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap curriculum" id="curriculum" aria-labelledby="curriculum-title">
+      <div class="section-heading">
+        <p class="eyebrow" lang="en">Curriculum</p>
+        <h2 id="curriculum-title">7개 레슨 한눈에 보기</h2>
+        <p>ImaginiaAI 예시 영상 4편으로 연출을 살펴보고, 프롬프트를 바꿔 나만의 장면을 만들어 보세요. 90분에는 실습 시간도 포함돼요.</p>
+      </div>
+
+      <div class="course-layout">
+        <nav class="lesson-index" aria-label="레슨 목차">
+          <p class="eyebrow" lang="en">Course Index</p>
+          <ol>
+            <li><a href="#lesson-1"><span aria-hidden="true">01</span> 첫 영상 만들기</a></li>
+            <li><a href="#lesson-2"><span aria-hidden="true">02</span> 프롬프트 작성하기</a></li>
+            <li><a href="#lesson-3"><span aria-hidden="true">03</span> 카메라 움직임</a></li>
+            <li><a href="#lesson-4"><span aria-hidden="true">04</span> 재난 영화 만들기</a></li>
+            <li><a href="#lesson-5"><span aria-hidden="true">05</span> 감동 영화 만들기</a></li>
+            <li><a href="#lesson-6"><span aria-hidden="true">06</span> 로봇 전투 만들기</a></li>
+            <li><a href="#lesson-7"><span aria-hidden="true">07</span> 얼굴 유지하기 + 홈페이지에 올리기</a></li>
+          </ol>
+          <a class="index-certificate" href="#certificate">수료증 <span aria-hidden="true">↘</span></a>
+        </nav>
+
+        <div class="lesson-list">
+          <details class="lesson" id="lesson-1" open>
+            <summary>
+              <span class="lesson-number" aria-hidden="true">01</span><span class="lesson-title"><span class="sr-only">레슨 1: </span>첫 영상 만들기</span><span class="duration">10분</span><span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="lesson-body">
+              <p>첫 영상은 한 장면이면 충분해요. 예시에서 가장 눈에 띄는 움직임을 하나 골라 보세요. 그런 다음 홈페이지 스튜디오에서 <span lang="en">Text to Video</span> 모드를 열고, 아래 프롬프트를 붙여 넣어 5초짜리 영상을 만들어 보세요.</p>
+              <figure class="lesson-video">
+                <video controls playsinline preload="none" src="/hero-media/helicopter-explosion.mp4" aria-labelledby="clip-1">브라우저에서 재생할 수 없다면 아래 영상 링크를 열어 주세요.</video>
+                <figcaption id="clip-1"><a href="/hero-media/helicopter-explosion.mp4">예시 영상 · 헬기 폭발</a><span>무음</span></figcaption>
+              </figure>
+              <div class="lesson-notes">
+                <div class="prompt"><div class="prompt-top"><h3>프롬프트 예시</h3><button class="copy-button" type="button" hidden>복사</button></div><p class="prompt-text">해 질 무렵 바닷가. 노란 우비를 입은 사람이 파도를 바라보다 고개를 들어요. 멀리서 바라보는 고정 카메라, 따뜻한 역광, 한 장면, 5초.</p></div>
+                <div class="assignment"><h3>과제</h3><p>예시에서 장소나 주인공 중 하나만 바꿔 영상을 만들어 보세요. 재생해서 프롬프트에 적은 동작이 보이는지 확인하고 결과를 저장하세요.</p><a href="/#mode-nav">홈페이지 스튜디오 열기 <span aria-hidden="true">↗</span></a></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="lesson" id="lesson-2">
+            <summary>
+              <span class="lesson-number" aria-hidden="true">02</span><span class="lesson-title"><span class="sr-only">레슨 2: </span>프롬프트 작성하기</span><span class="duration">12분</span><span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="lesson-body">
+              <p>무엇을 보여주고 싶은지 주인공 → 동작 → 장소 → 카메라 → 빛 순서로 적어 보세요. 고속도로 예시를 보고, ‘긴박한 장면’처럼 추상적인 말 대신 화면에 실제로 보이는 것을 설명해 보세요.</p>
+              <figure class="lesson-video">
+                <video controls playsinline preload="none" src="/hero-media/highway-earthquake.mp4" aria-labelledby="clip-2">브라우저에서 재생할 수 없다면 아래 영상 링크를 열어 주세요.</video>
+                <figcaption id="clip-2"><a href="/hero-media/highway-earthquake.mp4">예시 영상 · 고속도로 지진</a><span>무음</span></figcaption>
+              </figure>
+              <div class="lesson-notes">
+                <div class="prompt"><div class="prompt-top"><h3>프롬프트 예시</h3><button class="copy-button" type="button" hidden>복사</button></div><p class="prompt-text">빨간 자동차 한 대가 새벽의 빈 고속도로 위를 천천히 달린다. 멀리서 내려다보는 고정 카메라. 옅은 안개 사이로 차의 불빛이 길게 비친다. 한 장면, 5초.</p></div>
+                <div class="assignment"><h3>과제</h3><p>같은 프롬프트에서 빛 묘사만 ‘한낮의 강한 햇빛’으로 바꿔 두 버전을 만들어 보세요. 어느 버전에서 자동차가 더 잘 보이는지 한 문장으로 적어 보세요.</p></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="lesson" id="lesson-3">
+            <summary>
+              <span class="lesson-number" aria-hidden="true">03</span><span class="lesson-title"><span class="sr-only">레슨 3: </span>카메라 움직임</span><span class="duration">12분</span><span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="lesson-body">
+              <p>헬기만 보지 말고 화면 가장자리와 배경도 보세요. 피사체가 움직이는 것과 카메라가 움직이는 것을 구분할 수 있어요. 카메라가 제자리에서 좌우로 도는 팬과, 피사체 쪽으로 가까워지는 돌리 인을 비교해 보세요.</p>
+              <figure class="lesson-video">
+                <video controls playsinline preload="none" src="/hero-media/helicopter-explosion.mp4" aria-labelledby="clip-3">브라우저에서 재생할 수 없다면 아래 영상 링크를 열어 주세요.</video>
+                <figcaption id="clip-3"><a href="/hero-media/helicopter-explosion.mp4">예시 영상 · 헬기 폭발</a><span>무음</span></figcaption>
+              </figure>
+              <div class="lesson-notes">
+                <div class="prompt"><div class="prompt-top"><h3>프롬프트 예시</h3><button class="copy-button" type="button" hidden>복사</button></div><p class="prompt-text">텅 빈 격납고에 은색 헬기가 정지해 있다. 카메라는 정면의 넓은 구도에서 시작해 헬기 쪽으로 천천히 전진한다. 한 장면, 각도 변경 없음, 5초.</p></div>
+                <div class="assignment"><h3>과제</h3><p>같은 장면을 고정 카메라와 돌리 인으로 각각 만들어 보세요. 시작과 끝 화면을 비교하고, 움직이는 버전에서 새로 눈에 들어온 요소를 기록하세요.</p></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="lesson" id="lesson-4">
+            <summary>
+              <span class="lesson-number" aria-hidden="true">04</span><span class="lesson-title"><span class="sr-only">레슨 4: </span>재난 영화 만들기</span><span class="duration">14분</span><span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="lesson-body">
+              <p>평온한 일상을 먼저 보여주면 작은 변화도 크게 느껴져요. 고속도로 영상에서 재난의 규모를 알려주는 사물을 찾아보고, ‘평온 → 이상 징후 → 대피’ 순서로 세 컷을 설계해 보세요.</p>
+              <figure class="lesson-video">
+                <video controls playsinline preload="none" src="/hero-media/highway-earthquake.mp4" aria-labelledby="clip-4">브라우저에서 재생할 수 없다면 아래 영상 링크를 열어 주세요.</video>
+                <figcaption id="clip-4"><a href="/hero-media/highway-earthquake.mp4">예시 영상 · 고속도로 지진</a><span>무음</span></figcaption>
+              </figure>
+              <div class="lesson-notes">
+                <div class="prompt"><div class="prompt-top"><h3>프롬프트 예시</h3><button class="copy-button" type="button" hidden>복사</button></div><p class="prompt-text">가상의 지진 영화. 흐린 오후, 빈 고속도로 표지판이 살짝 흔들리고 멀리서 먼지가 피어오른다. 도로 밖에서 바라보는 넓은 고정 화면. 부상 묘사 없이, 5초.</p></div>
+                <div class="assignment"><h3>과제</h3><p>세 컷을 한 줄씩 써 보고, 그중 이상 징후가 드러나는 한 컷을 만들어 보세요. 영상을 한 번만 봐도 무엇이 달라졌는지 알아볼 수 있는지 확인하세요.</p></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="lesson" id="lesson-5">
+            <summary>
+              <span class="lesson-number" aria-hidden="true">05</span><span class="lesson-title"><span class="sr-only">레슨 5: </span>감동 영화 만들기</span><span class="duration">14분</span><span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="lesson-body">
+              <p>‘감동적이다’라고 쓰기보다 감정이 드러나는 작은 행동을 보여 주세요. 부산 구조 예시에서는 큰 파도보다 사람에게 시선을 두고 보세요. 손짓이나 몸의 방향만으로도 마음의 변화를 전할 수 있어요.</p>
+              <figure class="lesson-video">
+                <video controls playsinline preload="none" src="/hero-media/busan-tsunami.mp4" aria-labelledby="clip-5">브라우저에서 재생할 수 없다면 아래 영상 링크를 열어 주세요.</video>
+                <figcaption id="clip-5"><a href="/hero-media/busan-tsunami.mp4">예시 영상 · 부산 쓰나미 구조</a><span>무음</span></figcaption>
+              </figure>
+              <div class="lesson-notes">
+                <div class="prompt"><div class="prompt-top"><h3>프롬프트 예시</h3><button class="copy-button" type="button" hidden>복사</button></div><p class="prompt-text">비가 그친 뒤 안전한 대피소. 젖은 우비를 입은 어른이 다른 사람에게 따뜻한 컵을 건넨다. 컵을 받아 드는 손을 가까이에서 담는다. 창문으로 들어오는 부드러운 빛, 대사 없음, 5초.</p></div>
+                <div class="assignment"><h3>과제</h3><p>‘걱정에서 안도’처럼 감정의 변화를 하나 정하세요. 그 변화를 보여주는 몸짓 하나만 담은 영상을 만들고, 대사 없이도 무슨 일이 일어났는지 읽히는지 확인하세요.</p></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="lesson" id="lesson-6">
+            <summary>
+              <span class="lesson-number" aria-hidden="true">06</span><span class="lesson-title"><span class="sr-only">레슨 6: </span>로봇 전투 만들기</span><span class="duration">13분</span><span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="lesson-body">
+              <p>가상의 로봇 두 대를 색과 실루엣으로 구분하세요. 맞서는 장면에서는 카메라가 너무 자주 바뀌면 누가 어디에 있는지 놓치기 쉬워요. 예시에서 두 로봇이 한 화면에 잡힐 때 위치를 비교해 보세요.</p>
+              <figure class="lesson-video">
+                <video controls playsinline preload="none" src="/hero-media/robot-battle.mp4" poster="/hero-media/robot-battle.webp" aria-labelledby="clip-6">브라우저에서 재생할 수 없다면 아래 영상 링크를 열어 주세요.</video>
+                <figcaption id="clip-6"><a href="/hero-media/robot-battle.mp4">예시 영상 · 로봇 전투</a><span>무음</span></figcaption>
+              </figure>
+              <div class="lesson-notes">
+                <div class="prompt"><div class="prompt-top"><h3>프롬프트 예시</h3><button class="copy-button" type="button" hidden>복사</button></div><p class="prompt-text">가상의 SF 경기장. 왼쪽에 둥근 파란 로봇, 오른쪽에 각진 주황 로봇이 마주 보고 한 걸음씩 다가온다. 발밑의 먼지가 퍼진다. 양쪽이 모두 보이는 넓은 고정 화면, 5초.</p></div>
+                <div class="assignment"><h3>과제</h3><p>모양과 색이 다른 로봇 두 대를 디자인하고, 한 번의 움직임으로 대치 장면을 만들어 보세요. 마지막 화면에서도 각 로봇의 위치와 색을 바로 알아볼 수 있는지 확인하세요.</p></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="lesson" id="lesson-7">
+            <summary>
+              <span class="lesson-number" aria-hidden="true">07</span><span class="lesson-title"><span class="sr-only">레슨 7: </span>얼굴 유지하기 + 홈페이지에 올리기</span><span class="duration">15분</span><span class="chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="lesson-body">
+              <p>구조 예시를 보며 의상과 얼굴이 인물을 알아보는 데 어떤 역할을 하는지 살펴보세요. 두 컷에 사용 권한이 있는 동일한 참고 이미지를 쓰고, 인물의 특징은 유지한 채 카메라 구도만 바꿔 보세요.</p>
+              <figure class="lesson-video">
+                <video controls playsinline preload="none" src="/hero-media/busan-tsunami.mp4" aria-labelledby="clip-7">브라우저에서 재생할 수 없다면 아래 영상 링크를 열어 주세요.</video>
+                <figcaption id="clip-7"><a href="/hero-media/busan-tsunami.mp4">예시 영상 · 부산 쓰나미 구조</a><span>무음</span></figcaption>
+              </figure>
+              <div class="lesson-notes">
+                <div class="prompt"><div class="prompt-top"><h3>프롬프트 예시</h3><button class="copy-button" type="button" hidden>복사</button></div><p class="prompt-text">참고 이미지와 동일한 가상 인물. 짧은 검은 머리, 둥근 안경, 노란 우비를 유지한다. 창가에서 바깥을 바라보는 모습을 옆모습으로 담는다. 부드러운 아침빛, 5초.</p></div>
+                <div class="assignment"><h3>과제</h3><p>정면과 옆모습을 각각 만든 뒤 얼굴과 안경이 유지되는지 비교하세요. 완성한 MP4, 작품 제목, 한 줄 설명을 준비해 자신의 홈페이지에 올려 보세요.</p></div>
+              </div>
+              <div class="publish-note">
+                <h3>홈페이지 공개 순서</h3>
+                <ol>
+                  <li>편집 권한이 있는 홈페이지에 MP4를 업로드하세요. 이 실습은 ImaginiaAI 갤러리에 영상을 제출하는 기능이 아니에요.</li>
+                  <li>동영상 블록에 파일을 넣거나, HTML에 다음처럼 추가하세요. 파일 경로는 업로드한 영상 주소로 바꾸세요.
+                    <code>&lt;video controls playsinline src="/media/my-first-film.mp4"&gt;&lt;/video&gt;</code>
+                  </li>
+                  <li>제목과 한 줄 설명을 적고 공개한 뒤, 휴대폰에서 영상이 재생되는지 확인하세요.</li>
+                </ol>
+              </div>
+            </div>
+          </details>
+          <p class="sr-only" id="copy-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap certificate-section" id="certificate" aria-labelledby="certificate-title">
+      <div class="certificate-panel">
+        <div>
+          <p class="eyebrow" lang="en">Certificate of Completion</p>
+          <h2 id="certificate-title">수료증</h2>
+          <p>7개 레슨과 과제를 마쳤다면, 이름을 넣어 수료를 기념하세요. 인쇄하거나 PDF로 저장할 수 있어요.</p>
+          <p class="certificate-note">수료증은 자율 학습 확인용이며, 이름은 서버에 전송되지 않아요.</p>
+        </div>
+        <form class="certificate-form" hidden>
+          <label for="student-name">수료증에 표시할 이름</label>
+          <input id="student-name" type="text" autocomplete="name" maxlength="60" required>
+          <label class="completion-check"><input type="checkbox" required> 7개 레슨과 과제를 모두 완료했어요.</label>
+          <button class="button button-primary" type="submit">수료증 인쇄 / PDF 저장</button>
+        </form>
+        <noscript><p>수료증을 인쇄하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner"><a class="brand" href="/">ImaginiaAI</a><span lang="en">ImaginiaAI Academy</span><a href="#top">맨 위로 <span aria-hidden="true">↑</span></a></div>
+  </footer>
+
+  <section id="print-certificate" class="print-certificate" hidden aria-label="인쇄용 수료증">
+    <p class="eyebrow" lang="en">ImaginiaAI Academy</p>
+    <h2>수료증</h2>
+    <p class="printed-name"></p>
+    <p>위 사람은 ImaginiaAI Academy의 AI 영상 입문 과정<br>7개 레슨과 실습 과제를 모두 마쳤습니다.</p>
+    <p class="printed-date"></p>
+    <p class="print-note">자율 학습 확인용 · ImaginiaAI Academy</p>
+  </section>
+</body>
+</html>
