@@ -113,7 +113,7 @@ async function connect() {
     byId("connection").textContent = session.demo
       ? translate("Demo mode · {reason} Preview settings only.", { reason: translate(session.demoReason) })
       : translate(session.authorized ? "Live mode · Generation uses your fal.ai credits."
-        : "Live generation requires an ImaginiaAI admin session.");
+        : "Live generation requires an toastai admin session.");
     byId("admin-link").hidden = session.authorized;
     inputs.disabled = !session.authorized;
     submit.textContent = translate(session.demo ? "Preview request" : "Generate with Kling");

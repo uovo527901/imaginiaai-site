@@ -2,8 +2,8 @@ import { homeText } from "../homepage-copy.mjs";
 import { copyCatalog } from "../site-language.mjs";
 
 export const academyText = copyCatalog(`
-ImaginiaAI Academy에서 첫 영상 만들기부터 카메라 연출, 캐릭터 유지, 홈페이지 공개까지 7개 레슨으로 배워 보세요.|Learn to make your first video, direct the camera, keep characters consistent, and publish to your site in seven lessons.|全7レッスンで、初めての動画制作からカメラ演出、キャラクターの一貫性、ウェブサイトでの公開まで学べます。|通过七节课学习制作首部视频、设计运镜、保持角色一致性，以及在网站上发布作品。|En sept leçons, créez votre première vidéo, dirigez la caméra, gardez vos personnages cohérents et publiez sur votre site.
-Academy / 배우기 · ImaginiaAI|Academy · ImaginiaAI|アカデミー · ImaginiaAI|学院 · ImaginiaAI|Académie · ImaginiaAI
+toastai Academy에서 첫 영상 만들기부터 카메라 연출, 캐릭터 유지, 홈페이지 공개까지 7개 레슨으로 배워 보세요.|Learn to make your first video, direct the camera, keep characters consistent, and publish to your site in seven lessons.|全7レッスンで、初めての動画制作からカメラ演出、キャラクターの一貫性、ウェブサイトでの公開まで学べます。|通过七节课学习制作首部视频、设计运镜、保持角色一致性，以及在网站上发布作品。|En sept leçons, créez votre première vidéo, dirigez la caméra, gardez vos personnages cohérents et publiez sur votre site.
+Academy / 배우기 · toastai|Academy · toastai|アカデミー · toastai|学院 · toastai|Académie · toastai
 본문으로 건너뛰기|Skip to main content|本文へ移動|跳转到正文|Aller au contenu principal
 주 메뉴|Main menu|メインメニュー|主菜单|Menu principal
 갤러리|Gallery|ギャラリー|画廊|Galerie
@@ -18,7 +18,7 @@ AI 영상,|AI video:|AI動画を|AI 视频，|Vidéo IA :
 레슨 06 · 로봇 전투|Lesson 06 · Robot battle|レッスン06 · ロボットバトル|第 06 课 · 机器人对战|Leçon 06 · Combat de robots
 Curriculum|Curriculum|カリキュラム|课程大纲|Programme
 7개 레슨 한눈에 보기|Seven lessons at a glance|全7レッスンの概要|七节课一览|Les sept leçons en un coup d’œil
-ImaginiaAI 예시 영상 4편으로 연출을 살펴보고, 프롬프트를 바꿔 나만의 장면을 만들어 보세요. 90분에는 실습 시간도 포함돼요.|Study the direction in four ImaginiaAI example videos, then change the prompts to create your own scenes. The 90 minutes include practice time.|ImaginiaAIのサンプル動画4本で演出を学び、プロンプトを変えて自分だけのシーンを作りましょう。90分には実習時間も含まれます。|通过四部 ImaginiaAI 示例视频学习如何导演，再修改提示词，制作自己的场景。90 分钟包括实操时间。|Étudiez la mise en scène de quatre vidéos ImaginiaAI, puis modifiez les prompts pour créer vos propres scènes. Les 90 minutes incluent la pratique.
+toastai 예시 영상 4편으로 연출을 살펴보고, 프롬프트를 바꿔 나만의 장면을 만들어 보세요. 90분에는 실습 시간도 포함돼요.|Study the direction in four toastai example videos, then change the prompts to create your own scenes. The 90 minutes include practice time.|toastaiのサンプル動画4本で演出を学び、プロンプトを変えて自分だけのシーンを作りましょう。90分には実習時間も含まれます。|通过四部 toastai 示例视频学习如何导演，再修改提示词，制作自己的场景。90 分钟包括实操时间。|Étudiez la mise en scène de quatre vidéos toastai, puis modifiez les prompts pour créer vos propres scènes. Les 90 minutes incluent la pratique.
 레슨 목차|Lesson contents|レッスンの目次|课程目录|Sommaire des leçons
 Course Index|Course Index|レッスン目次|课程目录|Sommaire du cours
 첫 영상 만들기|Make your first video|初めての動画を作る|制作第一部视频|Créer votre première vidéo
@@ -62,7 +62,7 @@ Course Index|Course Index|レッスン目次|课程目录|Sommaire du cours
 참고 이미지와 동일한 가상 인물. 짧은 검은 머리, 둥근 안경, 노란 우비를 유지한다. 창가에서 바깥을 바라보는 모습을 옆모습으로 담는다. 부드러운 아침빛, 5초.|The same fictional character as in the reference image: short black hair, round glasses, and a yellow raincoat. Show them in profile, looking out a window. Soft morning light, five seconds.|参考画像と同じ架空の人物。短い黒髪、丸い眼鏡、黄色いレインコートを保つ。窓から外を見る横顔を映す。柔らかな朝の光、5秒。|与参考图相同的虚构人物，保留黑色短发、圆眼镜和黄色雨衣。从侧面拍摄其在窗边看向外面的样子。柔和的晨光，五秒。|Le même personnage fictif que sur l’image de référence : cheveux noirs courts, lunettes rondes et imperméable jaune. Filmez-le de profil, regardant par la fenêtre. Lumière douce du matin, cinq secondes.
 정면과 옆모습을 각각 만든 뒤 얼굴과 안경이 유지되는지 비교하세요. 완성한 MP4, 작품 제목, 한 줄 설명을 준비해 자신의 홈페이지에 올려 보세요.|Make a face-on shot and a profile shot, then compare the face and glasses. Prepare the final MP4, title, and a one-line description to post on your website.|正面と横顔のカットを作り、顔と眼鏡が維持されているか比べます。完成したMP4、作品タイトル、一行の説明を用意して、自分のウェブサイトに公開しましょう。|分别制作正面和侧面镜头，对比面容和眼镜是否保持一致。准备 MP4、作品标题和一句简介，并发布到自己的网站。|Créez un plan de face et un de profil, puis comparez le visage et les lunettes. Préparez le MP4 final, le titre et une courte description pour votre site.
 홈페이지 공개 순서|How to publish on your website|ウェブサイトで公開する手順|网站发布步骤|Publier sur votre site
-편집 권한이 있는 홈페이지에 MP4를 업로드하세요. 이 실습은 ImaginiaAI 갤러리에 영상을 제출하는 기능이 아니에요.|Upload the MP4 to a website you can edit. This exercise does not submit the video to the ImaginiaAI gallery.|編集権限のあるウェブサイトにMP4をアップロードします。この実習はImaginiaAIギャラリーへの投稿機能ではありません。|将 MP4 上传到你有编辑权限的网站。本练习不会将视频提交到 ImaginiaAI 画廊。|Importez le MP4 sur un site que vous pouvez modifier. Cet exercice n’envoie pas la vidéo à la galerie ImaginiaAI.
+편집 권한이 있는 홈페이지에 MP4를 업로드하세요. 이 실습은 toastai 갤러리에 영상을 제출하는 기능이 아니에요.|Upload the MP4 to a website you can edit. This exercise does not submit the video to the toastai gallery.|編集権限のあるウェブサイトにMP4をアップロードします。この実習はtoastaiギャラリーへの投稿機能ではありません。|将 MP4 上传到你有编辑权限的网站。本练习不会将视频提交到 toastai 画廊。|Importez le MP4 sur un site que vous pouvez modifier. Cet exercice n’envoie pas la vidéo à la galerie toastai.
 동영상 블록에 파일을 넣거나, HTML에 다음처럼 추가하세요. 파일 경로는 업로드한 영상 주소로 바꾸세요.|Add the file to a video block, or use the HTML below. Replace the path with the uploaded video’s URL.|動画ブロックにファイルを入れるか、下の例のようにHTMLに追加します。ファイルのパスはアップロードした動画のURLに置き換えてください。|将文件添加到视频模块，或使用下方的 HTML。将路径替换为上传后的视频地址。|Ajoutez le fichier à un bloc vidéo ou utilisez le code HTML ci-dessous. Remplacez le chemin par l’adresse de la vidéo importée.
 제목과 한 줄 설명을 적고 공개한 뒤, 휴대폰에서 영상이 재생되는지 확인하세요.|Add a title and a one-line description, publish, and check that the video plays on your phone.|タイトルと一行の説明を書いて公開し、スマートフォンで再生できるか確認しましょう。|添加标题和一句简介后发布，再确认视频能否在手机上播放。|Ajoutez un titre et une courte description, publiez et vérifiez que la vidéo se lit sur votre téléphone.
 Certificate of Completion|Certificate of Completion|修了証|结业证书|Certificat de fin de cours
@@ -72,9 +72,9 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 7개 레슨과 과제를 모두 완료했어요.|I completed all seven lessons and assignments.|全7レッスンと課題を完了しました。|我已完成全部七节课和练习。|J’ai terminé les sept leçons et leurs exercices.
 수료증 인쇄 / PDF 저장|Print certificate / Save as PDF|修了証を印刷 / PDFで保存|打印证书 / 保存为 PDF|Imprimer le certificat / Enregistrer en PDF
 인쇄용 수료증|Printable certificate|印刷用修了証|可打印证书|Certificat à imprimer
-위 사람은 ImaginiaAI Academy의 AI 영상 입문 과정|The person named above has completed ImaginiaAI Academy’s introductory AI video course, including|上記の方はImaginiaAI AcademyのAI動画入門コースにて|以上学员已完成 ImaginiaAI Academy 的 AI 视频入门课程，包含|La personne nommée ci-dessus a terminé le cours d’introduction à la vidéo IA d’ImaginiaAI Academy, comprenant
+위 사람은 toastai Academy의 AI 영상 입문 과정|The person named above has completed toastai Academy’s introductory AI video course, including|上記の方はtoastai AcademyのAI動画入門コースにて|以上学员已完成 toastai Academy 的 AI 视频入门课程，包含|La personne nommée ci-dessus a terminé le cours d’introduction à la vidéo IA d’toastai Academy, comprenant
 7개 레슨과 실습 과제를 모두 마쳤습니다.|all seven lessons and practical assignments.|全7レッスンと実習課題を修了しました。|全部七节课和实操练习。|les sept leçons et leurs exercices pratiques.
-자율 학습 확인용 · ImaginiaAI Academy|Record of independent study · ImaginiaAI Academy|自主学習の確認用 · ImaginiaAI Academy|自主学习记录 · ImaginiaAI Academy|Attestation d’apprentissage autonome · ImaginiaAI Academy
+자율 학습 확인용 · toastai Academy|Record of independent study · toastai Academy|自主学習の確認用 · toastai Academy|自主学习记录 · toastai Academy|Attestation d’apprentissage autonome · toastai Academy
 복사됨|Copied|コピーしました|已复制|Copié
 프롬프트를 복사했어요.|Prompt copied.|プロンプトをコピーしました。|已复制提示词。|Prompt copié.
 텍스트 선택됨|Text selected|テキストを選択しました|已选择文本|Texte sélectionné
