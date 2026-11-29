@@ -25,20 +25,16 @@ async function translateWithDeepL(language, texts, apiKey, requestSignal) {
   const host = apiKey.endsWith(":fx") ? "api-free.deepl.com" : "api.deepl.com";
   const targetLanguage = language === "EN" ? "EN-US" : language === "PT" ? "PT-PT" : language;
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(10000)]);
-  const translations = await Promise.all(Array.from({ length: Math.ceil(texts.length / 50) }, async (_, batchIndex) => {
-    const batch = texts.slice(batchIndex * 50, (batchIndex + 1) * 50);
-    const response = await fetch(`https://${host}/v2/translate`, {
-      method: "POST",
-      headers: { "Authorization": `DeepL-Auth-Key ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ text: batch, target_lang: targetLanguage }),
-      redirect: "error",
-      signal,
-    });
-    if (!response.ok) throw new Error("DeepL request failed");
-    const result = await response.json();
-    return checkedTranslations(result.translations?.map((item) => item.text), batch.length);
-  }));
-  return translations.flat();
+  const response = await fetch(`https://${host}/v2/translate`, {
+    method: "POST",
+    headers: { "Authorization": `DeepL-Auth-Key ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ text: texts, target_lang: targetLanguage }),
+    redirect: "error",
+    signal,
+  });
+  if (!response.ok) throw new Error("DeepL request failed");
+  const result = await response.json();
+  return checkedTranslations(result.translations?.map((item) => item.text), texts.length);
 }
 
 async function translateWithGateway(language, texts, signal) {
@@ -64,7 +60,7 @@ async function translateWithGateway(language, texts, signal) {
         },
       },
     },
-  }, { signal, timeout: 38000, maxRetries: 0 });
+  }, { signal, timeout: 16000, maxRetries: 1 });
   const result = JSON.parse(response.choices[0]?.message.content ?? "null");
   return checkedTranslations(result?.translations, texts.length);
 }
@@ -96,11 +92,17 @@ export default async function translateHomepage(request) {
   }
 
   const apiKey = process.env.DEEPL_API_KEY?.trim();
-  const translations = apiKey && await translateWithDeepL(language, texts, apiKey, request.signal).catch(() => null);
-  if (translations) return json({ translations });
-
+  const batchSize = 40;
   try {
-    return json({ translations: await translateWithGateway(language, texts, request.signal) });
+    const batches = await Promise.all(Array.from({ length: Math.ceil(texts.length / batchSize) }, async (_, index) => {
+      const batch = texts.slice(index * batchSize, (index + 1) * batchSize);
+      if (apiKey) {
+        const translated = await translateWithDeepL(language, batch, apiKey, request.signal).catch(() => null);
+        if (translated) return translated;
+      }
+      return translateWithGateway(language, batch, request.signal);
+    }));
+    return json({ translations: batches.flat() });
   } catch {
     return json({ error: "Translation is unavailable" }, 502);
   }
