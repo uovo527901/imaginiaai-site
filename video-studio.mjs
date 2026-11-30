@@ -1,9 +1,6 @@
 import { copyCatalog } from "./site-language.mjs";
+import { magiModel } from "./video-models.mjs";
 
-export const videoModels = [
-  { id: "seedance-2.5", name: "Seedance 2.5" },
-  { id: "kling-4", name: "Kling 4" },
-];
 export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxImageBytes = 2 * 1024 * 1024;
 
@@ -44,6 +41,28 @@ export const videoText = copyCatalog(`
 영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.|Couldn’t check the video. Checking again won’t use another attempt.|動画の状態を確認できませんでした。再確認しても生成回数は減りません。|无法查询视频状态，再次查询不会消耗生成次数。|Impossible de vérifier la vidéo. Réessayer la vérification ne décompte pas un essai.
 상태 다시 확인|Check status again|状態を再確認|重新查询状态|Vérifier à nouveau
 영상 내려받기|Download video|動画をダウンロード|下载视频|Télécharger la vidéo
+영상 스튜디오|Video Studio|動画スタジオ|视频工作室|Studio vidéo
+자동|Auto|自動|自动|Auto
+직접 선택|Choose manually|手動で選択|手动选择|Choisir manuellement
+고화질|High quality|高画質|高画质|Haute qualité
+얼굴 중요할 때, 광고용|For faces and ads|顔が重要なときや広告に|适合重视人脸的场景和广告|Pour les visages et la publicité
+영화 스타일|Cinematic|映画風|电影风格|Style cinéma
+영화처럼 드라마틱하게|For dramatic, film-like scenes|映画のようなドラマチックなシーンに|适合戏剧化的电影感场景|Pour des scènes dramatiques et cinématographiques
+긴 영상 · 저렴|Long video · Low cost|長尺動画 · 低コスト|长视频 · 低成本|Vidéo longue · Petit prix
+30초 길게, 많이 만들 때|For videos up to 30 seconds and frequent use|最長30秒の動画や頻繁な生成に|适合生成最长 30 秒的视频和频繁使用|Pour des vidéos jusqu’à 30 secondes et un usage fréquent
+{count} 크레딧|{count} credit(s)|{count} クレジット|{count} 积分|{count} crédit(s)
+이 모델은 {count} 크레딧이 필요해요.|This option requires {count} credit(s).|この設定には {count} クレジットが必要です。|此选项需要 {count} 积分。|Cette option nécessite {count} crédit(s).
+무료 생성 횟수로 이용할 수 있어요.|Covered by your free daily allowance.|1日の無料枠で利用できます。|可使用每日免费次数。|Inclus dans votre quota gratuit quotidien.
+유료 전용|Paid only|有料限定|仅付费使用|Réservé à l’usage payant
+현재 이용 불가|Currently unavailable|現在利用できません|暂不可用|Indisponible pour le moment
+영상 길이|Video length|動画の長さ|视频时长|Durée de la vidéo
+{count}초|{count} sec|{count} 秒|{count} 秒|{count} s
+1080p · 25fps · 무음 · 얼굴 유지 프롬프트 자동 적용|1080p · 25 fps · Silent · Face-preservation instruction added automatically|1080p · 25fps · 無音 · 顔を維持する指示を自動追加|1080p · 25fps · 无声 · 自动添加保留面部特征的提示|1080p · 25 i/s · Sans son · Consigne de préservation du visage ajoutée automatiquement
+원본 비율을 선택하면 가장 가까운 지원 비율을 사용합니다.|Original ratio uses the closest supported format.|元の比率を選ぶと、最も近い対応形式が使われます。|选择原始比例时，将使用最接近的支持比例。|Le format d’origine utilise le format pris en charge le plus proche.
+이 모델은 유료 전용입니다.|This option is paid only.|このモデルは有料限定です。|此选项仅供付费使用。|Cette option est réservée à l’usage payant.
+영상 길이는 4~30초 중에서 선택해 주세요.|Choose a video length between 4 and 30 seconds.|動画の長さは4〜30秒から選択してください。|请选择 4 到 30 秒的视频时长。|Choisissez une durée comprise entre 4 et 30 secondes.
+지원되는 영상 비율을 선택해 주세요.|Choose a supported aspect ratio.|対応する動画の比率を選択してください。|请选择受支持的视频比例。|Choisissez un format vidéo pris en charge.
+선택 가능한 모델이 변경되었습니다. 사용료를 확인하고 다시 눌러 주세요.|Available options have changed. Review the credit estimate and try again.|利用できるモデルが変更されました。必要なクレジットを確認して再試行してください。|可用模型已更改。请确认所需积分后重试。|Les options disponibles ont changé. Vérifiez le nombre de crédits, puis réessayez.
 `, "ko");
 
 export function accessMessage(access) {
@@ -72,6 +91,10 @@ const errors = {
   submit: "영상을 생성하지 못했습니다. 사진과 프롬프트를 확인하거나 잠시 후 다시 시도해 주세요.",
   status: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
   job: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
+  paid: "이 모델은 유료 전용입니다.",
+  duration: "영상 길이는 4~30초 중에서 선택해 주세요.",
+  ratio: "지원되는 영상 비율을 선택해 주세요.",
+  selection: "선택 가능한 모델이 변경되었습니다. 사용료를 확인하고 다시 눌러 주세요.",
 };
 
 export function videoErrorMessage(error) {
@@ -99,8 +122,9 @@ async function action(name, args = {}) {
   }
 }
 
-export const loadVideoAccess = () => action("video.access")
+export const loadVideoAccess = (studio = false) => action("video.access", { studio })
   .then(access => typeof access?.admin === "boolean" &&
+    (!studio || Array.isArray(access.models)) &&
     (access.available === false || (access.available === true &&
       (access.admin || (Number.isInteger(access.remaining) && access.remaining >= 0))))
     ? access : { error: true })
@@ -123,7 +147,7 @@ export function watchVideoAccess(refresh, shouldPoll) {
 
 export const isStudioPhoto = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxImageBytes;
 
-export async function queueVideo(model, photo, prompt, report) {
+export async function queueVideo(settings, photo, prompt, report) {
   const text = prompt.trim();
   if (!isStudioPhoto(photo)) throw fail("image");
   if (!text || text.length > 1500) throw fail("prompt");
@@ -134,7 +158,7 @@ export async function queueVideo(model, photo, prompt, report) {
     reader.onerror = () => reject(fail("image"));
     reader.readAsDataURL(photo);
   });
-  return (await action("video.generate", { model, image, prompt: text })).jobId;
+  return (await action("video.generate", { ...settings, image, prompt: text })).jobId;
 }
 
 const queued = "영상 생성 대기 중…";
@@ -142,8 +166,8 @@ const processing = "영상을 생성하는 중…";
 const slow = "1분이 지났지만 아직 처리 중입니다. 완료되면 자동으로 재생됩니다.";
 const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
-export async function waitForVideo(jobId, report, started = Date.now()) {
-  const deadline = Date.now() + 8 * 60_000;
+export async function waitForVideo(jobId, report, started = Date.now(), modelId) {
+  const deadline = Date.now() + (modelId === magiModel ? 20 : 8) * 60_000;
   let message = queued;
   let failedChecks = 0;
   report(message);
@@ -174,7 +198,7 @@ export async function waitForVideo(jobId, report, started = Date.now()) {
     }
     const next = message === slow ? slow : result.status === "processing" ? processing : queued;
     if (next !== message) report(message = next);
-    await pause(2500);
+    await pause(modelId === magiModel ? 10_000 : 2500);
   }
   throw fail("status");
 }

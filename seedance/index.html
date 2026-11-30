@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="사진 한 장을 올리고 원하는 움직임을 적어 주세요.">
-  <title>Seedance 2.5 · toastai</title>
+  <title>영상 스튜디오 · toastai</title>
   <link rel="stylesheet" href="/kling/studio.css">
   <script type="module" src="/kling/studio.mjs"></script>
 </head>
@@ -16,13 +16,17 @@
   <main>
     <div class="intro">
       <p class="eyebrow" lang="en">toastai / Image to video</p>
-      <h1>Seedance 2.5<span>.</span></h1>
+      <h1>영상 스튜디오<span>.</span></h1>
       <p>사진 한 장을 올리고 원하는 움직임을 적어 주세요.</p>
     </div>
-    <form id="studio" class="workbench">
+    <form id="studio" class="workbench studio">
       <fieldset id="model-select">
         <legend>모델 선택</legend>
-        <div id="models"></div>
+        <div class="model-modes" role="group" aria-label="모델 선택">
+          <button id="auto-model" type="button" aria-pressed="true">자동</button>
+          <button id="manual-model" type="button" aria-pressed="false" aria-controls="models">직접 선택</button>
+        </div>
+        <div id="models" hidden></div>
       </fieldset>
       <fieldset id="inputs" class="controls">
         <label for="photo">사진 1장</label>
@@ -34,6 +38,10 @@
         <textarea id="prompt" rows="4" required aria-describedby="prompt-limit prompt-help"></textarea>
         <p id="prompt-limit" class="hint">프롬프트를 1~1,500자로 입력해 주세요.</p>
         <p id="prompt-help" class="hint"><code>keep face exactly the same</code> · 5초 · 무음 · 얼굴 유지 프롬프트 자동 적용</p>
+        <div id="duration-setting" hidden>
+          <label for="duration">영상 길이</label>
+          <select id="duration"></select>
+        </div>
         <fieldset id="ratio-select">
           <legend>영상 비율</legend>
           <div class="ratio-options">
@@ -43,7 +51,9 @@
             <label><input type="radio" name="aspect-ratio" value="original" checked><span>원본 비율</span></label>
           </div>
         </fieldset>
-        <button id="submit" type="submit" lang="en" disabled>Generate</button>
+        <p id="magi-ratio-help" class="hint" hidden>원본 비율을 선택하면 가장 가까운 지원 비율을 사용합니다.</p>
+        <p id="credit-estimate" class="credit-estimate" aria-live="polite"></p>
+        <button id="submit" type="submit" lang="en" aria-describedby="credit-estimate" disabled>Generate</button>
       </fieldset>
       <div class="access">
         <p id="connection" class="connection" role="status">스튜디오에 연결하는 중…</p>
@@ -59,6 +69,6 @@
       <button id="check" type="button" hidden>상태 다시 확인</button>
     </section>
   </main>
-  <footer>toastai <span>·</span> Seedance 2.5</footer>
+  <footer>toastai <span>·</span> 영상 스튜디오</footer>
 </body>
 </html>

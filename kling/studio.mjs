@@ -1,15 +1,25 @@
 import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { accessMessage, accessNeedsLogin, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
+import { accessMessage, accessNeedsLogin, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiRatios, videoModels } from "../video-models.mjs";
 
 const byId = id => document.getElementById(id);
 const language = readSiteLanguage();
 const translate = (message, values) => videoText(language, message, values);
 localizeStaticPage(language, translate);
+document.title = `${translate("영상 스튜디오")} · toastai`;
 
 const models = byId("models");
 const form = byId("studio");
 const inputs = byId("inputs");
 const ratios = byId("ratio-select");
+const duration = byId("duration");
+const durationSetting = byId("duration-setting");
+const prompt = byId("prompt");
+const autoModel = byId("auto-model");
+const manualModel = byId("manual-model");
+const creditEstimate = byId("credit-estimate");
+const promptHelp = byId("prompt-help");
+const magiRatioHelp = byId("magi-ratio-help");
 const photo = byId("photo");
 const preview = byId("photo-preview");
 const photoError = byId("photo-error");
@@ -23,10 +33,11 @@ const frames = new Map([
   ["9:16", [9, 16]],
   ["1:1", [1, 1]],
 ]);
-let selectedModel = videoModels[0];
+let selection = "auto";
 let access;
 let jobId;
 let jobFrame;
+let jobModel;
 let started;
 let busy = false;
 let resultUrl;
@@ -34,35 +45,83 @@ let resultModel;
 let previewUrl;
 let accessRequest = 0;
 
-function updatePreviewModel() {
-  const selection = translate("선택 모델: {model}", { model: selectedModel.name });
-  previewModel.textContent = !resultModel ? selection : resultModel.id === selectedModel.id
-    ? resultModel.name : `${resultModel.name} · ${selection}`;
+function requestedDuration() {
+  return selection === "auto" || selection === magiModel ? Number(duration.value) : defaultVideoDuration;
 }
 
-function selectModel(option) {
-  selectedModel = option;
-  for (const button of models.children) button.setAttribute("aria-pressed", String(button.dataset.model === option.id));
-  updatePreviewModel();
+function selectedOption() {
+  const modelId = chooseVideoModel(selection, access, requestedDuration(), prompt.value);
+  return videoModels.find(option => option.id === modelId);
 }
 
-for (const option of videoModels) {
+function updatePreviewModel(option = selectedOption()) {
+  const title = option && translate(option.title);
+  const selectionText = selection === "auto" ? [translate("자동"), title].filter(Boolean).join(" · ") : title ?? "";
+  previewModel.textContent = resultModel ? translate(resultModel.title) : selectionText;
+}
+
+function setSelection(value) {
+  selection = value;
+  updateControls();
+}
+
+for (const seconds of magiDurations) duration.add(new Option(translate("{count}초", { count: seconds }), seconds));
+duration.value = defaultVideoDuration;
+
+autoModel.addEventListener("click", () => setSelection("auto"));
+manualModel.addEventListener("click", () => setSelection(selectedOption()?.id ?? magiModel));
+duration.addEventListener("change", updateControls);
+prompt.addEventListener("input", updateControls);
+ratios.addEventListener("change", updateControls);
+
+const modelButtons = videoModels.map(option => {
   const button = document.createElement("button");
+  const title = document.createElement("strong");
+  const name = document.createElement("small");
+  const description = document.createElement("small");
+  const cost = document.createElement("span");
+  const availability = document.createElement("small");
   button.type = "button";
   button.className = "model";
-  button.dataset.model = option.id;
-  button.lang = "en";
-  button.textContent = option.name;
-  button.addEventListener("click", () => selectModel(option));
+  title.textContent = `${option.icon} ${translate(option.title)}`;
+  name.lang = "en";
+  name.textContent = option.name;
+  description.textContent = translate(option.description);
+  cost.className = "model-cost";
+  cost.textContent = translate("{count} 크레딧", { count: option.credits });
+  button.append(title, name, description, cost, availability);
+  button.addEventListener("click", () => setSelection(option.id));
   models.append(button);
-}
-selectModel(selectedModel);
+  return { option, button, availability };
+});
 
-const canGenerate = () => canGenerateVideo(access);
+const canGenerate = option => !!option && canGenerateVideo(access);
 
 function updateControls() {
+  if (selection !== "auto" && access?.available && !access.models.includes(selection)) selection = "auto";
+  if (selection === "auto" && access?.available && !access.models.includes(magiModel)) duration.value = defaultVideoDuration;
+  const option = selectedOption();
+  const isMagi = option?.id === magiModel;
+  autoModel.setAttribute("aria-pressed", String(selection === "auto"));
+  manualModel.setAttribute("aria-pressed", String(selection !== "auto"));
+  models.hidden = selection === "auto";
+  for (const { option: model, button, availability } of modelButtons) {
+    const locked = access?.admin === false && model.id !== magiModel;
+    button.disabled = !access?.models?.includes(model.id);
+    button.setAttribute("aria-pressed", String(selection === model.id));
+    availability.textContent = locked ? translate("유료 전용") : button.disabled && access ? translate("현재 이용 불가") : "";
+  }
+  durationSetting.hidden = !(access?.models?.includes(magiModel) && (selection === "auto" || selection === magiModel));
+  magiRatioHelp.hidden = !isMagi || ratios.querySelector(":checked").value !== "original";
+  promptHelp.lastChild.data = ` · ${translate(isMagi ? "1080p · 25fps · 무음 · 얼굴 유지 프롬프트 자동 적용" : "5초 · 무음 · 얼굴 유지 프롬프트 자동 적용")}`;
+  const estimate = option ? [translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits }),
+    isMagi && !access.admin && access.remaining > 0 ? translate("무료 생성 횟수로 이용할 수 있어요.") : ""].filter(Boolean).join(" ") : "";
+  if (creditEstimate.textContent !== estimate) creditEstimate.textContent = estimate;
+  creditEstimate.hidden = !estimate;
+  updatePreviewModel(option);
+  byId("model-select").disabled = busy;
   inputs.disabled = busy;
-  byId("submit").disabled = busy || !canGenerate();
+  byId("submit").disabled = busy || !canGenerate(option);
   byId("admin-link").hidden = !accessNeedsLogin(access);
   byId("connection").textContent = translate(accessMessage(access), { count: access?.remaining });
   retryAccess.hidden = !(access?.error || access?.available === false);
@@ -72,7 +131,7 @@ function updateControls() {
 async function refreshAccess() {
   const request = ++accessRequest;
   retryAccess.disabled = true;
-  const current = await loadVideoAccess();
+  const current = await loadVideoAccess(true);
   if (request !== accessRequest) return;
   access = current;
   retryAccess.disabled = false;
@@ -129,6 +188,27 @@ async function framePhoto(original, [across, down]) {
   throw Object.assign(new Error("image"), { code: "image" });
 }
 
+async function magiFrame(ratio) {
+  if (ratio !== "original") return ratio;
+  try {
+    await preview.decode();
+  } catch {
+    throw Object.assign(new Error("image"), { code: "image" });
+  }
+  const actual = preview.naturalWidth / preview.naturalHeight;
+  let closest = "16:9";
+  let difference = Infinity;
+  for (const candidate of magiRatios) {
+    const [width, height] = candidate.split(":").map(Number);
+    const distance = Math.abs(Math.log(actual / (width / height)));
+    if (distance < difference) {
+      closest = candidate;
+      difference = distance;
+    }
+  }
+  return closest;
+}
+
 function report(message, error = false) {
   status.textContent = translate(message);
   status.toggleAttribute("data-error", error);
@@ -143,7 +223,7 @@ function clearVideo() {
 }
 
 async function showVideo() {
-  const result = await waitForVideo(jobId, report, started);
+  const result = await waitForVideo(jobId, report, started, jobModel);
   clearVideo();
   resultUrl = result.url;
   const player = document.createElement("video");
@@ -159,7 +239,7 @@ async function showVideo() {
   player.src = resultUrl;
   const download = document.createElement("a");
   download.href = resultUrl;
-  if (resultUrl.startsWith("blob:")) download.download = `${result.model}.mp4`;
+  if (resultUrl.startsWith("blob:") || new URL(resultUrl, location.origin).origin === location.origin) download.download = `${result.model}.mp4`;
   else {
     download.target = "_blank";
     download.rel = "noopener";
@@ -178,14 +258,20 @@ async function run(create) {
   updateControls();
   try {
     if (create) {
-      const modelId = selectedModel.id;
+      const modelId = selectedOption()?.id;
+      if (!modelId) return;
       jobId = undefined;
+      jobModel = modelId;
       started = Date.now();
-      jobFrame = frames.get(ratios.querySelector(":checked").value);
+      const settings = { model: selection, expectedModel: modelId, duration: requestedDuration() };
+      const text = prompt.value;
       const original = photo.files[0];
+      const selectedRatio = ratios.querySelector(":checked").value;
+      const ratio = modelId === magiModel && isStudioPhoto(original) ? await magiFrame(selectedRatio) : selectedRatio;
+      jobFrame = modelId === magiModel && magiRatios.includes(ratio) ? ratio.split(":").map(Number) : frames.get(ratio);
       if (jobFrame) report("사진을 준비하는 중…");
       const frame = jobFrame ? await framePhoto(original, jobFrame) : original;
-      jobId = await queueVideo(modelId, frame, byId("prompt").value, report);
+      jobId = await queueVideo({ ...settings, ratio }, frame, text, report);
       clearVideo();
       void refreshAccess();
     }
@@ -203,9 +289,10 @@ async function run(create) {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  if (canGenerate()) void run(true);
+  if (canGenerate(selectedOption())) void run(true);
 });
 retryAccess.addEventListener("click", refreshAccess);
 check.addEventListener("click", () => { if (jobId) void run(false); });
 watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
+updateControls();
 void refreshAccess();
