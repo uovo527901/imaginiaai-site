@@ -3117,6 +3117,15 @@ a{
     background: transparent;
   }
 
+  .home-navbar-toggle,
+  .home-hero-tagline-mobile {
+    display: none;
+  }
+
+  .home-navbar-panel {
+    display: contents;
+  }
+
   .home-navbar-menu,
   .home-navbar-actions {
     display: flex;
@@ -3184,30 +3193,104 @@ a{
     }
   }
 
-  @media (max-width: 560px) {
+  @media (max-width: 767px), (max-width: 960px) and (pointer: coarse) and (orientation: landscape) {
     .home-navbar {
+      position: relative;
       --home-nav-gap: 0.5rem;
-      padding-inline: 0.5rem;
-      font-size: 0.75rem;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-inline: 0.75rem;
+      white-space: normal;
     }
 
     .home-navbar-brand {
       gap: 0.25rem;
-      font-size: 0.75rem;
+      font-size: 0.875rem;
     }
 
     .home-navbar-brand-icon {
-      width: 1.125rem;
-      height: 1.125rem;
+      width: 1.375rem;
+      height: 1.375rem;
     }
 
-    .home-navbar-control {
-      padding-inline: 0.25rem;
+    .home-navbar-toggle {
+      display: grid;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      place-items: center;
+      border-radius: 0.75rem;
     }
 
-    .home-navbar-admin-dot,
-    .home-navbar-admin-state {
+    .home-navbar-toggle[aria-expanded="true"] {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .home-navbar-panel {
+      position: absolute;
+      inset: 100% 0 auto;
+      display: block;
+      max-height: calc(100dvh - 3rem - var(--safe-area-inset-top, 0px));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0.5rem 0.75rem 0.75rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: #060b12;
+    }
+
+    .home-navbar-panel[data-menu-open="false"],
+    .home-hero-tagline-desktop {
       display: none;
+    }
+
+    .home-navbar-menu,
+    .home-navbar-actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.25rem;
+    }
+
+    .home-navbar-menu {
+      overflow: visible;
+      padding-block: 0;
+    }
+
+    .home-navbar-actions {
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .home-navbar-menu > a,
+    .home-navbar-panel .home-navbar-control {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 2.75rem;
+      padding-inline: 0.625rem;
+    }
+
+    .home-navbar-panel [hidden] {
+      display: none;
+    }
+
+    .home-hero-copy {
+      --home-hero-title-size: min(80px, 10.5vw, 16svh);
+      width: 100%;
+      right: auto;
+    }
+
+    .home-hero-title,
+    .home-hero-title:lang(en) {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .home-hero-title:lang(en) > span:last-child {
+      font-size: calc(var(--home-hero-title-size) * 1.5);
+    }
+
+    .home-hero-tagline-mobile {
+      display: inline;
     }
   }
 </style>
@@ -3307,12 +3390,28 @@ function V9(){
 const readNavbarQuota=()=>window.ImaginiaAuth?.remainingToday()??null;
 const [navbarQuota,setNavbarQuota]=Y.useState(readNavbarQuota);
 const [navbarLanguage,setNavbarLanguage]=Y.useState(readSiteLanguage);
+const [mobileMenuOpen,setMobileMenuOpen]=Y.useState(false);
 const navbarLabels=homeNavbarLabels[navbarLanguage];
 const translate=(source, values)=>homeText(navbarLanguage, source, values);
 const translateMessage=(message)=>homeMessage(navbarLanguage, message);
 const heroTitle=heroTitles[navbarLanguage];
+const navbarRef=Y.useRef(null);
+const mobileMenuToggleRef=Y.useRef(null);
 const navbarLoginRef=Y.useRef(null);
 const heroCopyRef=Y.useRef(null);
+function closeMobileMenu() {
+  if (!mobileMenuOpen || !mobileMenuToggleRef.current.getClientRects().length) return;
+  setMobileMenuOpen(false);
+  mobileMenuToggleRef.current.focus({preventScroll:true});
+}
+Y.useEffect(()=>{
+  if (!mobileMenuOpen) return;
+  const dismissOutside=(event)=>{
+    if (!navbarRef.current.contains(event.target)) setMobileMenuOpen(false);
+  };
+  document.addEventListener("pointerdown",dismissOutside);
+  return ()=>document.removeEventListener("pointerdown",dismissOutside);
+},[mobileMenuOpen]);
 Y.useLayoutEffect(()=>{
   const login=navbarLoginRef.current;
   const copy=heroCopyRef.current;
@@ -3518,8 +3617,12 @@ async function wl(retry=false){
   }
 }
 function Ml(){Tn(null),gz(!0)}function Vl(){if(Pv)return;gz(!1)}function ft(){Pl(!0),hc.current?.scrollIntoView({behavior:"smooth",block:"start"})}function xl(r,d){cl(!0),Lc(r),Tn(null),window.setTimeout(()=>{dl(d),il(r),cl(!1),gz(!1);Uz({source:"{provider} 로 로그인했어요.",values:{provider:r==="Email"?"이메일":r}}),Pl(!0),uf.current?.scrollIntoView({behavior:"smooth",block:"start"})},900)}function Il(r){if(Pv)return;xl(r,r==="Google"?"Google":"Naver")}function Fc(){if(Pv)return;if(!S7.trim()){Tn(C5.loginEmailRequired);return}if(!/^\S+@\S+\.\S+$/.test(S7.trim())){Tn(C5.loginEmailInvalid);return}if(!Zl){Tn(C5.loginPasswordRequired);return}xl("Email",S7.trim())}function Cc(){dl(""),il(""),Xl(""),jl(""),Dz(!1),Uz(C5.loggedOut)}function Ll(){if(lA)return;pendingVideo.current=null;setCanRetryVideo(false);if(G?.videoUrl&&G.videoUrl.startsWith("blob:"))URL.revokeObjectURL(G.videoUrl);if(F)URL.revokeObjectURL(F.url);if(al(null),E3(null),An(null),lv(!1),cv(null),LA(0),Jn.current)Jn.current.value=""}function sl(r){if(!r||lA)return;if(!imageTypes.includes(r.type)||r.size>maxImageBytes){if(cv(translateVideo("2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.")),Jn.current)Jn.current.value="";return}pendingVideo.current=null;setCanRetryVideo(false);An(null);D7(!0),cv(null),E3(null),$(null);let d=new FileReader;if(d.onload=()=>{let j=URL.createObjectURL(r),W=new Image;W.onload=()=>{if(F)URL.revokeObjectURL(F.url);al({name:r.name,size:r.size,width:W.naturalWidth,height:W.naturalHeight,url:j,file:r}),D7(!1)},W.onerror=()=>{URL.revokeObjectURL(j),cv(C5.cannotRead),D7(!1)},W.src=j},d.onerror=()=>{cv(C5.readError),D7(!1)},d.readAsArrayBuffer(r),Jn.current)Jn.current.value=""}function Jl(){if(lA)return;if(Jn.current)Jn.current.value="";Jn.current?.click()}async function U7(){try{let r=await un("records.list",{collection:"imaginia_generations"});bc(Array.isArray(r?.records)?r.records:[]),ul(null)}catch(r){ul(r instanceof Error?r.message:String(r))}}Y.useEffect(()=>{U7()},[]),Y.useEffect(()=>()=>{if(bl.current)window.clearInterval(bl.current)},[]),Y.useEffect(()=>()=>{if(F)URL.revokeObjectURL(F.url)},[F]);async function Rl(r){return un("records.create",{collection:"imaginia_generations",value:r,idempotency_key:`gen-${Date.now()}-${Math.random().toString(36).slice(2,8)}`})}async function iv(r,d){let j=document.createElement("canvas");j.width=cf.w,j.height=cf.h;let W=j.getContext("2d");if(!W)throw Error(C5.videoFailed);let V=j.captureStream(30),o=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm","video/mp4"].find((JA)=>{try{return window.MediaRecorder.isTypeSupported(JA)}catch{return!1}})||"",h=o?new MediaRecorder(V,{mimeType:o,videoBitsPerSecond:5000000}):new MediaRecorder(V),qA=[];h.ondataavailable=(JA)=>{if(JA.data&&JA.data.size>0)qA.push(JA.data)};let sA=new Promise((JA,nn)=>{h.onstop=()=>JA(),h.onerror=()=>nn(Error(C5.videoFailed))});d(W,j,0),h.start(250);let jn=performance.now();if(await new Promise((JA)=>{let nn=()=>{let Q7=performance.now()-jn,Zv=Math.min(1,Q7/(r*1000));if(d(W,j,Zv),LA(Math.round(Zv*100)),rv(Zv<0.5?C5.progressLabels[2]:C5.videoGenerating),Q7>=r*1000){JA();return}requestAnimationFrame(nn)};requestAnimationFrame(nn)}),d(W,j,1),h.state!=="inactive")h.stop();await sA,V.getTracks().forEach((JA)=>JA.stop());let mn=new Blob(qA,{type:o||"video/webm"});if(mn.size===0)throw Error(C5.videoFailed);return{videoUrl:URL.createObjectURL(mn),videoSize:mn.size}}function Hl(r,d,j){let W=d.split(/\s+/),V=[],I="";for(let o of W){let h=I?`${I} ${o}`:o;if(r.measureText(h).width>j&&I)V.push(I),I=o;else I=h}if(I)V.push(I);return V.slice(0,4)}async function Xv(r,d,j,W,V,I){E3({prompt:d,mode:r,imageUrl:I,fileName:V,videoUrl:j,videoSize:W}),LA(100),rv(C5.videoReadyLabel);try{await Rl({prompt:d,mode:r,imageKey:"mode-panel",style:In,duration:`${NA} ${C5.secondUnit}`,videoSeconds:NA,videoBytes:W,createdLabel:new Date().toLocaleString(),fileName:V}),await U7(),$(C5.savedMsg)}catch(o){$(`${C5.saveFailedPrefix}${o instanceof Error?o.message:String(o)}`)}}async function kc(){let r=c.trim()||e3.trim()||v.defaultPrompt;if(!c.trim()&&!e3.trim()){$(CX.textEmpty);return}if(lA)return;Ln(!0),LA(0),$(null),An(null),$z(!1);try{let d=await iv(NA,(j,W,V)=>{let I=j.createLinearGradient(0,0,W.width,W.height),o=210+V*40;I.addColorStop(0,`hsl(${o} 60% 18%)`),I.addColorStop(0.55,"#060B12"),I.addColorStop(1,`hsl(${(o+60)%360} 70% 28%)`),j.fillStyle=I,j.fillRect(0,0,W.width,W.height),j.fillStyle="rgba(255,77,46,.35)",j.beginPath(),j.arc(W.width*(0.2+V*0.6),W.height*0.32,120+V*40,0,Math.PI*2),j.fill(),j.fillStyle="#fff",j.font="700 52px system-ui, sans-serif",j.textAlign="center";let h=Hl(j,r,1000);h.forEach((qA,sA)=>j.fillText(qA,W.width/2,W.height/2+sA*62-(h.length-1)*28)),j.font="500 24px system-ui, sans-serif",j.fillStyle="rgba(255,255,255,.75)",j.fillText("Text to Video · toastai",W.width/2,W.height-48)});await Xv("Text to Video",r,d.videoUrl,d.videoSize,"text-to-video","")}catch(d){let j=d instanceof Error?d.message:String(d);An(j),$(j),LA(0)}finally{Ln(!1)}}async function Sc(){if(!y){$(CX.videoNeed);return}if(lA)return;let r=e3.trim()||v.defaultPrompt;Ln(!0),LA(0),$(null),An(null);try{let d=document.createElement("video");d.src=y.url,d.muted=!0,d.playsInline=!0,await new Promise((V,I)=>{d.onloadeddata=()=>V(),d.onerror=()=>I(Error(C5.cannotRead))}),await d.play().catch(()=>{});let j=In==="Horror"?"grayscale(0.85) contrast(1.25) brightness(0.75)":In==="Anime"?"saturate(1.7) contrast(1.12)":In==="Action"?"saturate(1.35) contrast(1.18)":"saturate(1.12) contrast(1.05) brightness(1.02)",W=await iv(NA,(V,I,o)=>{if(V.filter=j,V.fillStyle="#060B12",V.fillRect(0,0,I.width,I.height),d.readyState>=2){let h=Math.max(I.width/d.videoWidth,I.height/d.videoHeight),qA=d.videoWidth*h,sA=d.videoHeight*h;V.drawImage(d,(I.width-qA)/2,(I.height-sA)/2,qA,sA)}V.filter="none",V.fillStyle="rgba(6,11,18,.45)",V.fillRect(0,I.height-72,I.width,72),V.fillStyle="#fff",V.font="600 26px system-ui, sans-serif",V.textAlign="left",V.fillText(r.slice(0,64),28,I.height-28)});d.pause(),await Xv("Video to Video",r,W.videoUrl,W.videoSize,y.name,y.url)}catch(d){let j=d instanceof Error?d.message:String(d);An(j),$(j),LA(0)}finally{Ln(!1)}}async function qc(){if(!M){$(CX.charNeed);return}if(lA)return;let r=`${g?`${g} — `:""}${i} — ${e3.trim()||v.defaultPrompt}`;Ln(!0),LA(0),$(null),An(null);try{let d=await new Promise((W,V)=>{let I=new Image;I.onload=()=>W(I),I.onerror=()=>V(Error(C5.cannotRead)),I.src=M.url}),j=await iv(NA,(W,V,I)=>{let h=1+0.12*(1-Math.pow(1-I,2)),sA=Math.max(V.width/d.naturalWidth,V.height/d.naturalHeight)*h,jn=d.naturalWidth*sA,mn=d.naturalHeight*sA;W.fillStyle="#060B12",W.fillRect(0,0,V.width,V.height),W.drawImage(d,(V.width-jn)/2,(V.height-mn)/2,jn,mn),W.fillStyle="rgba(6,11,18,.55)",W.fillRect(0,V.height-72,V.width,72),W.fillStyle="#fff",W.font="600 26px system-ui, sans-serif",W.textAlign="left",W.fillText(`${g||"Character"} · ${i}`.slice(0,64),28,V.height-28)});await Xv("Character Studio",r,j.videoUrl,j.videoSize,M.name,M.url)}catch(d){let j=d instanceof Error?d.message:String(d);An(j),$(j),LA(0)}finally{Ln(!1)}}async function Kc(){if(lA)return;let r=Math.min(E,p.length-1),d=(typeof p[r]==="object"?translate(p[r].source):p[r]||"").trim()||v.defaultPrompt;Ln(!0),LA(0),$(null),An(null);try{let j=F?.url;if(j){let W=await new Promise((I,o)=>{let h=new Image;h.onload=()=>I(h),h.onerror=()=>o(Error(C5.cannotRead)),h.src=j}),V=await iv(NA,(I,o,h)=>{let sA=1+0.16*(1-Math.pow(1-h,2)),mn=Math.max(o.width/W.naturalWidth,o.height/W.naturalHeight)*sA,JA=W.naturalWidth*mn,nn=W.naturalHeight*mn;I.fillStyle="#060B12",I.fillRect(0,0,o.width,o.height),I.drawImage(W,(o.width-JA)/2+(h-0.5)*36,(o.height-nn)/2,JA,nn),I.fillStyle="rgba(6,11,18,.55)",I.fillRect(0,o.height-72,o.width,72),I.fillStyle="#fff",I.font="600 26px system-ui, sans-serif",I.textAlign="left",I.fillText(`${P.sceneLabel} ${r+1} · ${d}`.slice(0,64),28,o.height-28)});await Xv("Story Mode",d,V.videoUrl,V.videoSize,F?.name||"story",j)}else{let W=await iv(NA,(V,I,o)=>{let h=V.createLinearGradient(0,0,I.width,I.height);h.addColorStop(0,"#0B1420"),h.addColorStop(1,"#FF4D2E"),V.fillStyle=h,V.fillRect(0,0,I.width,I.height),V.fillStyle="#fff",V.font="700 44px system-ui, sans-serif",V.textAlign="center",Hl(V,d,1000).forEach((sA,jn)=>V.fillText(sA,I.width/2,I.height/2+jn*56))});await Xv("Story Mode",d,W.videoUrl,W.videoSize,"story","")}}catch(j){let W=j instanceof Error?j.message:String(j);An(W),$(W),LA(0)}finally{Ln(!1)}}function gc(r){if(!r)return;if(!r.type.startsWith("video/")){x(CX.videoOnly);return}if(y)URL.revokeObjectURL(y.url);if(x(null),b({name:r.name,size:r.size,url:URL.createObjectURL(r)}),vv.current)vv.current.value=""}function Dc(r){if(!r)return;if(!r.type.startsWith("image/")){$(C5.onlyImage);return}let d=URL.createObjectURL(r),j=new Image;if(j.onload=()=>{if(M)URL.revokeObjectURL(M.url);s({name:r.name,size:r.size,width:j.naturalWidth,height:j.naturalHeight,url:d})},j.onerror=()=>{URL.revokeObjectURL(d),$(C5.cannotRead)},j.src=d,ev.current)ev.current.value=""}async function Uc(r){try{await un("records.delete",{collection:"imaginia_generations",id:r}),await U7(),$(C5.deletedMsg)}catch(d){$(`${C5.deleteFailedPrefix}${d instanceof Error?d.message:String(d)}`)}}function Qc(r){Pf(r.value.prompt),z(r.value.mode),zv(r.value.style);let d=String(r.value.duration||"").match(/(\d+)/);F7(d?d[1]==="10"?"10":"5":"5"),E3(null),$(r.value.fileName?C5.reuseNeedUpload:C5.reuseNeedUpload),uf.current?.scrollIntoView({behavior:"smooth",block:"start"})}return u("div",{"data-safe-area-inset-root":!0,style:{boxSizing:"border-box",paddingTop:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,minHeight:"100vh",background:"#060B12"},className:"m-0 overflow-x-clip p-0 text-[#F2F7FF]",children:[
-  t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"sticky z-50 m-0 border-b border-white/10 bg-[#060B12] p-0",children:u("div",{className:"home-navbar",lang:navbarLanguage,children:[
+  t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"sticky z-50 m-0 border-b border-white/10 bg-[#060B12] p-0",children:u("div",{ref:navbarRef,className:"home-navbar",lang:navbarLanguage,onKeyDown:(event)=>{if(event.key==="Escape")closeMobileMenu()},children:[
     u("a",{href:siteLanguageUrl("/",navbarLanguage),className:"home-navbar-brand flex items-center gap-2 font-bold tracking-tight",children:[t("img",{src:"/toastai-logo.svg",alt:"",className:"home-navbar-brand-icon h-7 w-7 shrink-0"}),t("span",{className:"home-navbar-wordmark",children:"toastai"})]}),
+    t("button",{ref:mobileMenuToggleRef,type:"button",className:"home-navbar-toggle","aria-label":navbarLabels.menu,"aria-controls":"home-navbar-panel","aria-expanded":mobileMenuOpen,onClick:()=>setMobileMenuOpen((open)=>!open),children:
+      t("svg",{"aria-hidden":"true",width:20,height:20,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",children:t("path",{d:"M3 5h14M3 10h14M3 15h14"})})
+    }),
+    u("div",{id:"home-navbar-panel",className:"home-navbar-panel","data-menu-open":mobileMenuOpen,onClick:(event)=>{if(event.target.closest("a[href], button"))closeMobileMenu()},children:[
     u("nav",{className:"home-navbar-menu text-[#9AAFC8]","aria-label":navbarLabels.menu,children:[
       t("a",{hidden:true,className:"hover:text-white",href:"#mode-nav",children:translate("스튜디오")}),
       t("a",{hidden:true,className:"hover:text-white",href:"#mode-nav",children:translate("모드")}),
@@ -3544,13 +3647,17 @@ function Ml(){Tn(null),gz(!0)}function Vl(){if(Pv)return;gz(!1)}function ft(){Pl
       ]}),
       k7?t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("스튜디오로 이동")}):t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("toastai 체험하기")})
     ]})
+    ]})
   ]})}),
 translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#C9D7EA]",children:[t("strong",{className:"text-white",children:translateMessage(h9)}),D?u(WA,{children:[" · ",t("a",{href:"#gallery",className:"font-bold text-[#54E0FF] underline",children:v.navGallery})]}):null]}),u("button",{onClick:()=>w7(null),className:"flex shrink-0 items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),translateMessage(ml)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-nowrap items-center justify-between gap-1 px-3 py-1 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#9AAFC8]",children:[t("strong",{className:"text-white",children:translateMessage(ml)}),k7?u(WA,{children:[" · ",k7]}):null]}),u("button",{onClick:()=>Uz(null),className:"flex items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),u("main",{id:"top",children:[u("section",{className:"relative m-0 overflow-x-clip bg-[#060B12] p-0",children:[t(HomeHeroBackground,{}),t("div",{"aria-hidden":"true",className:"pointer-events-none absolute inset-0 h-full w-full",style:{background:"linear-gradient(to bottom, rgba(6,11,18,.72) 0%, rgba(6,11,18,.28) 32%, rgba(6,11,18,.18) 52%, rgba(6,11,18,.62) 84%, #060B12 100%), linear-gradient(to right, rgba(6,11,18,.55) 0%, transparent 38%, transparent 62%, rgba(6,11,18,.55) 100%)",border:"none",borderRadius:0,boxShadow:"none",padding:0,margin:0}}),t("div",{className:"hero-glow pointer-events-none absolute inset-0"}),u("div",{className:"relative z-20 mx-auto flex min-h-[calc(100svh-48px)] w-full max-w-[1280px] flex-col px-4 sm:px-6",children:[u("div",{ref:heroCopyRef,"data-english-title":navbarLanguage==="ko"||navbarLanguage==="en"?"":undefined,className:"home-hero-copy relative z-30 pt-16 sm:pt-20",children:[
   u("h1",{className:"home-hero-title notranslate mt-1 font-bold tracking-[-0.04em]",translate:"no",lang:navbarLanguage==="ko"?"en":navbarLanguage,"aria-label":heroTitle.join(""),children:[
     t("span",{className:"block text-[#F2F7FF] drop-shadow-[0_4px_24px_rgba(6,11,18,0.9)]",children:heroTitle[0]}),heroTitle[1],
     t("span",{className:"mt-1 block text-white drop-shadow-[0_10px_36px_rgba(255,77,46,0.35)]",children:heroTitle[2]})
   ]}),
-  t("p",{className:"mt-3 text-base leading-relaxed text-white/90 drop-shadow-[0_2px_16px_rgba(6,11,18,0.9)] sm:text-lg",children:v.heroTagline})]}),t("div",{className:"flex-1","aria-hidden":"true"}),u("div",{className:"relative z-30 flex flex-col items-center gap-3 pb-10 pt-4 text-center",children:[u("button",{hidden:true,onClick:ft,className:"home-hero-try flex items-center gap-2 rounded-full bg-[#FF4D2E] px-7 py-3.5 text-base font-bold shadow-[0_14px_40px_rgba(255,77,46,0.35)] hover:bg-[#ff6247]",children:[v.heroTry," ",t(kf,{className:"h-4 w-4"})]}),Mc&&t("p",{className:"text-sm text-[#54E0FF]",children:v.heroMoved})]})]})]}),
+  t("p",{className:"mt-3 text-base leading-relaxed text-white/90 drop-shadow-[0_2px_16px_rgba(6,11,18,0.9)] sm:text-lg",children:navbarLanguage==="ko"?u(WA,{children:[
+    t("span",{className:"home-hero-tagline-desktop",children:v.heroTagline}),
+    u("span",{className:"home-hero-tagline-mobile",children:["상상력을 마음껏 펼쳐 영화 같",t("br",{}),"은 느낌을 만들어 보세요"]})
+  ]}):v.heroTagline})]}),t("div",{className:"flex-1","aria-hidden":"true"}),u("div",{className:"relative z-30 flex flex-col items-center gap-3 pb-10 pt-4 text-center",children:[u("button",{hidden:true,onClick:ft,className:"home-hero-try flex items-center gap-2 rounded-full bg-[#FF4D2E] px-7 py-3.5 text-base font-bold shadow-[0_14px_40px_rgba(255,77,46,0.35)] hover:bg-[#ff6247]",children:[v.heroTry," ",t(kf,{className:"h-4 w-4"})]}),Mc&&t("p",{className:"text-sm text-[#54E0FF]",children:v.heroMoved})]})]})]}),
 t("section",{"aria-label":translate("Modes"),className:"mx-auto w-full max-w-[1280px] bg-[#060B12] px-4 pb-10 pt-10 sm:px-6 sm:pb-12 sm:pt-12",children:t("div",{className:"no-scrollbar mx-auto w-full max-w-[920px] overflow-x-auto pb-1",role:"tablist","aria-label":translate("Modes"),children:t("div",{className:"mx-auto flex w-max min-w-full flex-nowrap items-center justify-center gap-2 px-1",children:nt.map((r)=>{let d=r.icon,j=e===r.id;return u("button",{type:"button",role:"tab","aria-selected":j,onClick:()=>kz(r.id,!0),className:`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all hover:-translate-y-0.5 active:scale-95 ${j?"border-[#FF4D2E] bg-[#FF4D2E] text-white shadow-[0_8px_24px_rgba(255,77,46,0.35)]":"border-white/25 bg-black/45 text-[#EAF0F7] backdrop-blur-sm hover:border-white/55 hover:text-white"}`,children:[t(d,{className:"h-4 w-4 shrink-0"}),translate(r.id)]},r.id)})})})}),u("section",{id:"studio",ref:hc,className:"mx-auto max-w-[1280px] scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16",children:[u("div",{className:"flex flex-wrap items-end justify-between gap-4",children:[u("div",{children:[t("p",{className:"mono text-xs tracking-[0.22em] text-[#54E0FF]",children:v.studioEyebrow}),t("h2",{className:"mt-2 text-[clamp(1.9rem,4vw,3.2rem)] font-bold leading-tight",children:v.studioTitle}),t("p",{className:"mt-2 max-w-[640px] text-[#9AAFC8]",children:translateVideo("사진 한 장을 올리고 원하는 움직임을 적어 주세요.")})]}),u("div",{className:"flex items-center gap-2 text-sm text-[#9AAFC8]",children:[t(j7,{className:"h-4 w-4"})," ",translateVideo("5초 · 무음 · 얼굴 유지 프롬프트 자동 적용")]})]}),
         t("div",{className:"mt-5 flex flex-wrap gap-2",role:"group","aria-label":translateVideo("모델 선택"),children:videoModels.map(model=>t("button",{type:"button",lang:"en","aria-pressed":videoModel===model.id,disabled:lA,onClick:()=>setVideoModel(model.id),className:"rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-[#C9D7EA] aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15 aria-pressed:text-white disabled:opacity-50",children:model.name},model.id))}),
         u("div",{className:"mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#FFC24B]",children:[t("p",{role:"status",children:translateVideo(accessMessage(videoAccess),{count:videoAccess?.remaining})}),accessNeedsLogin(videoAccess)&&t("a",{className:"underline hover:text-white",href:siteLanguageUrl("/admin-users.html#login-box",navbarLanguage),children:translateVideo("관리자 로그인")})]}),
