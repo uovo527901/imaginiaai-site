@@ -1,0 +1,127 @@
+import { randomUUID } from "node:crypto";
+import { getDatabase } from "@netlify/database";
+import { hasAdminSession } from "../functions/gallery.mjs";
+
+const queue = "https://queue.fal.run";
+const models = new Map([
+  ["seedance-2.5", {
+    app: "bytedance/seedance-2.5",
+    endpoint: "flash/image-to-video",
+    startTimeout: 35,
+    payload: image => ({ image_url: image, duration: "5", generate_audio: false, resolution: "480p", codec: "H264" }),
+  }],
+  ["kling-4", {
+    app: "kling/v4",
+    endpoint: "image-to-video",
+    payload: image => ({ start_image_url: image, duration: 5, resolution: "1080p", hdr: false }),
+  }],
+]);
+const limit = 3;
+const maxImageBytes = 2 * 1024 * 1024;
+const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
+const jobPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const providerPattern = /^[\w-]{1,128}$/;
+
+function reply(status, data) {
+  return { status, body: status < 400 ? { ok: true, data } : { ok: false, code: data } };
+}
+
+function validImage(image) {
+  if (typeof image !== "string" || image.length > Math.ceil(maxImageBytes / 3) * 4 + 32) return false;
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
+  if (!match || match[2].length % 4 !== 0) return false;
+  const bytes = Buffer.from(match[2], "base64");
+  if (bytes.length < 12 || bytes.length > maxImageBytes) return false;
+  if (match[1] === "jpeg") return bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]));
+  if (match[1] === "png") return bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+}
+
+async function fal(path, key, options = {}) {
+  const response = await fetch(`${queue}/${path}`, {
+    ...options,
+    headers: { Authorization: `Key ${key}`, ...options.headers },
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+  });
+  return { status: response.status, data: response.ok ? await response.json() : null };
+}
+
+function videoUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+async function startJob(sql, args, key, day) {
+  const model = models.get(args.model);
+  const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
+  if (!model) return reply(400, "model");
+  if (!prompt || prompt.length > 1500) return reply(400, "prompt");
+  if (!validImage(args.image)) return reply(400, "image");
+
+  const id = randomUUID();
+  let reserved = false;
+  for (let slot = 1; slot <= limit && !reserved; slot += 1) {
+    const [row] = await sql`INSERT INTO imaginia_video_jobs (id, quota_day, quota_slot, model)
+      VALUES (${id}, ${day}::date, ${slot}, ${args.model})
+      ON CONFLICT (quota_day, quota_slot) DO NOTHING RETURNING id`;
+    reserved = !!row;
+  }
+  if (!reserved) return reply(429, "limit");
+
+  const { status, data } = await fal(`${model.app}/${model.endpoint}`, key, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(model.startTimeout && { "X-Fal-Request-Start-Timeout": String(model.startTimeout) }) },
+    body: JSON.stringify({
+      ...model.payload(args.image),
+      prompt: `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${prompt}`,
+    }),
+  });
+  if (!data || typeof data.request_id !== "string" || !providerPattern.test(data.request_id)) {
+    if ([400, 401, 402, 403, 404, 422, 429].includes(status)) await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
+    return reply(502, "submit");
+  }
+  await sql`UPDATE imaginia_video_jobs SET provider_id = ${data.request_id} WHERE id = ${id}`;
+  return reply(202, { jobId: id });
+}
+
+async function jobStatus(sql, jobId, key) {
+  if (typeof jobId !== "string" || !jobPattern.test(jobId)) return reply(400, "job");
+  const [job] = await sql`SELECT model, provider_id FROM imaginia_video_jobs WHERE id = ${jobId}`;
+  if (!job?.provider_id) return reply(404, "job");
+  const model = models.get(job.model);
+  const path = `${model.app}/requests/${job.provider_id}`;
+  const state = await fal(`${path}/status`, key);
+  if (state.status === 504 && model.startTimeout) return reply(200, { status: "failed" });
+  if (!state.data) return reply(502, "status");
+  if (state.data.status === "IN_QUEUE") return reply(200, { status: "queued" });
+  if (state.data.status === "IN_PROGRESS") return reply(200, { status: "processing" });
+  if (state.data.error || state.data.error_type || state.data.status === "FAILED") return reply(200, { status: "failed" });
+  if (state.data.status !== "COMPLETED") return reply(502, "status");
+
+  const result = await fal(path, key);
+  if (result.status >= 500) return reply(502, "status");
+  const url = videoUrl(result.data?.video?.url);
+  return reply(200, url ? { status: "completed", url, model: job.model, size: result.data.video.file_size } : { status: "failed" });
+}
+
+export async function videoAction(action, args, cookie, sqlOverride) {
+  const admin = hasAdminSession(cookie);
+  if (!admin) return action === "video.access" ? reply(200, { admin: false }) : reply(403, "admin");
+  const key = process.env.FAL_KEY?.trim();
+  if (!key) return action === "video.access" ? reply(200, { admin: true, available: false }) : reply(503, "unavailable");
+  try {
+    const sql = sqlOverride ?? getDatabase().sql;
+    if (action === "video.status") return await jobStatus(sql, args.jobId, key);
+    const day = dateFormat.format(new Date());
+    if (action === "video.generate") return await startJob(sql, args, key, day);
+    const [row] = await sql`SELECT COUNT(*)::int AS used FROM imaginia_video_jobs WHERE quota_day = ${day}::date`;
+    return reply(200, { admin: true, available: true, remaining: Math.max(0, limit - row.used) });
+  } catch {
+    return reply(502, action === "video.status" ? "status" : action === "video.generate" ? "submit" : "unavailable");
+  }
+}

@@ -1,6 +1,3 @@
-const RUNPOD_API_KEY = process.env.RUNPOD_API_KEY || "";
-const RUNPOD_ENDPOINT_ID = process.env.RUNPOD_ENDPOINT_ID || "";
-
 if (!global.__users) global.__users = [];
 
 function json(statusCode, payload, headers = {}) {
@@ -54,6 +51,9 @@ exports.handler = async (event) => {
       return json(200, { ok: true }, { "Access-Control-Allow-Headers": "Content-Type" });
     }
     if (event.httpMethod !== "POST") return failure(405, "POST 요청만 사용할 수 있어요.");
+    if (typeof event.body === "string" && event.body.length > 4 * 1024 * 1024) {
+      return failure(413, "요청이 너무 커요.");
+    }
 
     let body;
     try {
@@ -106,10 +106,10 @@ exports.handler = async (event) => {
       return success({ users });
     }
 
-    // 영상 만들기 - RunPod
-    if (action === "generate") {
-      if (!RUNPOD_API_KEY || !RUNPOD_ENDPOINT_ID) return failure(200, "RunPod 키가 설정이 안 됐어요.");
-      return success({ message: "RunPod 호출 준비됨" });
+    if (["video.access", "video.generate", "video.status"].includes(action)) {
+      const { videoAction } = await import("../lib/video-generation.mjs");
+      const { status, body } = await videoAction(action, args, adminCookie(event));
+      return json(status, body);
     }
 
     return failure(400, "지원하지 않는 요청이에요.");

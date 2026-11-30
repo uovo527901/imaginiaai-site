@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="사진 한 장을 올리고 원하는 움직임을 적어 주세요.">
+  <title>Seedance 2.5 · toastai</title>
+  <link rel="stylesheet" href="/kling/studio.css">
+  <script type="module" src="/kling/studio.mjs"></script>
+</head>
+<body data-model="seedance-2.5">
+  <header class="bar">
+    <a href="/" class="brand"><img src="/toastai-logo.svg" width="28" height="28" alt=""> toastai</a>
+    <a href="/" class="back">홈페이지로 돌아가기</a>
+  </header>
+  <main>
+    <div class="intro">
+      <p class="eyebrow" lang="en">toastai / Image to video</p>
+      <h1>Seedance 2.5<span>.</span></h1>
+      <p>사진 한 장을 올리고 원하는 움직임을 적어 주세요.</p>
+    </div>
+    <form id="studio" class="workbench">
+      <fieldset id="inputs" class="controls" disabled>
+        <label for="photo">사진 1장</label>
+        <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help">
+        <p id="photo-help" class="hint">2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.</p>
+        <label for="prompt">프롬프트</label>
+        <textarea id="prompt" maxlength="1500" rows="4" required aria-describedby="prompt-help"></textarea>
+        <p id="prompt-help" class="hint"><code>keep face exactly the same</code> · 5초 · 무음 · 얼굴 유지 프롬프트 자동 적용</p>
+        <button id="submit" type="submit" lang="en">Generate</button>
+      </fieldset>
+      <div class="access">
+        <p id="connection" class="connection" role="status">스튜디오에 연결하는 중…</p>
+        <a id="admin-link" href="/admin-users.html#login-box" hidden>관리자 로그인</a>
+      </div>
+    </form>
+    <section class="result" aria-labelledby="output-title">
+      <h2 id="output-title">생성 결과</h2>
+      <p id="status" role="status" aria-atomic="true">아직 생성된 영상이 없습니다.</p>
+      <div id="output"></div>
+      <button id="check" type="button" hidden>상태 다시 확인</button>
+    </section>
+  </main>
+  <footer>toastai <span>·</span> Seedance 2.5</footer>
+</body>
+</html>
