@@ -2,6 +2,10 @@
   "name": "imaginiaai-site",
   "private": true,
   "dependencies": {
+    "@netlify/blobs": "11.1.12",
     "@netlify/database": "2.0.4"
+  },
+  "devDependencies": {
+    "@netlify/edge-functions": "4.0.4"
   }
 }

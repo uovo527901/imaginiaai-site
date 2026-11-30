@@ -1,6 +1,7 @@
 import { academyText } from './academy-copy.mjs';
 import { features, inspirationCategories, quickLinks, tools } from './cards.mjs';
 import { guides } from './guides.mjs';
+import { academyVideoUrl, createAcademyVideoDialogs, getAcademyVideoState } from './video-dialogs.mjs';
 import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from '../site-language.mjs';
 
 const language = readSiteLanguage();
@@ -77,6 +78,45 @@ function duration(minutes) {
   return translate('{number}분', { number: minutes });
 }
 
+function lessonTrigger(card, className, origin, dialogs) {
+  if (!card.videoId) return linkFor(card, className, origin);
+  const button = element('button', `${className} video-card-trigger`);
+  button.type = 'button';
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.addEventListener('click', () => dialogs.play(card));
+  return button;
+}
+
+function videoThumbnail(card, className) {
+  if (!card.videoId) return thumbnail(card, className);
+  const frame = thumbnail({ image: academyVideoUrl(card.videoId, 'poster') }, `${className} video-card-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
+  const play = element('span', 'video-play-mark');
+  play.setAttribute('aria-hidden', 'true');
+  play.append(icon('play'));
+  frame.append(play);
+  return frame;
+}
+
+function appendManagedCard(grid, trigger, card, isAdmin, dialogs) {
+  if (!isAdmin) {
+    grid.append(trigger);
+    return;
+  }
+  const wrapper = element('div', 'managed-card');
+  wrapper.dataset.cardId = card.id;
+  const actions = element('div', 'video-card-actions');
+  for (const [label, uploading] of [['영상 올리기', true], ['수정', false]]) {
+    const button = element('button', `video-action${uploading ? ' upload' : ''}`, label);
+    button.type = 'button';
+    button.setAttribute('aria-label', `${translate(label)}: ${translate(card.title)}`);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', () => dialogs.edit(card, uploading));
+    actions.append(button);
+  }
+  wrapper.append(trigger, actions);
+  grid.append(wrapper);
+}
+
 function renderHome() {
   const quick = document.getElementById('quick-links');
   const featureGrid = document.getElementById('feature-grid');
@@ -88,28 +128,101 @@ function renderHome() {
     quick.append(link);
   }
 
-  for (const card of features) {
-    const link = linkFor(card, 'feature-card', 'whats-new');
-    const image = thumbnail(card, 'feature-image');
-    const label = element('span', 'feature-label', card.label);
-    label.lang = 'en';
-    image.append(label);
-    link.append(image, cardBody(card, 'feature-body'), icon('arrow', 'feature-arrow'));
-    featureGrid.append(link);
+  let overrides = new Map();
+  let isAdmin = false;
+  let revision = 0;
+  let refreshInProgress = false;
+  const dialogs = createAcademyVideoDialogs(translate, {
+    onSave(card) {
+      revision += 1;
+      overrides.set(card.id, card);
+      const currentCategory = new URLSearchParams(location.search).get('category') ?? inspirationCategories[0].id;
+      const highlightCategory = card.id.startsWith('inspiration-') && currentCategory !== card.category ? card.category : null;
+      renderCards(highlightCategory);
+      document.querySelector(`[data-card-id="${CSS.escape(card.id)}"] .video-action`)?.focus();
+    },
+    onUnauthorized() {
+      revision += 1;
+      isAdmin = false;
+      renderCards();
+    },
+  });
+
+  function renderCards(categoryToShow = null) {
+    const merge = (card) => {
+      const saved = overrides.get(card.id);
+      return saved ? { ...card, ...saved, ratio: saved.ratio ?? card.ratio } : card;
+    };
+    const featureCards = features.map(merge);
+    const toolCards = tools.map(merge);
+    featureGrid.replaceChildren();
+    toolGrid.replaceChildren();
+
+    for (const card of featureCards) {
+      const trigger = lessonTrigger(card, 'feature-card', 'whats-new', dialogs);
+      const image = videoThumbnail(card, 'feature-image');
+      const label = element('span', 'feature-label', card.label);
+      label.lang = 'en';
+      image.append(label);
+      if (card.minutes) image.append(element('span', 'inspiration-time', duration(card.minutes)));
+      trigger.append(image, cardBody(card, 'feature-body'));
+      if (!card.videoId) trigger.append(icon('arrow', 'feature-arrow'));
+      appendManagedCard(featureGrid, trigger, card, isAdmin, dialogs);
+    }
+
+    for (const card of toolCards) {
+      const trigger = lessonTrigger(card, 'tool-card', 'tools', dialogs);
+      const body = cardBody(card, card.videoId ? 'feature-body' : 'tool-body');
+      if (card.videoId) {
+        const image = videoThumbnail(card, 'feature-image');
+        image.append(element('span', 'inspiration-time', duration(card.minutes)));
+        trigger.append(image, body);
+      } else {
+        if (card.minutes) body.append(element('span', 'tool-duration', duration(card.minutes)));
+        trigger.append(toolIcon(card), body, icon('arrow', 'tool-arrow'));
+      }
+      appendManagedCard(toolGrid, trigger, card, isAdmin, dialogs);
+    }
+
+    const inspirationCards = inspirationCategories.flatMap(({ id, cards }) => cards.map((card) => merge({ ...card, category: id })));
+    const published = [...featureCards, ...toolCards].filter((card) => card.videoId);
+    renderInspirations([...inspirationCards, ...published], isAdmin, dialogs, categoryToShow);
   }
 
-  for (const tool of tools) {
-    const link = linkFor(tool, 'tool-card', 'tools');
-    link.append(toolIcon(tool), cardBody(tool, 'tool-body'), icon('arrow', 'tool-arrow'));
-    toolGrid.append(link);
+  async function refresh() {
+    if (refreshInProgress) return;
+    refreshInProgress = true;
+    const currentRevision = revision;
+    try {
+      const state = await getAcademyVideoState();
+      if (currentRevision !== revision || !Array.isArray(state.cards)) return;
+      if (state.isAdmin === isAdmin && state.cards.length === overrides.size &&
+        state.cards.every((card) => JSON.stringify(card) === JSON.stringify(overrides.get(card.id)))) return;
+      isAdmin = state.isAdmin === true;
+      overrides = new Map(state.cards.map((card) => [card.id, card]));
+      renderCards();
+    } catch {
+      if (currentRevision === revision && isAdmin) {
+        isAdmin = false;
+        renderCards();
+      }
+    } finally {
+      refreshInProgress = false;
+    }
   }
 
-  renderInspirations();
+  renderCards();
+  refresh();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) refresh(); });
+  window.setInterval(() => { if (isAdmin && !document.hidden) refresh(); }, 60000);
 }
 
-function renderInspirations() {
+function renderInspirations(cards, isAdmin, dialogs, categoryToShow) {
   const tablist = document.getElementById('category-tabs');
   const panels = document.getElementById('inspiration-panels');
+  tablist.replaceChildren();
+  panels.replaceChildren();
   const categories = inspirationCategories.map((category) => {
     const tab = element('button', 'category-tab', category.title);
     const panel = element('div', 'inspiration-panel');
@@ -121,19 +234,20 @@ function renderInspirations() {
     panel.id = `panel-${category.id}`;
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', tab.id);
-    if (!category.cards.length) {
+    const matching = cards.filter((card) => card.category === category.id);
+    if (!matching.length) {
       panel.tabIndex = 0;
       panel.append(element('p', 'empty-state', '아직 이 카테고리에 강의가 없어요.'));
     }
 
-    for (const card of category.cards) {
-      const link = linkFor(card, 'inspiration-card', category.id);
-      const image = thumbnail(card, `inspiration-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
+    for (const card of matching) {
+      const trigger = lessonTrigger(card, 'inspiration-card', category.id, dialogs);
+      const image = videoThumbnail(card, `inspiration-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
       const time = element('span', 'inspiration-time');
       time.append(icon('play'), duration(card.minutes));
       image.append(element('span', 'inspiration-ratio', card.ratio), time);
-      link.append(image, cardBody(card, 'inspiration-body'));
-      grid.append(link);
+      trigger.append(image, cardBody(card, 'inspiration-body'));
+      appendManagedCard(grid, trigger, card, isAdmin, dialogs);
     }
 
     panel.append(grid);
@@ -168,7 +282,8 @@ function renderInspirations() {
     });
   }
 
-  activate(categories.find(({ id }) => id === params.get('category')) ?? categories[0]);
+  const selected = categoryToShow ?? new URLSearchParams(location.search).get('category');
+  activate(categories.find(({ id }) => id === selected) ?? categories[0], Boolean(categoryToShow));
 }
 
 function renderGuide(article) {
