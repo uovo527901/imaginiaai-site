@@ -102,12 +102,12 @@ export default async function actions(request) {
       return success({ users });
     }
 
-    if (["video.access", "video.generate", "video.status"].includes(action)) {
+    if (["video.access", "video.generate", "video.tool.generate", "video.status"].includes(action)) {
       if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
         return failure(415, "올바른 JSON 요청을 보내 주세요.");
       }
       const { videoAction } = await import("../lib/video-generation.mjs");
-      const { status, body } = await videoAction(action, args, request.headers.get("cookie"));
+      const { status, body } = await videoAction(action, args, request.headers.get("cookie"), undefined, new URL(request.url).origin);
       return json(status, body);
     }
 

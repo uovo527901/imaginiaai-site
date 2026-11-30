@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
+import { prepareToolGeneration } from "./academy-tool-generation.mjs";
 
 const queue = "https://queue.fal.run";
 const models = new Map([
@@ -67,7 +68,14 @@ async function startJob(sql, args, key, day) {
   if (!model) return reply(400, "model");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!validImage(args.image)) return reply(400, "image");
+  return submitJob(sql, modelId, model.endpoint, {
+    ...model.payload(args.image),
+    prompt: `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${prompt}`,
+  }, key, day);
+}
 
+async function submitJob(sql, modelId, endpoint, payload, key, day, publish) {
+  const model = models.get(modelId);
   const id = randomUUID();
   let reserved = false;
   for (let slot = 1; slot <= limit && !reserved; slot += 1) {
@@ -78,13 +86,16 @@ async function startJob(sql, args, key, day) {
   }
   if (!reserved) return reply(429, "limit");
 
-  const { status, data } = await fal(`${model.app}/${model.endpoint}`, key, {
+  try {
+    if (publish) await publish();
+  } catch (error) {
+    await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
+    throw error;
+  }
+  const { status, data } = await fal(`${model.app}/${endpoint}`, key, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(model.startTimeout && { "X-Fal-Request-Start-Timeout": String(model.startTimeout) }) },
-    body: JSON.stringify({
-      ...model.payload(args.image),
-      prompt: `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${prompt}`,
-    }),
+    body: JSON.stringify(payload),
   });
   if (!data || typeof data.request_id !== "string" || !providerPattern.test(data.request_id)) {
     console.warn("[video] fal submission failed", modelId, status);
@@ -119,7 +130,7 @@ async function jobStatus(sql, jobId, key) {
   return reply(200, url ? { status: "completed", url, model: job.model, size: result.data.video.file_size } : { status: "failed" });
 }
 
-export async function videoAction(action, args, cookie, sqlOverride) {
+export async function videoAction(action, args, cookie, sqlOverride, origin) {
   const checkingAccess = action === "video.access";
   if (!hasAdminSession(cookie)) return checkingAccess ? reply(200, { admin: false }) : reply(403, "admin");
   const key = (globalThis.Netlify?.env?.get("FAL_KEY") ?? process.env.FAL_KEY)?.trim();
@@ -129,12 +140,18 @@ export async function videoAction(action, args, cookie, sqlOverride) {
     if (action === "video.status") return await jobStatus(sql, args.jobId, key);
     const day = dateFormat.format(new Date());
     if (action === "video.generate") return await startJob(sql, args, key, day);
+    if (action === "video.tool.generate") {
+      const tool = await prepareToolGeneration(args, origin);
+      if (tool.error) return reply(400, tool.error);
+      return await submitJob(sql, "seedance-2.5", "flash/reference-to-video", tool.payload, key, day, tool.publish);
+    }
     const [row] = await sql`SELECT COUNT(*)::int AS used FROM imaginia_video_jobs WHERE quota_day = ${day}::date`;
     return reply(200, { admin: true, available: true, remaining: Math.max(0, limit - row.used) });
   } catch (error) {
     console.error("[video]", action, error instanceof Error ? error.constructor.name : "Error");
     if (checkingAccess) return reply(200, { admin: true, available: false, code: "quota" });
-    if (action === "video.generate" && (error?.name === "MissingDatabaseConnectionError" || error?.code === "42P01")) return reply(503, "quota");
+    if ((action === "video.generate" || action === "video.tool.generate") &&
+      (error?.name === "MissingDatabaseConnectionError" || error?.code === "42P01")) return reply(503, "quota");
     return reply(502, action === "video.status" ? "status" : "submit");
   }
 }
