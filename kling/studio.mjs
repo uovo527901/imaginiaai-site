@@ -15,6 +15,7 @@ const preview = byId("photo-preview");
 const photoError = byId("photo-error");
 const retryAccess = byId("retry-access");
 const output = byId("output");
+const previewModel = byId("preview-model");
 const status = byId("status");
 const check = byId("check");
 const frames = new Map([
@@ -22,19 +23,27 @@ const frames = new Map([
   ["9:16", [9, 16]],
   ["1:1", [1, 1]],
 ]);
-let model = videoModels[0].id;
+let selectedModel = videoModels[0];
 let access;
 let jobId;
 let jobFrame;
 let started;
 let busy = false;
 let resultUrl;
+let resultModel;
 let previewUrl;
 let accessRequest = 0;
 
-function selectModel(id) {
-  model = id;
-  for (const button of models.children) button.setAttribute("aria-pressed", String(button.dataset.model === model));
+function updatePreviewModel() {
+  const selection = translate("선택 모델: {model}", { model: selectedModel.name });
+  previewModel.textContent = !resultModel ? selection : resultModel.id === selectedModel.id
+    ? resultModel.name : `${resultModel.name} · ${selection}`;
+}
+
+function selectModel(option) {
+  selectedModel = option;
+  for (const button of models.children) button.setAttribute("aria-pressed", String(button.dataset.model === option.id));
+  updatePreviewModel();
 }
 
 for (const option of videoModels) {
@@ -44,17 +53,16 @@ for (const option of videoModels) {
   button.dataset.model = option.id;
   button.lang = "en";
   button.textContent = option.name;
-  button.addEventListener("click", () => selectModel(option.id));
+  button.addEventListener("click", () => selectModel(option));
   models.append(button);
 }
-selectModel(model);
+selectModel(selectedModel);
 
 const canGenerate = () => access?.admin && access.available && access.remaining > 0;
 
 function updateControls() {
   inputs.disabled = busy;
   byId("submit").disabled = busy || !canGenerate();
-  byId("model-select").disabled = busy;
   byId("admin-link").hidden = !accessNeedsLogin(access);
   byId("connection").textContent = translate(accessMessage(access), { count: access?.remaining });
   retryAccess.hidden = !(access?.error || (access?.admin && !access.available));
@@ -131,6 +139,8 @@ function clearVideo() {
   output.replaceChildren();
   if (resultUrl?.startsWith("blob:")) URL.revokeObjectURL(resultUrl);
   resultUrl = undefined;
+  resultModel = undefined;
+  updatePreviewModel();
 }
 
 async function showVideo() {
@@ -157,6 +167,8 @@ async function showVideo() {
   }
   download.textContent = translate("영상 내려받기");
   output.append(player, download);
+  resultModel = videoModels.find(option => option.id === result.model);
+  updatePreviewModel();
   jobId = undefined;
   report("영상이 완성되었습니다.");
 }
@@ -167,13 +179,14 @@ async function run(create) {
   updateControls();
   try {
     if (create) {
+      const modelId = selectedModel.id;
       jobId = undefined;
       started = Date.now();
       jobFrame = frames.get(ratios.querySelector(":checked").value);
       const original = photo.files[0];
       if (jobFrame) report("사진을 준비하는 중…");
       const frame = jobFrame ? await framePhoto(original, jobFrame) : original;
-      jobId = await queueVideo(model, frame, byId("prompt").value, report);
+      jobId = await queueVideo(modelId, frame, byId("prompt").value, report);
       clearVideo();
       void refreshAccess();
     }
