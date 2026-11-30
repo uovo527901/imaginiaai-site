@@ -1,7 +1,7 @@
 import { academyText } from './academy-copy.mjs';
 import { features, inspirationCategories, quickLinks, tools } from './cards.mjs';
 import { guides } from './guides.mjs';
-import { academyVideoUrl, createAcademyVideoDialogs, getAcademyVideoState } from './video-dialogs.mjs';
+import { academyVideoUrl, createAcademyAdminDialog, createAcademyVideoDialogs, getAcademyVideoState } from './video-dialogs.mjs';
 import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from '../site-language.mjs';
 
 const language = readSiteLanguage();
@@ -106,14 +106,17 @@ function appendManagedCard(grid, trigger, card, isAdmin, dialogs) {
   wrapper.dataset.cardId = card.id;
   const actions = element('div', 'video-card-actions');
   for (const [label, uploading] of [['영상 올리기', true], ['수정', false]]) {
+    if (!uploading && !card.videoId) continue;
     const button = element('button', `video-action${uploading ? ' upload' : ''}`, label);
     button.type = 'button';
     button.setAttribute('aria-label', `${translate(label)}: ${translate(card.title)}`);
     button.setAttribute('aria-haspopup', 'dialog');
+    if (!trigger) button.append(element('span', 'video-slot-name', card.title));
     button.addEventListener('click', () => dialogs.edit(card, uploading));
     actions.append(button);
   }
-  wrapper.append(trigger, actions);
+  if (trigger) wrapper.append(trigger);
+  wrapper.append(actions);
   grid.append(wrapper);
 }
 
@@ -131,7 +134,9 @@ function renderHome() {
   let overrides = new Map();
   let isAdmin = false;
   let revision = 0;
-  let refreshInProgress = false;
+  let stateRequest = 0;
+  const adminLogin = document.getElementById('academy-admin-login');
+  createAcademyAdminDialog(translate, adminLogin, refresh, () => featureGrid.querySelector('.video-action')?.focus());
   const dialogs = createAcademyVideoDialogs(translate, {
     onSave(card) {
       revision += 1;
@@ -144,6 +149,7 @@ function renderHome() {
     onUnauthorized() {
       revision += 1;
       isAdmin = false;
+      adminLogin.hidden = false;
       renderCards();
     },
   });
@@ -190,25 +196,27 @@ function renderHome() {
   }
 
   async function refresh() {
-    if (refreshInProgress) return;
-    refreshInProgress = true;
+    const requestId = ++stateRequest;
     const currentRevision = revision;
     try {
       const state = await getAcademyVideoState();
-      if (currentRevision !== revision || !Array.isArray(state.cards)) return;
-      if (state.isAdmin === isAdmin && state.cards.length === overrides.size &&
-        state.cards.every((card) => JSON.stringify(card) === JSON.stringify(overrides.get(card.id)))) return;
+      if (requestId !== stateRequest || currentRevision !== revision) return isAdmin;
+      const authChanged = (state.isAdmin === true) !== isAdmin;
+      const cardsChanged = Array.isArray(state.cards) && (state.cards.length !== overrides.size ||
+        state.cards.some((card) => JSON.stringify(card) !== JSON.stringify(overrides.get(card.id))));
       isAdmin = state.isAdmin === true;
-      overrides = new Map(state.cards.map((card) => [card.id, card]));
-      renderCards();
+      adminLogin.hidden = isAdmin;
+      if (cardsChanged) overrides = new Map(state.cards.map((card) => [card.id, card]));
+      if (authChanged || cardsChanged) renderCards();
     } catch {
-      if (currentRevision === revision && isAdmin) {
+      if (requestId !== stateRequest || currentRevision !== revision) return isAdmin;
+      adminLogin.hidden = false;
+      if (isAdmin) {
         isAdmin = false;
         renderCards();
       }
-    } finally {
-      refreshInProgress = false;
     }
+    return isAdmin;
   }
 
   renderCards();
@@ -234,13 +242,17 @@ function renderInspirations(cards, isAdmin, dialogs, categoryToShow) {
     panel.id = `panel-${category.id}`;
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', tab.id);
-    const matching = cards.filter((card) => card.category === category.id);
+    const matching = cards.filter((card) => card.category === category.id && (!card.uploadOnly || card.videoId || isAdmin));
     if (!matching.length) {
       panel.tabIndex = 0;
       panel.append(element('p', 'empty-state', '아직 이 카테고리에 강의가 없어요.'));
     }
 
     for (const card of matching) {
+      if (card.uploadOnly && !card.videoId) {
+        appendManagedCard(grid, null, card, isAdmin, dialogs);
+        continue;
+      }
       const trigger = lessonTrigger(card, 'inspiration-card', category.id, dialogs);
       const image = videoThumbnail(card, `inspiration-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
       const time = element('span', 'inspiration-time');

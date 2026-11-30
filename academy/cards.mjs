@@ -39,6 +39,8 @@ export const inspirationCategories = [
       { id: 'inspiration-highway', title: '고속도로 위의 재난 영화', description: '평온한 장면에서 긴장감을 쌓아 보세요.', image: '/academy/media/hills.webp', ratio: '16:9', minutes: 14, href: '/academy/lessons/#lesson-4' },
       { id: 'inspiration-robot', title: '로봇의 한 장면', description: '동작이 또렷이 보이는 액션 컷 만들기.', image: '/hero-media/robot-battle.webp', ratio: '9:16', minutes: 13, href: '/academy/lessons/#lesson-6' },
       { id: 'inspiration-beach', title: '해변에서 시작되는 이야기', description: '짧은 클립을 연결해 30초 장면 구성하기.', image: '/academy/media/coast.webp', ratio: '16:9', minutes: 10, guide: 'seedance' },
+      { id: 'inspiration-cherry-blossom', title: '벚꽃 소녀', minutes: 10, uploadOnly: true },
+      { id: 'inspiration-pixar-kids', title: '픽사 아이들', minutes: 15, uploadOnly: true },
     ],
   },
 ];
