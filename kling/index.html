@@ -31,7 +31,8 @@
         <p id="photo-error" class="hint" role="alert" hidden></p>
         <img id="photo-preview" alt="선택한 사진 미리보기" hidden>
         <label for="prompt">프롬프트</label>
-        <textarea id="prompt" maxlength="1500" rows="4" required aria-describedby="prompt-help"></textarea>
+        <textarea id="prompt" rows="4" required aria-describedby="prompt-limit prompt-help"></textarea>
+        <p id="prompt-limit" class="hint">프롬프트를 1~1,500자로 입력해 주세요.</p>
         <p id="prompt-help" class="hint"><code>keep face exactly the same</code> · 5초 · 무음 · 얼굴 유지 프롬프트 자동 적용</p>
         <button id="submit" type="submit" lang="en" disabled>Generate</button>
       </fieldset>
