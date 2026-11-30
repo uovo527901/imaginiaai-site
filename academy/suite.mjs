@@ -1,5 +1,5 @@
 import { academyText } from './academy-copy.mjs';
-import { features, inspirationCategories, quickLinks, tools } from './cards.mjs';
+import { features, inspirationCategories, inspirationPages, quickLinks, tools } from './cards.mjs';
 import { guides } from './guides.mjs';
 import { academyVideoUrl, createAcademyAdminDialog, createAcademyVideoDialogs, getAcademyVideoState } from './video-dialogs.mjs';
 import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from '../site-language.mjs';
@@ -7,6 +7,7 @@ import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from '../site-l
 const language = readSiteLanguage();
 const translate = (source, values) => academyText(language, source, values);
 const params = new URLSearchParams(location.search);
+const inspirationViews = [{ id: 'all', title: '전체' }, ...inspirationCategories];
 
 const iconPaths = {
   arrow: 'M7 17 17 7M7 7h10v10',
@@ -40,11 +41,14 @@ function element(tag, className, text) {
   return node;
 }
 
-function linkFor(card, className, origin) {
+function linkFor(card, className, origin, page = 1) {
   const link = element('a', className);
   const target = new URL(card.href ?? '/academy/guide/', location.href);
   if (card.guide) target.searchParams.set('topic', card.guide);
-  if (origin && target.pathname === '/academy/guide/') target.searchParams.set('from', origin);
+  if (origin && target.pathname === '/academy/guide/') {
+    target.searchParams.set('from', origin);
+    if (page > 1) target.searchParams.set('page', page);
+  }
   link.href = siteLanguageUrl(target, language);
   return link;
 }
@@ -78,8 +82,8 @@ function duration(minutes) {
   return translate('{number}분', { number: minutes });
 }
 
-function lessonTrigger(card, className, origin, dialogs) {
-  if (!card.videoId) return linkFor(card, className, origin);
+function lessonTrigger(card, className, origin, dialogs, page) {
+  if (!card.videoId) return linkFor(card, className, origin, page);
   const button = element('button', `${className} video-card-trigger`);
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
@@ -106,17 +110,15 @@ function appendManagedCard(grid, trigger, card, isAdmin, dialogs) {
   wrapper.dataset.cardId = card.id;
   const actions = element('div', 'video-card-actions');
   for (const [label, uploading] of [['영상 올리기', true], ['수정', false]]) {
-    if (!uploading && !card.videoId) continue;
+    if (!uploading && !card.videoId && !card.id.startsWith('inspiration-')) continue;
     const button = element('button', `video-action${uploading ? ' upload' : ''}`, label);
     button.type = 'button';
     button.setAttribute('aria-label', `${translate(label)}: ${translate(card.title)}`);
     button.setAttribute('aria-haspopup', 'dialog');
-    if (!trigger) button.append(element('span', 'video-slot-name', card.title));
     button.addEventListener('click', () => dialogs.edit(card, uploading));
     actions.append(button);
   }
-  if (trigger) wrapper.append(trigger);
-  wrapper.append(actions);
+  wrapper.append(trigger, actions);
   grid.append(wrapper);
 }
 
@@ -141,8 +143,9 @@ function renderHome() {
     onSave(card) {
       revision += 1;
       overrides.set(card.id, card);
-      const currentCategory = new URLSearchParams(location.search).get('category') ?? inspirationCategories[0].id;
-      const highlightCategory = card.id.startsWith('inspiration-') && currentCategory !== card.category ? card.category : null;
+      const currentCategory = new URLSearchParams(location.search).get('category');
+      const switchedCategory = inspirationCategories.some(({ id }) => id === currentCategory) && currentCategory !== card.category;
+      const highlightCategory = card.id.startsWith('inspiration-') && switchedCategory ? card.category : null;
       renderCards(highlightCategory);
       document.querySelector(`[data-card-id="${CSS.escape(card.id)}"] .video-action`)?.focus();
     },
@@ -190,9 +193,7 @@ function renderHome() {
       appendManagedCard(toolGrid, trigger, card, isAdmin, dialogs);
     }
 
-    const inspirationCards = inspirationCategories.flatMap(({ id, cards }) => cards.map((card) => merge({ ...card, category: id })));
-    const published = [...featureCards, ...toolCards].filter((card) => card.videoId);
-    renderInspirations([...inspirationCards, ...published], isAdmin, dialogs, categoryToShow);
+    renderInspirations(inspirationPages.map((page) => page.map(merge)), isAdmin, dialogs, categoryToShow);
   }
 
   async function refresh() {
@@ -226,34 +227,62 @@ function renderHome() {
   window.setInterval(() => { if (isAdmin && !document.hidden) refresh(); }, 60000);
 }
 
-function renderInspirations(cards, isAdmin, dialogs, categoryToShow) {
+function readInspirationPage(search) {
+  const page = Number(search.get('page'));
+  return Number.isInteger(page) && page >= 1 && page <= inspirationPages.length ? page : 1;
+}
+
+function renderInspirations(pages, isAdmin, dialogs, categoryToShow) {
   const tablist = document.getElementById('category-tabs');
   const panels = document.getElementById('inspiration-panels');
+  const pagination = document.getElementById('inspiration-pagination');
+  const search = new URLSearchParams(location.search);
+  let activeView;
+  let currentPage = readInspirationPage(search);
   tablist.replaceChildren();
   panels.replaceChildren();
-  const categories = inspirationCategories.map((category) => {
-    const tab = element('button', 'category-tab', category.title);
+  pagination.replaceChildren();
+  const views = inspirationViews.map(({ id, title }) => {
+    const tab = element('button', 'category-tab', title);
     const panel = element('div', 'inspiration-panel');
-    const grid = element('div', 'inspiration-grid');
     tab.type = 'button';
-    tab.id = `tab-${category.id}`;
+    tab.id = `tab-${id}`;
     tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-controls', `panel-${category.id}`);
-    panel.id = `panel-${category.id}`;
+    tab.setAttribute('aria-controls', `panel-${id}`);
+    panel.id = `panel-${id}`;
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', tab.id);
-    const matching = cards.filter((card) => card.category === category.id && (!card.uploadOnly || card.videoId || isAdmin));
-    if (!matching.length) {
-      panel.tabIndex = 0;
-      panel.append(element('p', 'empty-state', '아직 이 카테고리에 강의가 없어요.'));
-    }
+    panel.tabIndex = -1;
+    tablist.append(tab);
+    panels.append(panel);
+    return { id, tab, panel };
+  });
 
+  const pageButtons = pages.map((_, index) => {
+    const page = index + 1;
+    const button = element('button', 'inspiration-page', String(page));
+    button.type = 'button';
+    button.setAttribute('aria-label', translate('{number}페이지', { number: page }));
+    button.addEventListener('click', () => {
+      if (currentPage === page) return;
+      currentPage = page;
+      activate(activeView, true);
+      activeView.panel.focus({ preventScroll: true });
+      document.getElementById('inspirations').scrollIntoView({ block: 'start' });
+    });
+    pagination.append(button);
+    return button;
+  });
+
+  function renderPage({ id, panel }) {
+    const matching = pages[currentPage - 1].filter((card) => id === 'all' || card.category === id);
+    if (!matching.length) {
+      panel.replaceChildren(element('p', 'empty-state', '이 페이지에는 선택한 카테고리의 카드가 없어요.'));
+      return;
+    }
+    const grid = element('div', 'inspiration-grid');
     for (const card of matching) {
-      if (card.uploadOnly && !card.videoId) {
-        appendManagedCard(grid, null, card, isAdmin, dialogs);
-        continue;
-      }
-      const trigger = lessonTrigger(card, 'inspiration-card', category.id, dialogs);
+      const trigger = lessonTrigger(card, 'inspiration-card', id, dialogs, currentPage);
       const image = videoThumbnail(card, `inspiration-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
       const time = element('span', 'inspiration-time');
       time.append(icon('play'), duration(card.minutes));
@@ -261,50 +290,61 @@ function renderInspirations(cards, isAdmin, dialogs, categoryToShow) {
       trigger.append(image, cardBody(card, 'inspiration-body'));
       appendManagedCard(grid, trigger, card, isAdmin, dialogs);
     }
+    panel.replaceChildren(grid);
+  }
 
-    panel.append(grid);
-    tablist.append(tab);
-    panels.append(panel);
-    return { id: category.id, tab, panel };
-  });
-
-  function activate(category, updateUrl = false) {
-    for (const item of categories) {
-      const selected = item === category;
+  function activate(view, updateUrl = false) {
+    activeView = view;
+    for (const item of views) {
+      const selected = item === view;
       item.tab.setAttribute('aria-selected', selected);
       item.tab.tabIndex = selected ? 0 : -1;
       item.panel.hidden = !selected;
+      if (!selected) item.panel.replaceChildren();
+    }
+    renderPage(view);
+    for (const [index, button] of pageButtons.entries()) {
+      if (index + 1 === currentPage) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
     }
     if (updateUrl) {
       const url = new URL(location.href);
-      url.searchParams.set('category', category.id);
+      if (view.id === 'all') url.searchParams.delete('category');
+      else url.searchParams.set('category', view.id);
+      if (currentPage === 1) url.searchParams.delete('page');
+      else url.searchParams.set('page', currentPage);
       history.replaceState(history.state, '', url);
     }
   }
 
-  for (const [index, category] of categories.entries()) {
-    category.tab.addEventListener('click', () => activate(category, true));
-    category.tab.addEventListener('keydown', (event) => {
-      const last = categories.length - 1;
+  for (const [index, view] of views.entries()) {
+    view.tab.addEventListener('click', () => { if (view !== activeView) activate(view, true); });
+    view.tab.addEventListener('keydown', (event) => {
+      const last = views.length - 1;
       const next = { ArrowLeft: index === 0 ? last : index - 1, ArrowRight: index === last ? 0 : index + 1, Home: 0, End: last }[event.key];
       if (!Number.isInteger(next) || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
-      activate(categories[next], true);
-      categories[next].tab.focus();
+      if (views[next] !== activeView) activate(views[next], true);
+      views[next].tab.focus();
     });
   }
 
-  const selected = categoryToShow ?? new URLSearchParams(location.search).get('category');
-  activate(categories.find(({ id }) => id === selected) ?? categories[0], Boolean(categoryToShow));
+  const selected = categoryToShow ?? search.get('category');
+  activate(views.find(({ id }) => id === selected) ?? views[0], Boolean(categoryToShow));
 }
 
 function renderGuide(article) {
   const topic = params.get('topic');
   const origin = params.get('from');
-  const category = inspirationCategories.find(({ id }) => id === origin);
+  const view = inspirationViews.find(({ id }) => id === origin);
   let back = '/academy/';
-  if (category) back += `?category=${category.id}#inspirations`;
-  else if (origin === 'whats-new' || origin === 'tools') back += `#${origin}`;
+  if (view) {
+    const filters = new URLSearchParams();
+    if (view.id !== 'all') filters.set('category', view.id);
+    const page = readInspirationPage(params);
+    if (page > 1) filters.set('page', page);
+    back += `${filters.size ? `?${filters}` : ''}#inspirations`;
+  } else if (origin === 'whats-new' || origin === 'tools') back += `#${origin}`;
   document.getElementById('guide-back').href = siteLanguageUrl(back, language);
 
   const tool = tools.find((card) => card.guide === topic);
