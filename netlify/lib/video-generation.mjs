@@ -5,14 +5,14 @@ import { hasAdminSession } from "../functions/gallery.mjs";
 const queue = "https://queue.fal.run";
 const models = new Map([
   ["seedance-2.5", {
-    app: "bytedance/seedance-2.5",
+    app: "fal-ai/seedance-2.5",
     endpoint: "flash/image-to-video",
     startTimeout: 35,
     payload: image => ({ image_url: image, duration: "5", generate_audio: false, resolution: "480p", codec: "H264" }),
   }],
   ["kling-4", {
-    app: "kling/v4",
-    endpoint: "image-to-video",
+    app: "fal-ai/kling-video",
+    endpoint: "v4/image-to-video",
     payload: image => ({ start_image_url: image, duration: 5, resolution: "1080p", hdr: false }),
   }],
 ]);
@@ -37,14 +37,18 @@ function validImage(image) {
   return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
 }
 
-async function fal(path, key, options = {}) {
+async function fal(path, key, options = {}, signal = AbortSignal.timeout(10_000)) {
   const response = await fetch(`${queue}/${path}`, {
     ...options,
     headers: { Authorization: `Key ${key}`, ...options.headers },
     redirect: "error",
-    signal: AbortSignal.timeout(10_000),
+    signal,
   });
-  return { status: response.status, data: response.ok ? await response.json() : null };
+  return {
+    status: response.status,
+    startExpired: response.status === 504 && response.headers.get("X-Fal-Request-Timeout-Type") === "user",
+    data: response.ok ? await response.json() : null,
+  };
 }
 
 function videoUrl(value) {
@@ -57,7 +61,8 @@ function videoUrl(value) {
 }
 
 async function startJob(sql, args, key, day) {
-  const model = models.get(args.model);
+  const modelId = args.model ?? "seedance-2.5";
+  const model = models.get(modelId);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
   if (!model) return reply(400, "model");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
@@ -67,7 +72,7 @@ async function startJob(sql, args, key, day) {
   let reserved = false;
   for (let slot = 1; slot <= limit && !reserved; slot += 1) {
     const [row] = await sql`INSERT INTO imaginia_video_jobs (id, quota_day, quota_slot, model)
-      VALUES (${id}, ${day}::date, ${slot}, ${args.model})
+      VALUES (${id}, ${day}::date, ${slot}, ${modelId})
       ON CONFLICT (quota_day, quota_slot) DO NOTHING RETURNING id`;
     reserved = !!row;
   }
@@ -82,8 +87,8 @@ async function startJob(sql, args, key, day) {
     }),
   });
   if (!data || typeof data.request_id !== "string" || !providerPattern.test(data.request_id)) {
-    if ([400, 401, 402, 403, 404, 422, 429].includes(status)) await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
-    return reply(502, "submit");
+    if (status >= 400 && status < 500) await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
+    return reply(502, [401, 402, 403].includes(status) ? "provider" : "submit");
   }
   await sql`UPDATE imaginia_video_jobs SET provider_id = ${data.request_id} WHERE id = ${id}`;
   return reply(202, { jobId: id });
@@ -92,28 +97,32 @@ async function startJob(sql, args, key, day) {
 async function jobStatus(sql, jobId, key) {
   if (typeof jobId !== "string" || !jobPattern.test(jobId)) return reply(400, "job");
   const [job] = await sql`SELECT model, provider_id FROM imaginia_video_jobs WHERE id = ${jobId}`;
-  if (!job?.provider_id) return reply(404, "job");
+  if (!job?.provider_id || !providerPattern.test(job.provider_id)) return reply(404, "job");
   const model = models.get(job.model);
+  if (!model) return reply(404, "job");
   const path = `${model.app}/requests/${job.provider_id}`;
-  const state = await fal(`${path}/status`, key);
-  if (state.status === 504 && model.startTimeout) return reply(200, { status: "failed" });
+  const signal = AbortSignal.timeout(12_000);
+  const state = await fal(`${path}/status`, key, {}, signal);
+  if (state.startExpired || state.status === 404) return reply(200, { status: "failed" });
+  if ([401, 402, 403].includes(state.status)) return reply(502, "provider");
   if (!state.data) return reply(502, "status");
   if (state.data.status === "IN_QUEUE") return reply(200, { status: "queued" });
   if (state.data.status === "IN_PROGRESS") return reply(200, { status: "processing" });
   if (state.data.error || state.data.error_type || state.data.status === "FAILED") return reply(200, { status: "failed" });
   if (state.data.status !== "COMPLETED") return reply(502, "status");
 
-  const result = await fal(path, key);
-  if (result.status >= 500) return reply(502, "status");
+  const result = await fal(path, key, {}, signal);
+  if (result.status >= 500 && !result.startExpired) return reply(502, "status");
+  if ([401, 402, 403].includes(result.status)) return reply(502, "provider");
   const url = videoUrl(result.data?.video?.url);
   return reply(200, url ? { status: "completed", url, model: job.model, size: result.data.video.file_size } : { status: "failed" });
 }
 
 export async function videoAction(action, args, cookie, sqlOverride) {
-  const admin = hasAdminSession(cookie);
-  if (!admin) return action === "video.access" ? reply(200, { admin: false }) : reply(403, "admin");
+  const checkingAccess = action === "video.access";
+  if (!hasAdminSession(cookie)) return checkingAccess ? reply(200, { admin: false }) : reply(403, "admin");
   const key = process.env.FAL_KEY?.trim();
-  if (!key) return action === "video.access" ? reply(200, { admin: true, available: false }) : reply(503, "unavailable");
+  if (!key) return checkingAccess ? reply(200, { admin: true, available: false }) : reply(503, "provider");
   try {
     const sql = sqlOverride ?? getDatabase().sql;
     if (action === "video.status") return await jobStatus(sql, args.jobId, key);
@@ -121,7 +130,9 @@ export async function videoAction(action, args, cookie, sqlOverride) {
     if (action === "video.generate") return await startJob(sql, args, key, day);
     const [row] = await sql`SELECT COUNT(*)::int AS used FROM imaginia_video_jobs WHERE quota_day = ${day}::date`;
     return reply(200, { admin: true, available: true, remaining: Math.max(0, limit - row.used) });
-  } catch {
-    return reply(502, action === "video.status" ? "status" : action === "video.generate" ? "submit" : "unavailable");
+  } catch (error) {
+    console.error("[video]", action, error instanceof Error ? error.constructor.name : "Error");
+    if (checkingAccess) return reply(200, { admin: true, available: true, remaining: null });
+    return reply(502, action === "video.status" ? "status" : "submit");
   }
 }

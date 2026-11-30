@@ -13,7 +13,11 @@ export const videoText = copyCatalog(`
 오늘 {count}회 남음 · 한국 시간 자정에 초기화|{count} left today · Resets at midnight KST|本日の残り {count} 回 · 韓国時間の午前0時にリセット|今天还剩 {count} 次 · 韩国时间午夜重置|{count} essai(s) restant(s) · Réinitialisation à minuit en Corée
 관리자 로그인|Admin sign-in|管理者ログイン|管理员登录|Connexion administrateur
 스튜디오에 연결하는 중…|Connecting to the studio…|スタジオに接続中…|正在连接工作室…|Connexion au studio…
-스튜디오에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.|The studio is unavailable. Try again shortly.|スタジオに接続できません。しばらくしてからお試しください。|无法连接工作室，请稍后再试。|Le studio est indisponible. Réessayez dans un instant.
+생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.|Couldn’t check generation access. Please retry the connection.|生成権限を確認できませんでした。接続を再確認してください。|无法检查生成权限，请重新连接。|Impossible de vérifier l’accès à la génération. Réessayez la connexion.
+영상 생성 서버 설정을 확인해 주세요.|Check the video provider configuration.|動画生成サーバーの設定を確認してください。|请检查视频生成服务配置。|Vérifiez la configuration du service de génération vidéo.
+남은 횟수는 Generate를 누르면 확인합니다.|Your remaining attempts are checked when you press Generate.|残り回数は Generate を押すと確認されます。|点击 Generate 时将检查剩余次数。|Le nombre d’essais restants est vérifié lorsque vous cliquez sur Generate.
+다시 연결|Retry connection|再接続|重新连接|Se reconnecter
+선택한 사진 미리보기|Selected photo preview|選択した写真のプレビュー|所选照片预览|Aperçu de la photo sélectionnée
 모델 선택|Choose a model|モデルを選択|选择模型|Choisir un modèle
 사진 한 장을 올리고 원하는 움직임을 적어 주세요.|Upload one photo and describe the motion you want.|写真を1枚アップロードし、動きを説明してください。|上传一张照片并描述想要的动作。|Importez une photo et décrivez le mouvement souhaité.
 사진 1장|One photo|写真1枚|一张照片|Une photo
@@ -38,9 +42,11 @@ export const videoText = copyCatalog(`
 
 export function accessMessage(access) {
   if (!access) return "스튜디오에 연결하는 중…";
-  if (access.error || (access.admin && !access.available)) return "스튜디오에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+  if (access.error) return "생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.";
   if (!access.admin) return "곧 오픈합니다. 관리자만 사용할 수 있습니다.";
-  if (!access.remaining) return "오늘 3회를 모두 사용했습니다. 관리자 로그인 후 내일 다시 시도해 주세요.";
+  if (!access.available) return "영상 생성 서버 설정을 확인해 주세요.";
+  if (access.remaining == null) return "남은 횟수는 Generate를 누르면 확인합니다.";
+  if (access.remaining === 0) return "오늘 3회를 모두 사용했습니다. 관리자 로그인 후 내일 다시 시도해 주세요.";
   return "오늘 {count}회 남음 · 한국 시간 자정에 초기화";
 }
 
@@ -52,10 +58,12 @@ const errors = {
   admin: accessMessage({ admin: false }),
   limit: accessMessage({ admin: true, available: true, remaining: 0 }),
   unavailable: accessMessage({ error: true }),
+  provider: accessMessage({ admin: true, available: false }),
   image: "2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.",
   prompt: "프롬프트를 1~1,500자로 입력해 주세요.",
   submit: "영상을 생성하지 못했습니다. 사진과 프롬프트를 확인하거나 잠시 후 다시 시도해 주세요.",
   status: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
+  job: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
 };
 
 export function videoErrorMessage(error) {
@@ -83,11 +91,15 @@ async function action(name, args = {}) {
   }
 }
 
-export const loadVideoAccess = () => action("video.access").catch(() => ({ error: true }));
+export const loadVideoAccess = () => action("video.access")
+  .then(access => typeof access?.admin === "boolean" ? access : { error: true })
+  .catch(() => ({ error: true }));
+
+export const isStudioPhoto = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxImageBytes;
 
 export async function queueVideo(model, photo, prompt, report) {
   const text = prompt.trim();
-  if (!photo || !imageTypes.includes(photo.type) || photo.size > maxImageBytes) throw fail("image");
+  if (!isStudioPhoto(photo)) throw fail("image");
   if (!text || text.length > 1500) throw fail("prompt");
   report("사진을 준비하는 중…");
   const image = await new Promise((resolve, reject) => {

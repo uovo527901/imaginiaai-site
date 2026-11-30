@@ -1,5 +1,5 @@
 import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { accessMessage, accessNeedsLogin, loadVideoAccess, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo } from "../video-studio.mjs";
+import { accessMessage, accessNeedsLogin, isStudioPhoto, loadVideoAccess, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo } from "../video-studio.mjs";
 
 const byId = id => document.getElementById(id);
 const language = readSiteLanguage();
@@ -9,16 +9,20 @@ localizeStaticPage(language, translate);
 const models = byId("models");
 const form = byId("studio");
 const inputs = byId("inputs");
+const photo = byId("photo");
+const preview = byId("photo-preview");
+const photoError = byId("photo-error");
+const retryAccess = byId("retry-access");
 const output = byId("output");
 const status = byId("status");
 const check = byId("check");
-const fixedModel = document.body.dataset.model;
-let model = fixedModel || videoModels[0].id;
+let model = videoModels[0].id;
 let access;
 let jobId;
 let started;
 let busy = false;
 let resultUrl;
+let previewUrl;
 let accessRequest = 0;
 
 function selectModel(id) {
@@ -26,37 +30,65 @@ function selectModel(id) {
   for (const button of models.children) button.setAttribute("aria-pressed", String(button.dataset.model === model));
 }
 
-if (models) {
-  for (const option of videoModels) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "model";
-    button.dataset.model = option.id;
-    button.lang = "en";
-    button.textContent = option.name;
-    button.addEventListener("click", () => selectModel(option.id));
-    models.append(button);
-  }
-  selectModel(model);
+for (const option of videoModels) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "model";
+  button.dataset.model = option.id;
+  button.lang = "en";
+  button.textContent = option.name;
+  button.addEventListener("click", () => selectModel(option.id));
+  models.append(button);
 }
+selectModel(model);
+
+const canGenerate = () => access?.admin && access.available && access.remaining !== 0;
 
 function updateControls() {
-  const locked = !access?.available || !access.remaining;
-  inputs.disabled = busy || locked;
-  if (models) byId("model-select").disabled = busy;
+  inputs.disabled = busy;
+  byId("submit").disabled = busy || !canGenerate();
+  byId("model-select").disabled = busy;
   byId("admin-link").hidden = !accessNeedsLogin(access);
   byId("connection").textContent = translate(accessMessage(access), { count: access?.remaining });
+  retryAccess.hidden = !(access?.error || (access?.admin && (!access.available || access.remaining == null)));
   check.hidden = busy || !jobId;
-  check.disabled = !access?.admin || !access.available;
+  check.disabled = access?.admin === false;
 }
 
 async function refreshAccess() {
   const request = ++accessRequest;
+  retryAccess.disabled = true;
   const current = await loadVideoAccess();
   if (request !== accessRequest) return;
   access = current;
+  retryAccess.disabled = false;
   updateControls();
 }
+
+function clearPreview() {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = undefined;
+  preview.hidden = true;
+  preview.removeAttribute("src");
+}
+
+function rejectPhoto() {
+  clearPreview();
+  photo.value = "";
+  photoError.textContent = translate(videoErrorMessage({ code: "image" }));
+  photoError.hidden = false;
+}
+
+photo.addEventListener("change", () => {
+  clearPreview();
+  photoError.hidden = true;
+  const selected = photo.files[0];
+  if (!selected) return;
+  if (!isStudioPhoto(selected)) return rejectPhoto();
+  preview.src = previewUrl = URL.createObjectURL(selected);
+});
+preview.addEventListener("load", () => { if (previewUrl) preview.hidden = false; });
+preview.addEventListener("error", () => { if (previewUrl) rejectPhoto(); });
 
 function report(message, error = false) {
   status.textContent = translate(message);
@@ -101,7 +133,7 @@ async function run(create) {
     if (create) {
       jobId = undefined;
       started = Date.now();
-      jobId = await queueVideo(model, byId("photo").files[0], byId("prompt").value, report);
+      jobId = await queueVideo(model, photo.files[0], byId("prompt").value, report);
       clearVideo();
       void refreshAccess();
     }
@@ -120,8 +152,9 @@ async function run(create) {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  if (access?.available && access.remaining) void run(true);
+  if (canGenerate()) void run(true);
 });
+retryAccess.addEventListener("click", refreshAccess);
 check.addEventListener("click", () => { if (jobId) void run(false); });
 window.addEventListener("pageshow", event => { if (event.persisted) void refreshAccess(); });
 window.addEventListener("focus", refreshAccess);
