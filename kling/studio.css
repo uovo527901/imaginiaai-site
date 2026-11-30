@@ -25,9 +25,9 @@ fieldset { margin: 0; border: 0; padding: .9rem 0 0; min-inline-size: 0; }
 legend { padding: 0; }
 legend span { margin-left: .45rem; color: var(--muted); }
 #models { display: flex; flex-wrap: wrap; gap: .5rem; }
-.model { color: inherit; text-align: left; background: #0e1621; border-color: var(--line); }
-.model:hover:not(:disabled) { color: var(--accent); background: #0e1621; border-color: var(--accent); }
-.model[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+#models .model { color: var(--muted); text-align: left; background: #2b2e34; border-color: var(--line); }
+#models .model:hover { border-color: #565d68; }
+#models .model[aria-pressed="true"] { color: #170d0a; background: #ff9b59; border-color: #ff9b59; }
 .model:has(:checked) { border-color: var(--accent); background: #201818; }
 .model strong, .model small { display: block; }
 .model small { margin-top: .12rem; }

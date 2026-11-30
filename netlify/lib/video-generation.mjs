@@ -5,15 +5,15 @@ import { hasAdminSession } from "../functions/gallery.mjs";
 const queue = "https://queue.fal.run";
 const models = new Map([
   ["seedance-2.5", {
-    app: "fal-ai/seedance-2.5",
+    app: "bytedance/seedance-2.5",
     endpoint: "flash/image-to-video",
     startTimeout: 35,
     payload: image => ({ image_url: image, duration: "5", generate_audio: false, resolution: "480p", codec: "H264", output_format: "mp4" }),
   }],
   ["kling-4", {
-    app: "fal-ai/kling-video",
-    endpoint: "v4/image-to-video",
-    payload: image => ({ start_image_url: image, duration: 5, resolution: "1080p", hdr: false }),
+    app: "kling/v4",
+    endpoint: "image-to-video",
+    payload: image => ({ start_image_url: image, duration: 5, resolution: "1080p", hdr: false, generate_audio: false }),
   }],
 ]);
 const limit = 3;
@@ -61,7 +61,7 @@ function videoUrl(value) {
 }
 
 async function startJob(sql, args, key, day) {
-  const modelId = args.model ?? "seedance-2.5";
+  const modelId = args.model;
   const model = models.get(modelId);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
   if (!model) return reply(400, "model");

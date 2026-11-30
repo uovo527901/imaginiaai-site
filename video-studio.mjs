@@ -24,6 +24,7 @@ export const videoText = copyCatalog(`
 다시 연결|Retry connection|再接続|重新连接|Se reconnecter
 선택한 사진 미리보기|Selected photo preview|選択した写真のプレビュー|所选照片预览|Aperçu de la photo sélectionnée
 모델 선택|Choose a model|モデルを選択|选择模型|Choisir un modèle
+선택 모델: {model}|Selected model: {model}|選択中のモデル: {model}|已选模型：{model}|Modèle sélectionné : {model}
 사진 한 장을 올리고 원하는 움직임을 적어 주세요.|Upload one photo and describe the motion you want.|写真を1枚アップロードし、動きを説明してください。|上传一张照片并描述想要的动作。|Importez une photo et décrivez le mouvement souhaité.
 사진 1장|One photo|写真1枚|一张照片|Une photo
 프롬프트|Prompt|プロンプト|提示词|Prompt
