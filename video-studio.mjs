@@ -15,7 +15,7 @@ export const videoText = copyCatalog(`
 스튜디오에 연결하는 중…|Connecting to the studio…|スタジオに接続中…|正在连接工作室…|Connexion au studio…
 생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.|Couldn’t check generation access. Please retry the connection.|生成権限を確認できませんでした。接続を再確認してください。|无法检查生成权限，请重新连接。|Impossible de vérifier l’accès à la génération. Réessayez la connexion.
 영상 생성 서버 설정을 확인해 주세요.|Check the video provider configuration.|動画生成サーバーの設定を確認してください。|请检查视频生成服务配置。|Vérifiez la configuration du service de génération vidéo.
-남은 횟수는 Generate를 누르면 확인합니다.|Your remaining attempts are checked when you press Generate.|残り回数は Generate を押すと確認されます。|点击 Generate 时将检查剩余次数。|Le nombre d’essais restants est vérifié lorsque vous cliquez sur Generate.
+오늘 남은 생성 횟수를 확인하지 못했습니다. 다시 연결해 주세요.|Couldn’t check today’s remaining attempts. Please retry the connection.|本日の残り回数を確認できませんでした。再接続してください。|无法查询今日剩余生成次数，请重新连接。|Impossible de vérifier les essais restants aujourd’hui. Reconnectez-vous.
 다시 연결|Retry connection|再接続|重新连接|Se reconnecter
 선택한 사진 미리보기|Selected photo preview|選択した写真のプレビュー|所选照片预览|Aperçu de la photo sélectionnée
 모델 선택|Choose a model|モデルを選択|选择模型|Choisir un modèle
@@ -44,8 +44,8 @@ export function accessMessage(access) {
   if (!access) return "스튜디오에 연결하는 중…";
   if (access.error) return "생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.";
   if (!access.admin) return "곧 오픈합니다. 관리자만 사용할 수 있습니다.";
+  if (access.code === "quota") return "오늘 남은 생성 횟수를 확인하지 못했습니다. 다시 연결해 주세요.";
   if (!access.available) return "영상 생성 서버 설정을 확인해 주세요.";
-  if (access.remaining == null) return "남은 횟수는 Generate를 누르면 확인합니다.";
   if (access.remaining === 0) return "오늘 3회를 모두 사용했습니다. 관리자 로그인 후 내일 다시 시도해 주세요.";
   return "오늘 {count}회 남음 · 한국 시간 자정에 초기화";
 }
@@ -57,8 +57,9 @@ export function accessNeedsLogin(access) {
 const errors = {
   admin: accessMessage({ admin: false }),
   limit: accessMessage({ admin: true, available: true, remaining: 0 }),
-  unavailable: accessMessage({ error: true }),
+  access: accessMessage({ error: true }),
   provider: accessMessage({ admin: true, available: false }),
+  quota: accessMessage({ admin: true, available: false, code: "quota" }),
   image: "2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.",
   prompt: "프롬프트를 1~1,500자로 입력해 주세요.",
   submit: "영상을 생성하지 못했습니다. 사진과 프롬프트를 확인하거나 잠시 후 다시 시도해 주세요.",
@@ -75,7 +76,7 @@ function fail(code) {
 }
 
 async function action(name, args = {}) {
-  const fallback = name === "video.status" ? "status" : name === "video.access" ? "unavailable" : "submit";
+  const fallback = name === "video.status" ? "status" : name === "video.access" ? "access" : "submit";
   try {
     const response = await fetch("/actions", {
       method: "POST", credentials: "same-origin", cache: "no-store",
@@ -92,7 +93,9 @@ async function action(name, args = {}) {
 }
 
 export const loadVideoAccess = () => action("video.access")
-  .then(access => typeof access?.admin === "boolean" ? access : { error: true })
+  .then(access => access?.admin === false || (access?.admin === true &&
+    (access.available === false || (access.available === true && Number.isInteger(access.remaining) && access.remaining >= 0)))
+    ? access : { error: true })
   .catch(() => ({ error: true }));
 
 export const isStudioPhoto = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxImageBytes;

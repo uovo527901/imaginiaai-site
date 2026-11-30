@@ -8,7 +8,7 @@ const models = new Map([
     app: "fal-ai/seedance-2.5",
     endpoint: "flash/image-to-video",
     startTimeout: 35,
-    payload: image => ({ image_url: image, duration: "5", generate_audio: false, resolution: "480p", codec: "H264" }),
+    payload: image => ({ image_url: image, duration: "5", generate_audio: false, resolution: "480p", codec: "H264", output_format: "mp4" }),
   }],
   ["kling-4", {
     app: "fal-ai/kling-video",
@@ -87,6 +87,7 @@ async function startJob(sql, args, key, day) {
     }),
   });
   if (!data || typeof data.request_id !== "string" || !providerPattern.test(data.request_id)) {
+    console.warn("[video] fal submission failed", modelId, status);
     if (status >= 400 && status < 500) await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
     return reply(502, [401, 402, 403].includes(status) ? "provider" : "submit");
   }
@@ -121,7 +122,7 @@ async function jobStatus(sql, jobId, key) {
 export async function videoAction(action, args, cookie, sqlOverride) {
   const checkingAccess = action === "video.access";
   if (!hasAdminSession(cookie)) return checkingAccess ? reply(200, { admin: false }) : reply(403, "admin");
-  const key = process.env.FAL_KEY?.trim();
+  const key = (globalThis.Netlify?.env?.get("FAL_KEY") ?? process.env.FAL_KEY)?.trim();
   if (!key) return checkingAccess ? reply(200, { admin: true, available: false }) : reply(503, "provider");
   try {
     const sql = sqlOverride ?? getDatabase().sql;
@@ -132,7 +133,8 @@ export async function videoAction(action, args, cookie, sqlOverride) {
     return reply(200, { admin: true, available: true, remaining: Math.max(0, limit - row.used) });
   } catch (error) {
     console.error("[video]", action, error instanceof Error ? error.constructor.name : "Error");
-    if (checkingAccess) return reply(200, { admin: true, available: true, remaining: null });
+    if (checkingAccess) return reply(200, { admin: true, available: false, code: "quota" });
+    if (action === "video.generate" && (error?.name === "MissingDatabaseConnectionError" || error?.code === "42P01")) return reply(503, "quota");
     return reply(502, action === "video.status" ? "status" : "submit");
   }
 }
