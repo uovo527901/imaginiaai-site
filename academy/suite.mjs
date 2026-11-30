@@ -1,5 +1,5 @@
 import { academyText } from './academy-copy.mjs';
-import { readCardCopy } from './card-copy.mjs';
+import { cardCopyFields, readCardCopy } from './card-copy.mjs';
 import { features, inspirationCategories, inspirationPages, inspirationPageForSlot, inspirationPageSize, quickLinks, tools } from './cards.mjs';
 import { guides } from './guides.mjs';
 import { academyVideoUrl, createAcademyAdminDialog, createAcademyVideoDialogs, getAcademyVideoState, saveAcademyCards } from './video-dialogs.mjs';
@@ -116,7 +116,6 @@ function appendManagedCard(grid, trigger, card, isAdmin, dialogs, disabled = fal
   wrapper.dataset.cardId = card.id;
   const actions = element('div', 'video-card-actions');
   for (const [label, uploading] of [['영상 올리기', true], ['수정', false]]) {
-    if (!uploading && !card.videoId && !card.id.startsWith('inspiration-')) continue;
     const button = element('button', `video-action${uploading ? ' upload' : ''}`, label);
     button.type = 'button';
     button.disabled = disabled;
@@ -144,7 +143,6 @@ function renderHome() {
   const drafts = new Map();
   let isAdmin = false;
   let savingAll = false;
-  let translationAvailable = false;
   let revision = 0;
   let stateRequest = 0;
   let renderInspirationPage;
@@ -152,16 +150,19 @@ function renderHome() {
   const galleryMedium = matchMedia('(min-width: 34rem)');
   const galleryLayout = () => galleryWide.matches ? 'wide' : galleryMedium.matches ? 'medium' : 'narrow';
   for (const breakpoint of [galleryWide, galleryMedium]) {
-    breakpoint.addEventListener('change', () => renderInspirationPage(galleryLayout()));
+    breakpoint.addEventListener('change', () => renderInspirationPage?.(galleryLayout()));
   }
   const adminLogin = document.getElementById('academy-admin-login');
   const saveBar = document.getElementById('academy-save-bar');
   const saveAll = document.getElementById('academy-save-all');
   const saveStatus = document.getElementById('academy-save-status');
+  const translationStatus = document.getElementById('academy-translation-status');
+  const header = document.querySelector('.academy-bar');
+  const measureHeader = () => saveBar.style.setProperty('--academy-header-height', `${header.offsetHeight}px`);
+  measureHeader();
+  new ResizeObserver(measureHeader).observe(header);
   createAcademyAdminDialog(translate, adminLogin, refresh, () => featureGrid.querySelector('.video-action')?.focus());
   const dialogs = createAcademyVideoDialogs(translate, {
-    language,
-    canTranslate: () => translationAvailable,
     canEdit: () => isAdmin && !savingAll,
     getDraft: (id) => drafts.get(id),
     onStage(draft) {
@@ -187,10 +188,17 @@ function renderHome() {
   function updateSaveBar(message = '', failed = false) {
     saveBar.hidden = !isAdmin && !failed;
     saveAll.hidden = !isAdmin;
-    saveAll.disabled = savingAll || !drafts.size;
+    saveAll.disabled = savingAll;
+    if (drafts.size) window.addEventListener('beforeunload', confirmUnsaved);
+    else window.removeEventListener('beforeunload', confirmUnsaved);
     saveStatus.toggleAttribute('data-error', failed);
     saveStatus.textContent = message ? translate(message) : isAdmin && drafts.size
       ? translate('저장 대기 중인 카드: {number}개', { number: drafts.size }) : '';
+  }
+
+  function confirmUnsaved(event) {
+    event.preventDefault();
+    event.returnValue = true;
   }
 
   function onUnauthorized() {
@@ -202,24 +210,28 @@ function renderHome() {
   }
 
   saveAll.addEventListener('click', async () => {
-    if (!isAdmin || savingAll || !drafts.size) return;
+    if (!isAdmin || savingAll) return;
     savingAll = true;
     setCardActionsDisabled();
     updateSaveBar('저장 중…');
-    let failed = false;
+    let failure;
     try {
       const cards = await saveAcademyCards([...drafts.values()]);
       revision += 1;
-      for (const card of cards) overrides.set(card.id, card);
+      overrides = new Map(cards.map((card) => [card.id, card]));
       drafts.clear();
       renderCards();
     } catch (problem) {
-      failed = true;
+      failure = problem.message;
       if (problem.message === 'admin-required') onUnauthorized();
     } finally {
       savingAll = false;
       setCardActionsDisabled();
-      updateSaveBar(failed ? '저장에 실패했습니다. 다시 시도해 주세요.' : '저장되었습니다!', failed);
+      updateSaveBar(failure === 'translation-unavailable' ? 'DeepL 번역을 완료하지 못했어요. 잠시 후 다시 저장해 주세요.' :
+        failure ? '저장에 실패했습니다. 다시 시도해 주세요.' : '저장되었습니다!', Boolean(failure));
+      if (!failure && [...overrides.values()].some(({ translations }) => translations.pending)) {
+        saveStatus.append(' ', translate('아직 생성되지 않은 번역은 DeepL 연결 후 적용됩니다.'));
+      }
     }
   });
 
@@ -230,7 +242,8 @@ function renderHome() {
   function renderCards(categoryToShow = null, pageToShow = null) {
     const merge = (card) => {
       const saved = overrides.get(card.id);
-      return { ...card, ...saved, ...readCardCopy(card, language, saved?.translations), ratio: saved?.ratio ?? card.ratio };
+      return { ...card, ...saved, ...readCardCopy(card, language, saved?.translations), ratio: saved?.ratio ?? card.ratio,
+        sourceCopy: readCardCopy(card, 'ko', saved?.translations) };
     };
     const featureCards = features.map(merge);
     const toolCards = tools.map(merge);
@@ -266,7 +279,10 @@ function renderHome() {
     }
 
     const addedCards = [...overrides.values()].filter((card) => card.inspirationSlot != null).map(merge);
-    renderInspirationPage = renderInspirations(inspirationPages.map((page) => page.map(merge)), addedCards, isAdmin, dialogs,
+    const localizedPages = inspirationPages.map((page) => page.map(merge));
+    translationStatus.hidden = language === 'ko' || ![...featureCards, ...toolCards, ...localizedPages.flat(), ...addedCards].some((card) =>
+      cardCopyFields.some((field) => !card.translations?.[language]?.[field] && card[field] === card.sourceCopy[field] && /\p{Script=Hangul}/u.test(card[field])));
+    renderInspirationPage = renderInspirations(localizedPages, addedCards, isAdmin, dialogs,
       categoryToShow, pageToShow, galleryLayout(), () => savingAll);
     setCardActionsDisabled();
   }
@@ -277,7 +293,6 @@ function renderHome() {
     try {
       const state = await getAcademyVideoState();
       if (requestId !== stateRequest || currentRevision !== revision) return isAdmin;
-      translationAvailable = state.translationAvailable === true;
       const authChanged = (state.isAdmin === true) !== isAdmin;
       const cardsChanged = Array.isArray(state.cards) && (state.cards.length !== overrides.size ||
         state.cards.some((card) => JSON.stringify(card) !== JSON.stringify(overrides.get(card.id))));
@@ -285,16 +300,18 @@ function renderHome() {
       adminLogin.hidden = isAdmin;
       if (authChanged) updateSaveBar();
       if (cardsChanged) overrides = new Map(state.cards.map((card) => [card.id, card]));
-      if (authChanged || cardsChanged) renderCards();
+      if (authChanged || cardsChanged || !renderInspirationPage) renderCards();
     } catch {
       if (requestId !== stateRequest || currentRevision !== revision) return isAdmin;
       if (isAdmin) onUnauthorized();
-      else adminLogin.hidden = false;
+      else {
+        adminLogin.hidden = false;
+        if (!renderInspirationPage) renderCards();
+      }
     }
     return isAdmin;
   }
 
-  renderCards();
   refresh();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   window.addEventListener('pageshow', (event) => { if (event.persisted) refresh(); });

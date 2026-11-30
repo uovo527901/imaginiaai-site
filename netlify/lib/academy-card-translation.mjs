@@ -1,7 +1,6 @@
-import { cardCopyFields } from '../../academy/card-copy.mjs';
+import { cardCopyFields, isKoreanCardCopy, protectedCardTerms } from '../../academy/card-copy.mjs';
 
-const targets = { ko: 'KO', en: 'EN-US', ja: 'JA', zh: 'ZH-HANS', fr: 'FR' };
-const protectedTerms = /(?<![A-Za-z0-9_])(?:Seedance 2\.5|Kling 4|toastai|AI)(?![A-Za-z0-9_])/g;
+const targets = { en: 'EN-US', ja: 'JA', zh: 'ZH-HANS', fr: 'FR' };
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
 const xmlEscape = (text) => text.replace(/[&<>"']/g, (character) => entities[character]);
 const xmlDecode = (text) => text.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);/g, (entity, name) => {
@@ -10,46 +9,90 @@ const xmlDecode = (text) => text.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F
   return Object.keys(entities).find((character) => entities[character] === entity) ?? entity;
 });
 
-function translatedText({ text, detected_source_language: source }, original, target) {
-  if (typeof text !== 'string' || typeof source !== 'string') throw new Error('translation-unavailable');
-  if (source.split('-')[0] === target.split('-')[0]) return original;
+function protectTerms(text) {
+  let offset = 0;
+  let marked = '<copy>';
+  for (const match of text.matchAll(protectedCardTerms)) {
+    marked += xmlEscape(text.slice(offset, match.index)) + `<keep>${xmlEscape(match[0])}</keep>`;
+    offset = match.index + match[0].length;
+  }
+  return marked + xmlEscape(text.slice(offset)) + '</copy>';
+}
+
+function translatedText({ text }, original) {
+  if (typeof text !== 'string') throw new Error('translation-unavailable');
   const markup = text.trim().match(/^<copy>([\s\S]*)<\/copy>$/)?.[1]?.replace(/<\/?keep>/g, '');
   if (!markup || markup.includes('<')) throw new Error('translation-unavailable');
   const result = xmlDecode(markup).trim();
-  if (!result || JSON.stringify(result.match(protectedTerms)?.sort()) !== JSON.stringify(original.match(protectedTerms)?.sort())) {
+  if (!result || JSON.stringify(result.match(protectedCardTerms)?.sort()) !== JSON.stringify(original.match(protectedCardTerms)?.sort())) {
     throw new Error('translation-unavailable');
   }
   return result;
 }
 
-export async function translatePendingCardCopy(copies, key = process.env.DEEPL_AUTH_KEY?.trim(), request = fetch) {
-  if (!key || !copies.some((copy) => copy.pending)) return copies;
-  const resolved = structuredClone(copies);
-  const entries = resolved.flatMap((copy) => cardCopyFields.filter((field) => copy.pending?.[field])
-    .map((field) => ({ copy, field, original: copy.pending[field] })));
-  const translatable = entries.filter(({ original }) => /\p{L}/u.test(original.replace(protectedTerms, '')));
+async function translateText(originals, target, key, request, source) {
   const host = key.endsWith(':fx') ? 'api-free.deepl.com' : 'api.deepl.com';
-
-  await Promise.all(Object.entries(targets).map(async ([locale, target]) => {
-    for (const { copy, field, original } of entries) (copy[locale] ??= {})[field] = original;
-    if (!translatable.length) return;
+  const texts = [...new Set(originals)].filter((text) => /\p{L}/u.test(text.replace(protectedCardTerms, '')));
+  const groups = [];
+  let group = [];
+  let bytes = 0;
+  for (const original of texts) {
+    const markup = protectTerms(original);
+    const size = Buffer.byteLength(JSON.stringify(markup)) + 1;
+    if (group.length === 50 || bytes + size > 120_000) {
+      groups.push(group);
+      group = [];
+      bytes = 0;
+    }
+    group.push({ original, markup });
+    bytes += size;
+  }
+  if (group.length) groups.push(group);
+  const results = await Promise.all(groups.map(async (batch) => {
     const response = await request(`https://${host}/v2/translate`, {
       method: 'POST',
       headers: { Authorization: `DeepL-Auth-Key ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        text: translatable.map(({ original }) => `<copy>${xmlEscape(original).replace(protectedTerms, '<keep>$&</keep>')}</copy>`),
-        target_lang: target, tag_handling: 'xml', ignore_tags: ['keep'],
+        text: batch.map(({ markup }) => markup),
+        source_lang: source, target_lang: target, tag_handling: 'xml', ignore_tags: ['keep'],
       }),
       signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
     if (!response.ok) throw new Error('translation-unavailable');
     const { translations } = await response.json();
-    if (!Array.isArray(translations) || translations.length !== translatable.length) throw new Error('translation-unavailable');
-    translatable.forEach(({ copy, field, original }, index) => {
-      copy[locale][field] = translatedText(translations[index] ?? {}, original, target);
-    });
+    if (!Array.isArray(translations) || translations.length !== batch.length) throw new Error('translation-unavailable');
+    return batch.map(({ original }, index) => [original, translatedText(translations[index] ?? {}, original)]);
   }));
+  return new Map(results.flat());
+}
 
-  for (const copy of resolved) delete copy.pending;
+export async function translatePendingCardCopy(copies, key = process.env.DEEPL_AUTH_KEY?.trim(), request = fetch) {
+  if (!copies.some((copy) => copy.pending)) return copies;
+  if (!key) throw new Error('translation-unavailable');
+  const resolved = structuredClone(copies);
+  const entries = resolved.flatMap((copy) => cardCopyFields.filter((field) => copy.pending?.[field])
+    .map((field) => ({ copy, field })));
+  const legacy = entries.filter(({ copy, field }) => copy.recover?.[field]);
+  if (legacy.length) {
+    const recovered = await translateText(legacy.map(({ copy, field }) => copy.recover[field]), 'KO', key, request);
+    for (const { copy, field } of legacy) {
+      const korean = recovered.get(copy.recover[field]);
+      if (korean && isKoreanCardCopy(korean) && korean.length <= (field === 'title' ? 120 : 1000)) copy.ko[field] = korean;
+    }
+  }
+
+  const originals = entries.map(({ copy, field }) => copy.ko[field]);
+  await Promise.all(Object.entries(targets).map(async ([locale, target]) => {
+    const translated = await translateText(originals, target, key, request, 'KO');
+    for (const { copy, field } of entries) {
+      const original = copy.ko[field];
+      (copy[locale] ??= {})[field] = translated.get(original) ?? original;
+    }
+  }));
+  for (const copy of resolved) {
+    delete copy.pending;
+    delete copy.recover;
+  }
   return resolved;
 }
