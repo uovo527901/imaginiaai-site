@@ -132,6 +132,7 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
   const video = player.querySelector('video');
   const playbackError = player.querySelector('[role="alert"]');
   let activeCard;
+  let inspirationPage;
   let busy = false;
   let upload;
 
@@ -166,6 +167,7 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
       action: 'save', cardId: activeCard.id, title: title.value, minutes: minutes.valueAsNumber,
       description: description.value, category: category.value,
     };
+    if (inspirationPage) payload.inspirationPage = inspirationPage;
     if (!payload.title.trim() || !payload.description.trim()) {
       error.textContent = translate(errors['invalid-card']);
       return;
@@ -178,8 +180,9 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
         if (!upload) {
           status.textContent = translate('영상을 확인하는 중…');
           const { type, poster, ratio } = await inspectVideo(selected);
-          const { uploadId } = await post({ action: 'start', cardId: payload.cardId, size: selected.size, type, ratio, posterSize: poster.size });
-          upload = { uploadId, poster, offset: 0, posterUploaded: false };
+          const { uploadId, cardId } = await post({ action: 'start', cardId: payload.cardId, newCard: Boolean(inspirationPage),
+            size: selected.size, type, ratio, posterSize: poster.size });
+          upload = { uploadId, cardId, poster, offset: 0, posterUploaded: false };
         }
         status.textContent = translate('영상을 올리는 중…');
         progress.hidden = false;
@@ -196,11 +199,12 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
           upload.posterUploaded = true;
         }
         payload.uploadId = upload.uploadId;
+        if (inspirationPage) payload.cardId = upload.cardId;
       }
       status.textContent = translate('저장 중…');
       const { card } = await post(payload);
       editor.close();
-      onSave(card);
+      onSave(card, Boolean(inspirationPage));
     } catch (problem) {
       error.textContent = translate(errors[problem.message] ?? '저장하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.');
       if (problem.message === 'admin-required') onUnauthorized();
@@ -213,14 +217,15 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
   });
 
   return {
-    edit(card, uploading) {
+    edit(card, uploading, newPage = null) {
       activeCard = card;
+      inspirationPage = newPage;
       upload = null;
       form.reset();
-      editorTitle.textContent = translate(uploading ? '영상 올리기' : '카드 수정');
+      editorTitle.textContent = translate(newPage ? '새 카드 올리기' : uploading ? '영상 올리기' : '카드 수정');
       fileField.hidden = !uploading;
       file.required = uploading;
-      title.value = card.title;
+      title.value = card.title ?? '';
       description.value = card.description ?? '';
       minutes.value = card.minutes ?? 10;
       category.value = card.category ?? 'marketing';

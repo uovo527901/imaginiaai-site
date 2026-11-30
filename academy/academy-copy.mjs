@@ -104,6 +104,10 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 전체|All|すべて|全部|Tout
 영감 얻기 페이지|Inspiration pages|インスピレーションのページ|灵感分页|Pages d’inspiration
 {number}페이지|Page {number}|{number}ページ|第 {number} 页|Page {number}
+이전|Previous|前へ|上一页|Précédent
+다음|Next|次へ|下一页|Suivant
+새 카드 올리기|Upload a new card|新しいカードを投稿|上传新卡片|Publier une nouvelle carte
+새 카드를 올려 이 페이지를 채워 보세요.|Upload a new card to start this page.|新しいカードを投稿して、このページを始めましょう。|上传新卡片来开启此页。|Publiez une nouvelle carte pour commencer cette page.
 마케팅 및 광고|Marketing and ads|マーケティングと広告|营销与广告|Marketing et publicité
 영화 & 스토리|Film & story|映画とストーリー|电影与故事|Films et récits
 제품 하나로 만드는 광고|One product, one ad|商品ひとつで作る広告|用一件产品制作广告|Une publicité pour un produit
