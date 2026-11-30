@@ -116,6 +116,10 @@ img { display: block; max-width: 100%; }
 .inspiration-card h3 { font-size: .94rem; }
 .inspiration-card:hover h3 { color: var(--accent); }
 .inspiration-card p { font-size: .78rem; }
+.inspiration-pagination { display: flex; justify-content: center; gap: .45rem; margin-top: 1.5rem; }
+.inspiration-page { min-width: 2.75rem; min-height: 2.75rem; padding: .35rem .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); color: var(--muted); font-weight: 750; }
+.inspiration-page:hover { color: var(--text); }
+.inspiration-page[aria-current='page'] { border-color: var(--accent); background: var(--accent); color: #1c2110; }
 
 .managed-card { min-width: 0; display: flex; flex-direction: column; }
 .managed-card > :first-child { flex: 1; }
@@ -126,8 +130,6 @@ img { display: block; max-width: 100%; }
 .video-action:disabled { opacity: .55; cursor: wait; }
 .academy-video-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .6rem; align-items: end; }
 .academy-video-heading .kicker { grid-column: 1 / -1; }
-.video-card-actions:only-child .video-action { width: 100%; min-height: 4.5rem; border-style: dashed; }
-.video-slot-name { display: block; margin-top: .15rem; color: var(--muted); font-weight: 550; }
 .video-card-trigger { width: 100%; text-align: start; }
 .inspiration-card.video-card-trigger { padding: 0; border: 0; background: transparent; }
 .feature-card.video-card-trigger { display: block; padding: 0; }

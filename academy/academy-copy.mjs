@@ -101,6 +101,9 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 빛 바꾸기|Change the lighting|照明を変える|改变光线|Modifiez l’éclairage
 입 모양 맞추기|Sync mouth movements|口の動きを合わせる|同步口型|Synchronisez les lèvres
 영감 얻기|Inspirations|インスピレーション|灵感|Inspirations
+전체|All|すべて|全部|Tout
+영감 얻기 페이지|Inspiration pages|インスピレーションのページ|灵感分页|Pages d’inspiration
+{number}페이지|Page {number}|{number}ページ|第 {number} 页|Page {number}
 마케팅 및 광고|Marketing and ads|マーケティングと広告|营销与广告|Marketing et publicité
 영화 & 스토리|Film & story|映画とストーリー|电影与故事|Films et récits
 제품 하나로 만드는 광고|One product, one ad|商品ひとつで作る広告|用一件产品制作广告|Une publicité pour un produit
@@ -131,7 +134,71 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 짧은 클립을 연결해 30초 장면 구성하기.|Join short clips into a 30-second scene.|短いクリップをつないで30秒の場面を作りましょう。|拼接短片段，组成一段 30 秒的场景。|Assemblez des clips courts en une scène de 30 secondes.
 전체 커리큘럼 보기|View the full curriculum|全レッスンを見る|查看全部课程|Voir le programme complet
 아카데미로 돌아가기|Back to Academy|アカデミーに戻る|返回学院|Retour à l’académie
-아직 이 카테고리에 강의가 없어요.|There are no lessons in this category yet.|このカテゴリーにはまだレッスンがありません。|此分类暂时没有课程。|Cette catégorie ne contient pas encore de leçon.
+이 페이지에는 선택한 카테고리의 카드가 없어요.|No cards in this category on this page.|このページには選択したカテゴリーのカードがありません。|这一页没有所选分类的卡片。|Aucune carte de cette catégorie sur cette page.
+아침을 여는 커피 광고|A coffee ad to start the morning|朝を迎えるコーヒー広告|开启清晨的咖啡广告|Une publicité café pour bien commencer la journée
+따뜻한 증기와 잔에 닿는 빛으로 첫 모금을 상상하게 해요.|Use rising steam and light on the cup to evoke the first sip.|湯気とカップに当たる光で、最初のひと口を想像させましょう。|用热气和杯上的光线，让观众想象第一口咖啡。|La vapeur et la lumière sur la tasse évoquent la première gorgée.
+스니커즈의 첫 발걸음|First steps in a pair of sneakers|スニーカーの最初の一歩|运动鞋迈出的第一步|Les premiers pas en baskets
+발의 움직임을 따라가며 신발의 실루엣을 보여 주세요.|Follow the footwork to reveal the shoe’s silhouette.|足の動きを追いながら、靴のシルエットを見せましょう。|跟随脚步，展现鞋子的轮廓。|Suivez les pas pour révéler la silhouette de la chaussure.
+빛으로 보여 주는 스킨케어|Skincare in a new light|光で見せるスキンケア|用光线呈现护肤品|Le soin de la peau sous un autre éclairage
+병의 반사광을 바꿔 제품의 질감을 강조해요.|Shift the reflections on the bottle to bring out its texture.|ボトルの反射を変えて、製品の質感を強調しましょう。|改变瓶身的反光，突出产品质感。|Variez les reflets sur le flacon pour faire ressortir sa texture.
+열기 전부터 궁금한 언박싱|An unboxing that builds anticipation|開ける前から気になる開封動画|开箱前就让人好奇|Un déballage qui éveille la curiosité
+겉모습, 개봉, 제품 공개를 세 컷에 담아 보세요.|Give the box, the opening, and the reveal a shot each.|箱の外観、開封、商品の登場を一カットずつ撮りましょう。|用三个镜头拍摄外盒、开箱和产品亮相。|Consacrez un plan à la boîte, un à l’ouverture et un au produit.
+동네 카페 오픈 소식|A neighborhood café opens|街のカフェがオープン|街区咖啡馆开业|Un café de quartier ouvre ses portes
+매장 사진에 움직임을 더해 짧은 초대 영상을 만들어요.|Animate a photo of the shop to make a short video invitation.|店内写真に動きを加えて、短い招待動画にしましょう。|让店铺照片动起来，制作一段简短的邀请视频。|Animez une photo du café pour créer une courte invitation vidéo.
+한 컷으로 떠나는 여행|A getaway in a single shot|ワンカットで旅に出る|一个镜头开启旅行|Une escapade en un seul plan
+풍경에서 여행지의 이름으로 이어지는 티저를 만들어요.|Cut from the scenery to the destination’s name in a short teaser.|風景から旅先の名前につながる短い予告を作りましょう。|制作一段从风景切到目的地名称的预告片。|Créez une bande-annonce qui passe du paysage au nom de la destination.
+대표의 짧은 첫인사|A quick hello from the founder|代表の短いあいさつ|创始人的简短问候|Un mot de bienvenue de la personne à l’origine de la marque
+한 문장의 인사말을 자연스러운 표정과 입 모양에 맞춰요.|Match a one-line greeting to a natural expression and lip movements.|一言のあいさつを自然な表情と口の動きに合わせましょう。|让一句问候与自然的表情和口型同步。|Synchronisez une courte salutation avec une expression naturelle et le mouvement des lèvres.
+카메라 디테일 한 바퀴|A tour of a camera’s details|カメラの細部をひと巡り|环视相机细节|Le tour des détails d’un appareil photo
+렌즈와 다이얼을 천천히 훑으며 제품의 특징을 보여 주세요.|Glide past the lens and dials to showcase the camera’s features.|レンズとダイヤルをゆっくりなぞって、製品の特徴を見せましょう。|缓慢扫过镜头和拨盘，展示相机的特点。|Glissez le long de l’objectif et des molettes pour présenter l’appareil.
+제품 하나, 배경 세 가지|One product, three backgrounds|商品ひとつ、背景三つ|一个产品，三种背景|Un produit, trois arrière-plans
+같은 제품을 세 가지 배경에 놓고 분위기를 비교해요.|Place the same product against three backdrops and compare the mood.|同じ商品を三つの背景に置いて、雰囲気を比べましょう。|把同一个产品放在三种背景中，比较不同的氛围。|Placez le même produit dans trois décors pour comparer les ambiances.
+반복해서 보고 싶은 패션 릴스|A fashion reel worth replaying|何度も見たくなるファッションリール|值得反复观看的时尚短片|Un reel de mode à revoir en boucle
+첫 발걸음과 마지막 포즈를 연결해 매끄러운 루프를 만들어요.|Connect the first step and last pose for a seamless loop.|最初の一歩と最後のポーズをつないで、なめらかにループさせましょう。|连接第一步和最后一个姿势，做成无缝循环。|Reliez le premier pas à la dernière pose pour une boucle fluide.
+햇빛이 달라지는 공간 광고|An interior ad with shifting sunlight|日差しが変わる空間広告|阳光变化的空间广告|Une publicité d’intérieur où la lumière évolue
+같은 공간을 아침과 오후의 빛으로 연출해요.|Show the same room in morning and afternoon light.|同じ部屋を朝と午後の光で演出しましょう。|让同一个空间分别呈现早晨和下午的光线。|Montrez la même pièce dans la lumière du matin et de l’après-midi.
+숲길에서 보여 주는 아웃도어 제품|Outdoor gear on a forest trail|森の小道で見せるアウトドア用品|在林间小径展示户外装备|De l’équipement de plein air sur un sentier forestier
+풍경, 사용 장면, 제품 클로즈업을 한 흐름으로 묶어요.|Combine scenery, a demonstration, and a product close-up.|風景、使用シーン、商品のクローズアップをつなぎましょう。|串联风景、使用画面和产品特写。|Reliez le paysage, une démonstration et un gros plan du produit.
+도시 매장의 하루|A day in a city shop|街のお店の一日|城市商店的一天|Une journée dans une boutique en ville
+가게가 열리는 순간부터 저녁 거리까지 짧게 연결해요.|Cut from the shop opening to the street at dusk.|開店の瞬間から夕暮れの街まで短くつなぎましょう。|用短镜头串联店铺开门到傍晚街景。|Passez de l’ouverture de la boutique à la rue au crépuscule.
+메뉴 하나를 담은 세로 영상|A vertical video for one menu item|メニュー一品の縦型動画|一道菜单菜品的竖屏短片|Une vidéo verticale pour un plat à la carte
+세로 화면 중앙에 음식과 메뉴 이름이 들어오게 구성해요.|Frame the dish and its name in the center of the vertical shot.|縦画面の中央に料理とメニュー名が収まるように構成しましょう。|把食物和菜名安排在竖屏中央。|Cadrez le plat et son nom au centre de l’image verticale.
+나라별로 바꾸는 광고 내레이션|Ad narration for different countries|国ごとに変える広告ナレーション|面向各国的广告旁白|Une voix publicitaire adaptée à chaque pays
+같은 편집에 여러 언어의 목소리를 입혀 비교해요.|Try several languages over the same edit and compare the result.|同じ編集に複数の言語の声を重ねて比べましょう。|为同一段剪辑配上多种语言的声音，再比较效果。|Essayez plusieurs langues sur le même montage et comparez le résultat.
+바닷바람을 담은 여름 캠페인|A summer campaign with a sea breeze|潮風を感じる夏のキャンペーン|带着海风的夏日活动|Une campagne d’été au parfum d’air marin
+잔잔한 풍경과 짧은 문구를 조합해 계절감을 살려요.|Pair a tranquil landscape with a short line to evoke summer.|穏やかな風景に短いコピーを合わせ、夏らしさを出しましょう。|搭配宁静的风景和简短的文案，营造夏日气息。|Associez un paysage paisible à une phrase courte pour évoquer l’été.
+벚꽃 소녀|The girl and the cherry blossoms|桜と少女|樱花少女|La fille et les cerisiers en fleurs
+꽃잎의 움직임과 인물의 시선으로 봄날의 장면을 그려요.|Use drifting petals and the character’s gaze to sketch a spring scene.|舞う花びらと人物の視線で春の場面を描きましょう。|用飘落的花瓣和人物的目光描绘春日场景。|Évoquez le printemps par les pétales qui volent et le regard du personnage.
+픽사 아이들|Pixar kids|ピクサーの子どもたち|皮克斯的孩子们|Les enfants de Pixar
+아이들의 표정과 반응을 세 컷에 담아 이야기를 전해요.|Tell a story in three shots through the kids’ expressions and reactions.|子どもたちの表情と反応を三つのカットに収めて、物語を伝えましょう。|用三个镜头捕捉孩子们的表情和反应，讲述故事。|Racontez une histoire en trois plans à travers les expressions et réactions des enfants.
+안개가 걷히는 숲길|Mist lifting on a forest trail|霧が晴れる森の小道|雾气散去的林间小径|La brume se lève sur un sentier forestier
+앞뒤 나무의 움직임으로 숲의 깊이를 만들어 보세요.|Create depth using the movement of trees in the foreground and background.|手前と奥の木々の動きで、森の奥行きを作りましょう。|让前后景的树木产生不同的运动，表现森林的纵深。|Donnez de la profondeur à la forêt en animant les arbres à l’avant et à l’arrière-plan.
+창가에서 건네는 작별 인사|A farewell at the window|窓辺で告げる別れ|窗边的告别|Un adieu à la fenêtre
+같은 인물의 시선과 표정으로 말 없는 작별을 표현해요.|Convey a silent farewell through the same character’s gaze and expression.|同じ人物の視線と表情で、言葉のない別れを表現しましょう。|通过同一个人物的目光和表情，呈现无声的告别。|Exprimez un adieu silencieux par le regard et l’expression du même personnage.
+텅 빈 방에 남은 기억|Memories in an empty room|空っぽの部屋に残る記憶|空房间里留下的记忆|Des souvenirs dans une pièce vide
+인물은 그대로 두고 공간만 바꿔 현재와 과거를 오가요.|Move between present and past by changing the room, not the character.|人物はそのまま、部屋だけを変えて現在と過去を行き来しましょう。|保留人物，只改变空间，让叙事在现在和过去之间切换。|Passez du présent au passé en changeant la pièce, mais pas le personnage.
+아무도 모르는 곳으로|Somewhere no one knows|誰も知らない場所へ|前往无人知晓之地|Vers un lieu inconnu
+도로, 언덕, 도착 장면으로 짧은 여정의 리듬을 만들어요.|Set the rhythm of a short journey with a road, a hill, and an arrival shot.|道、丘、到着のカットで短い旅のリズムを作りましょう。|用道路、山丘和抵达的镜头建立一段短途旅程的节奏。|Donnez du rythme à un court voyage avec une route, une colline et un plan d’arrivée.
+파도 앞에 선 사람|Facing the waves|波の前に立つ人|站在海浪前的人|Face aux vagues
+세로 구도로 인물과 수평선을 한 화면에 담아 보세요.|Fit the figure and the horizon into one vertical shot.|人物と水平線を一つの縦型カットに収めましょう。|用竖屏构图同时容纳人物和天际线。|Cadrez le personnage et l’horizon dans un même plan vertical.
+막차가 지나간 뒤|After the last train|終電が過ぎたあと|末班车过后|Après le dernier train
+도시의 빛이 하나씩 사라지는 밤 장면을 연출해요.|Stage a night scene where the city lights go out one by one.|街の明かりが一つずつ消える夜の場面を演出しましょう。|呈现城市灯光在夜里逐一熄灭的场景。|Mettez en scène une ville dont les lumières s’éteignent une à une.
+두 잔의 커피, 한 번의 만남|Two coffees, one encounter|コーヒー二杯、ひとつの出会い|两杯咖啡，一次相遇|Deux cafés, une rencontre
+소품에서 인물의 반응으로 이어지는 시선의 흐름을 만들어요.|Guide the viewer’s eye from a prop to a character’s reaction.|小物から人物の反応へ、視線を誘導しましょう。|把观众的视线从道具引向人物的反应。|Guidez le regard du spectateur d’un accessoire à la réaction du personnage.
+바다 끝에서 온 편지|A letter from beyond the sea|海の向こうから届いた手紙|来自海那边的信|Une lettre venue du large
+바닷가 풍경에 편지를 읽는 목소리를 더해요.|Layer a voice reading the letter over seaside footage.|海辺の風景に手紙を読む声を重ねましょう。|给海边的画面配上读信的声音。|Superposez à un paysage côtier la voix qui lit la lettre.
+오래된 카메라 속 단서|A clue in an old camera|古いカメラに残された手がかり|旧相机里的线索|Un indice dans un vieil appareil photo
+카메라의 시점과 인물의 반응을 교차해 긴장감을 쌓아요.|Build tension by cutting between the camera’s point of view and the character’s reaction.|カメラの視点と人物の反応を交互に見せて、緊張感を高めましょう。|交替呈现相机视角和人物反应，积累紧张感。|Alternez le point de vue de l’appareil et la réaction du personnage pour créer la tension.
+같은 얼굴, 다른 시간|Same face, different times|同じ顔、違う時間|同一张脸，不同的时间|Même visage, autre époque
+배경과 조명이 달라도 인물이 이어져 보이게 만들어요.|Keep the character recognizable as the setting and lighting change.|背景や照明が変わっても、同じ人物に見えるようにしましょう。|即使背景和光线改变，也让人物保持连贯。|Gardez le personnage reconnaissable malgré les changements de décor et d’éclairage.
+언덕 위 첫 햇살|First light on the hill|丘に差す最初の光|山丘上的第一缕阳光|Première lumière sur la colline
+그림자가 짧아지며 하루가 시작되는 느낌을 표현해요.|Let the shortening shadows suggest the start of a new day.|短くなる影で、一日の始まりを表現しましょう。|用逐渐缩短的影子表现新一天的开始。|Faites sentir le début d’une journée à travers les ombres qui raccourcissent.
+숲속에서 깨어난 꿈|A dream that wakes in the woods|森の中で目覚めた夢|在森林里醒来的梦|Un rêve s’éveille en forêt
+정지된 풍경에 작은 움직임을 더해 꿈의 시작을 만들어요.|Begin the dream with a hint of movement in a still landscape.|静かな風景に小さな動きを加えて、夢の始まりを描きましょう。|给静止的风景加上一点动感，描绘梦的开始。|Amorcez le rêve par un léger mouvement dans un paysage immobile.
+새벽에 울린 전화|A phone rings before dawn|夜明け前に鳴った電話|凌晨响起的电话|Un appel avant l’aube
+짧은 대사와 인물의 입 모양을 맞춰 통화 장면을 연출해요.|Sync a short line to the character’s lips to stage the phone call.|短いセリフを人物の口の動きに合わせ、通話シーンを演出しましょう。|让简短的台词与人物口型同步，呈现通话场景。|Synchronisez une courte réplique avec les lèvres du personnage pour mettre en scène l’appel.
+도시 위로 올라가는 엔딩|An ending that rises above the city|街の上へ昇るエンディング|升到城市上方的结尾|Un dernier plan qui s’élève au-dessus de la ville
+거리에서 하늘로 시선을 옮기며 이야기의 마지막 컷을 잡아요.|Move the viewer’s gaze from the street to the sky in the final shot.|最後のカットで、視線を通りから空へ移しましょう。|在最后一个镜头中，把视线从街道移向天空。|Faites passer le regard de la rue au ciel dans le dernier plan.
 가이드를 찾을 수 없어요.|Guide not found.|ガイドが見つかりません。|未找到指南。|Guide introuvable.
 아카데미에서 다른 강의를 골라 보세요.|Choose another lesson in the Academy.|アカデミーで別のレッスンを選んでください。|请在学院选择其他课程。|Choisissez une autre leçon dans l’académie.
 도구 가이드|Tool guide|ツールガイド|工具指南|Guide d’outil
