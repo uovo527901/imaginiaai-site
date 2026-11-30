@@ -42,7 +42,7 @@ for (const option of videoModels) {
 }
 selectModel(model);
 
-const canGenerate = () => access?.admin && access.available && access.remaining !== 0;
+const canGenerate = () => access?.admin && access.available && access.remaining > 0;
 
 function updateControls() {
   inputs.disabled = busy;
@@ -50,7 +50,7 @@ function updateControls() {
   byId("model-select").disabled = busy;
   byId("admin-link").hidden = !accessNeedsLogin(access);
   byId("connection").textContent = translate(accessMessage(access), { count: access?.remaining });
-  retryAccess.hidden = !(access?.error || (access?.admin && (!access.available || access.remaining == null)));
+  retryAccess.hidden = !(access?.error || (access?.admin && !access.available));
   check.hidden = busy || !jobId;
   check.disabled = access?.admin === false;
 }

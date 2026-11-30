@@ -1,16 +1,15 @@
 if (!global.__users) global.__users = [];
 
 function json(statusCode, payload, headers = {}) {
-  return {
-    statusCode,
+  return Response.json(payload, {
+    status: statusCode,
     headers: {
-      "Content-Type": "application/json",
       "Cache-Control": "no-store",
+      Vary: "Cookie",
       "Access-Control-Allow-Origin": "*",
       ...headers,
     },
-    body: JSON.stringify(payload),
-  };
+  });
 }
 
 function success(data) {
@@ -20,10 +19,6 @@ function success(data) {
 function failure(statusCode, error, cause) {
   console.log("[actions]", statusCode, error, ...(cause instanceof Error ? [cause.constructor.name] : []));
   return json(statusCode, { ok: false, error });
-}
-
-function adminCookie(event) {
-  return event.headers?.cookie ?? event.headers?.Cookie ?? "";
 }
 
 async function handleAdminLogin(args) {
@@ -45,19 +40,20 @@ function todayKey() {
   return y + "-" + m + "-" + day;
 }
 
-exports.handler = async (event) => {
+export default async function actions(request) {
   try {
-    if (event.httpMethod === "OPTIONS") {
+    if (request.method === "OPTIONS") {
       return json(200, { ok: true }, { "Access-Control-Allow-Headers": "Content-Type" });
     }
-    if (event.httpMethod !== "POST") return failure(405, "POST 요청만 사용할 수 있어요.");
-    if (typeof event.body === "string" && event.body.length > 4 * 1024 * 1024) {
-      return failure(413, "요청이 너무 커요.");
-    }
+    if (request.method !== "POST") return failure(405, "POST 요청만 사용할 수 있어요.");
+    const maxBodyBytes = 4 * 1024 * 1024;
+    if (Number(request.headers.get("content-length")) > maxBodyBytes) return failure(413, "요청이 너무 커요.");
+    const raw = await request.text();
+    if (Buffer.byteLength(raw) > maxBodyBytes) return failure(413, "요청이 너무 커요.");
 
     let body;
     try {
-      body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body, "base64").toString("utf8") : event.body);
+      body = JSON.parse(raw);
     } catch {
       return failure(400, "올바른 JSON 요청을 보내 주세요.");
     }
@@ -96,7 +92,7 @@ exports.handler = async (event) => {
     // 가입한 사람 목록
     if (action === "admin.list_users") {
       const { hasAdminSession } = await import("./gallery.mjs");
-      if (!hasAdminSession(adminCookie(event))) return failure(401, "관리자 로그인이 필요해요.");
+      if (!hasAdminSession(request.headers.get("cookie"))) return failure(401, "관리자 로그인이 필요해요.");
       const users = global.__users.map(u => ({
         email: u.email,
         createdAt: u.createdAt,
@@ -107,8 +103,11 @@ exports.handler = async (event) => {
     }
 
     if (["video.access", "video.generate", "video.status"].includes(action)) {
+      if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
+        return failure(415, "올바른 JSON 요청을 보내 주세요.");
+      }
       const { videoAction } = await import("../lib/video-generation.mjs");
-      const { status, body } = await videoAction(action, args, adminCookie(event));
+      const { status, body } = await videoAction(action, args, request.headers.get("cookie"));
       return json(status, body);
     }
 
@@ -116,4 +115,4 @@ exports.handler = async (event) => {
   } catch (error) {
     return failure(500, "서버에서 요청을 처리하지 못했어요.", error);
   }
-};
+}
