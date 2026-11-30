@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { getDatabase } from '@netlify/database';
-import { features, inspirationCategories, tools } from '../../academy/cards.mjs';
+import { features, inspirationCategories, inspirationPages, inspirationPageSize, tools } from '../../academy/cards.mjs';
 import { maxPosterBytes, maxVideoBytes, mediaStoreName, videoChunkBytes, videoIdPattern, videoTypes } from '../../academy/video-config.mjs';
 import { hasAdminSession } from './gallery.mjs';
 
@@ -26,14 +26,24 @@ function validHeader(bytes, type) {
   return bytes.toString('ascii', 4, 8) === 'ftyp';
 }
 
-async function startUpload({ cardId, size, type, ratio, posterSize }) {
-  if (!cardIds.has(cardId) || !Number.isInteger(size) || size < 12 || size > maxVideoBytes || !validVideoType(type) ||
+async function savedInspiration(cardId) {
+  if (typeof cardId !== 'string' || !cardId.startsWith('inspiration-') || !videoIdPattern.test(cardId.slice('inspiration-'.length))) return null;
+  const [card] = await getDatabase().sql`SELECT card_id AS id, title, description, minutes, category, video_id AS "videoId", ratio,
+    inspiration_slot AS "inspirationSlot" FROM academy_card_videos WHERE card_id = ${cardId} AND inspiration_slot IS NOT NULL`;
+  return card;
+}
+
+async function startUpload({ cardId, newCard, size, type, ratio, posterSize }) {
+  if (!Number.isInteger(size) || size < 12 || size > maxVideoBytes || !validVideoType(type) ||
     !['16:9', '9:16'].includes(ratio) || !Number.isInteger(posterSize) || posterSize < 3 || posterSize > maxPosterBytes) {
     return json({ error: 'invalid-upload' }, 400);
   }
+  const creating = newCard === true;
+  if (!creating && !cardIds.has(cardId) && !(await savedInspiration(cardId))) return json({ error: 'invalid-upload' }, 400);
   const uploadId = randomUUID();
-  await mediaStore().setJSON(`${uploadId}/draft`, { cardId, size, type, ratio, posterSize });
-  return json({ uploadId }, 201);
+  const targetId = creating ? `inspiration-${uploadId}` : cardId;
+  await mediaStore().setJSON(`${uploadId}/draft`, { cardId: targetId, creating, size, type, ratio, posterSize });
+  return json({ uploadId, cardId: targetId }, 201);
 }
 
 async function uploadPart(request, params) {
@@ -55,20 +65,50 @@ async function uploadPart(request, params) {
   return json({ ok: true });
 }
 
-async function saveCard({ cardId, title, description, minutes, category, uploadId }) {
+async function insertInspiration(cardId, title, description, minutes, category, uploadId, ratio, requestedSlot) {
+  const { sql } = getDatabase();
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const [card] = await sql`WITH latest AS (
+      SELECT COALESCE(MAX(inspiration_slot), 0) AS slot FROM academy_card_videos
+    ), target AS (
+      SELECT slot, LEAST(${requestedSlot}::integer,
+        ((slot + ${inspirationPageSize}::integer - 1) / ${inspirationPageSize}::integer) * ${inspirationPageSize}::integer + 1) AS first_slot
+      FROM latest
+    )
+    INSERT INTO academy_card_videos (card_id, title, description, minutes, category, video_id, ratio, inspiration_slot)
+    SELECT ${cardId}, ${title}, ${description}, ${minutes}, ${category}, ${uploadId}, ${ratio},
+      CASE WHEN next_slot < first_slot + ${inspirationPageSize}::integer THEN next_slot ELSE slot + 1 END
+    FROM target CROSS JOIN LATERAL (
+      SELECT COALESCE(MAX(inspiration_slot) + 1, first_slot) AS next_slot FROM academy_card_videos
+      WHERE inspiration_slot >= first_slot AND inspiration_slot < first_slot + ${inspirationPageSize}::integer
+    ) AS page ON CONFLICT DO NOTHING
+    RETURNING card_id AS id, title, description, minutes, category, video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"`;
+    if (card) return card;
+    const existing = await savedInspiration(cardId);
+    if (existing) return existing;
+  }
+  throw new Error('inspiration-slot-conflict');
+}
+
+async function saveCard({ cardId, title, description, minutes, category, uploadId, inspirationPage }) {
   const cleanTitle = typeof title === 'string' ? title.trim() : '';
   const cleanDescription = typeof description === 'string' ? description.trim() : '';
-  if (!cardIds.has(cardId) || !categories.has(category) || !cleanTitle || cleanTitle.length > 120 || !cleanDescription ||
+  const creating = inspirationPage != null;
+  const requestedSlot = Number.isSafeInteger(inspirationPage) ? (inspirationPage - inspirationPages.length - 1) * inspirationPageSize + 1 : 0;
+  if (!categories.has(category) || !cleanTitle || cleanTitle.length > 120 || !cleanDescription ||
     cleanDescription.length > 1000 || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440 ||
-    (uploadId != null && !videoIdPattern.test(uploadId))) {
+    (uploadId != null && (typeof uploadId !== 'string' || !videoIdPattern.test(uploadId))) ||
+    (creating && (!uploadId || cardId !== `inspiration-${uploadId}` ||
+      requestedSlot < 1 || requestedSlot > 2_147_483_647 - inspirationPageSize))) {
     return json({ error: 'invalid-card' }, 400);
   }
+  if (!creating && !cardIds.has(cardId) && !(await savedInspiration(cardId))) return json({ error: 'invalid-card' }, 400);
 
   let ratio = null;
   if (uploadId) {
     const store = mediaStore();
     const draft = await store.get(`${uploadId}/draft`, { type: 'json' });
-    if (draft?.cardId !== cardId) return json({ error: 'invalid-upload' }, 400);
+    if (draft?.cardId !== cardId || Boolean(draft.creating) !== creating) return json({ error: 'invalid-upload' }, 400);
     const { blobs } = await store.list({ prefix: `${uploadId}/` });
     const uploaded = new Set(blobs.map(({ key }) => key));
     const expected = Array.from({ length: Math.ceil(draft.size / videoChunkBytes) }, (_, index) => `${uploadId}/${index}`);
@@ -77,12 +117,14 @@ async function saveCard({ cardId, title, description, minutes, category, uploadI
     ratio = draft.ratio;
   }
 
+  if (creating) return json({ card: await insertInspiration(cardId, cleanTitle, cleanDescription, minutes, category, uploadId, ratio, requestedSlot) });
+
   const [card] = await getDatabase().sql`INSERT INTO academy_card_videos (card_id, title, description, minutes, category, video_id, ratio)
     VALUES (${cardId}, ${cleanTitle}, ${cleanDescription}, ${minutes}, ${category}, ${uploadId ?? null}, ${ratio})
     ON CONFLICT (card_id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description,
       minutes = EXCLUDED.minutes, category = EXCLUDED.category,
       video_id = COALESCE(EXCLUDED.video_id, academy_card_videos.video_id), ratio = COALESCE(EXCLUDED.ratio, academy_card_videos.ratio)
-    RETURNING card_id AS id, title, description, minutes, category, video_id AS "videoId", ratio`;
+    RETURNING card_id AS id, title, description, minutes, category, video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"`;
   return json({ card });
 }
 
@@ -91,7 +133,8 @@ export default async function academyVideos(request) {
     const isAdmin = hasAdminSession(request.headers.get('cookie'));
     if (request.method === 'GET') {
       try {
-        const cards = await getDatabase().sql`SELECT card_id AS id, title, description, minutes, category, video_id AS "videoId", ratio FROM academy_card_videos`;
+        const cards = await getDatabase().sql`SELECT card_id AS id, title, description, minutes, category, video_id AS "videoId", ratio,
+          inspiration_slot AS "inspirationSlot" FROM academy_card_videos`;
         return json({ isAdmin, cards });
       } catch {
         return json({ isAdmin, cards: null });
