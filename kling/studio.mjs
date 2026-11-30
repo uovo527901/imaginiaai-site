@@ -1,5 +1,5 @@
 import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { accessMessage, accessNeedsLogin, isStudioPhoto, loadVideoAccess, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo } from "../video-studio.mjs";
+import { accessMessage, accessNeedsLogin, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
 
 const byId = id => document.getElementById(id);
 const language = readSiteLanguage();
@@ -58,16 +58,15 @@ for (const option of videoModels) {
 }
 selectModel(selectedModel);
 
-const canGenerate = () => access?.admin && access.available && access.remaining > 0;
+const canGenerate = () => canGenerateVideo(access);
 
 function updateControls() {
   inputs.disabled = busy;
   byId("submit").disabled = busy || !canGenerate();
   byId("admin-link").hidden = !accessNeedsLogin(access);
   byId("connection").textContent = translate(accessMessage(access), { count: access?.remaining });
-  retryAccess.hidden = !(access?.error || (access?.admin && !access.available));
+  retryAccess.hidden = !(access?.error || access?.available === false);
   check.hidden = busy || !jobId;
-  check.disabled = access?.admin === false;
 }
 
 async function refreshAccess() {
@@ -193,9 +192,8 @@ async function run(create) {
     await showVideo();
   } catch (error) {
     if (error.code === "submit") jobId = undefined;
-    if (error.code === "admin") access = { admin: false };
-    if (error.code === "limit") access = { admin: true, available: true, remaining: 0 };
-    report(videoErrorMessage(error), true);
+    if (error.code === "limit") report("");
+    else report(videoErrorMessage(error), true);
   } finally {
     busy = false;
     updateControls();
@@ -209,6 +207,5 @@ form.addEventListener("submit", event => {
 });
 retryAccess.addEventListener("click", refreshAccess);
 check.addEventListener("click", () => { if (jobId) void run(false); });
-window.addEventListener("pageshow", event => { if (event.persisted) void refreshAccess(); });
-window.addEventListener("focus", refreshAccess);
+watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
 void refreshAccess();

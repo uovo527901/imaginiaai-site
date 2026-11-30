@@ -1,5 +1,5 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from '../../site-language.mjs';
-import { accessMessage, loadVideoAccess, videoErrorMessage, videoText, waitForVideo } from '../../video-studio.mjs';
+import { accessMessage, canGenerateVideo, loadVideoAccess, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from '../../video-studio.mjs';
 import { academyText } from '../academy-copy.mjs';
 import { tools } from '../cards.mjs';
 import { aspectRatios, dubLanguages, lightStyles, toolOptions, uploadChunkBytes, uploadFormats } from '../tool-config.mjs';
@@ -44,7 +44,6 @@ fal.ai에 요청하는 중…|Submitting to fal.ai…|fal.ai に送信中…|正
 업로드하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.|Upload failed. Check your connection and try again.|アップロードできませんでした。接続を確認して再試行してください。|上传失败。请检查网络连接后重试。|Le téléversement a échoué. Vérifiez votre connexion et réessayez.
 선택한 옵션을 확인해 주세요.|Check the selected option.|選択したオプションを確認してください。|请检查所选选项。|Vérifiez l’option sélectionnée.
 영상을 생성하지 못했습니다. 영상과 옵션을 확인해 주세요.|Couldn’t generate the video. Check the clip and options.|動画を生成できませんでした。素材とオプションを確認してください。|无法生成视频。请检查视频和选项。|La génération a échoué. Vérifiez la vidéo et les options.
-영상을 생성하려면 관리자 로그인이 필요합니다.|Sign in as an admin to generate videos.|動画の生成には管理者ログインが必要です。|请以管理员身份登录后生成视频。|Connectez-vous en tant qu’administrateur pour générer une vidéo.
 1분이 지났지만 아직 처리 중입니다. 완료되면 결과가 여기에 표시됩니다.|Still processing after a minute. Your result will appear here when ready.|1分経過しましたが、まだ処理中です。完了すると結果がここに表示されます。|已处理超过一分钟，完成后结果会显示在这里。|Le traitement dure plus d’une minute. Le résultat s’affichera ici dès qu’il sera prêt.
 `, 'ko', (language, source) => academyText(language, videoText(language, source)));
 
@@ -194,6 +193,7 @@ function startTool() {
   const openResult = get('open-result');
   const optionControl = createOption(option.field, option.label);
   let access;
+  let accessRequest = 0;
   let busy = false;
   let pendingJob;
   let started;
@@ -217,22 +217,22 @@ function startTool() {
   }).catch(() => {});
 
   function renderControls() {
-    const message = access?.admin === false ? '영상을 생성하려면 관리자 로그인이 필요합니다.' : accessMessage(access);
-    get('tool-access').textContent = translate(message, { count: access?.remaining });
+    get('tool-access').textContent = translate(accessMessage(access), { count: access?.remaining });
     fieldset.disabled = busy;
-    generate.disabled = busy || !!pendingJob || !access?.available || access.remaining <= 0;
+    generate.disabled = busy || !!pendingJob || !canGenerateVideo(access);
     login.hidden = busy || access?.admin !== false;
-    retryAccess.hidden = busy || !access?.error;
+    retryAccess.hidden = busy || !(access?.error || access?.available === false);
     retryStatus.hidden = busy || !pendingJob;
-    retryStatus.disabled = access?.admin !== true;
   }
 
   async function refreshAccess() {
-    access = null;
-    renderControls();
-    access = await loadVideoAccess();
-    renderControls();
-    return access.admin === true;
+    const requestId = ++accessRequest;
+    const current = await loadVideoAccess();
+    if (requestId === accessRequest) {
+      access = current;
+      renderControls();
+    }
+    return current.admin === true;
   }
 
   function report(message, values) {
@@ -249,7 +249,6 @@ function startTool() {
       upload: '업로드하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.',
       option: '선택한 옵션을 확인해 주세요.',
       submit: '영상을 생성하지 못했습니다. 영상과 옵션을 확인해 주세요.',
-      admin: '영상을 생성하려면 관리자 로그인이 필요합니다.',
     };
     report('');
     error.textContent = translate(Object.hasOwn(messages, problem.code) ? messages[problem.code] : videoErrorMessage(problem));
@@ -334,12 +333,15 @@ function startTool() {
       started = Date.now();
       await finish();
     } catch (problem) {
-      showError(problem);
+      if (problem.code === 'limit') report('');
+      else showError(problem);
     } finally {
       busy = false;
       await refreshAccess();
     }
   });
 
+  renderControls();
+  watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
   void refreshAccess();
 }

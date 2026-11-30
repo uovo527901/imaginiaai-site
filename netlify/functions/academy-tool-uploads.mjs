@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { uploadChunkBytes, uploadFormats } from '../../academy/tool-config.mjs';
 import { findUpload, toolStore } from '../lib/academy-tool-media.mjs';
-import { hasAdminSession } from './gallery.mjs';
+import { videoAction } from '../lib/video-generation.mjs';
 
 function json(status, data) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -20,9 +20,8 @@ function validHeader(bytes, type) {
   }
 }
 
-export default async function academyToolUploads(request) {
+export default async function academyToolUploads(request, context) {
   const invalid = () => json(400, { code: 'file' });
-  if (!hasAdminSession(request.headers.get('cookie'))) return json(403, { code: 'admin' });
   const url = new URL(request.url);
   const origin = request.headers.get('origin');
   if (origin && origin !== url.origin) return json(403, { code: 'admin' });
@@ -35,6 +34,9 @@ export default async function academyToolUploads(request) {
       const { kind, type, size } = JSON.parse(raw) ?? {};
       const format = uploadFormats.get(kind);
       if (!format || !Object.values(format.types).includes(type) || !Number.isSafeInteger(size) || size < 12 || size > format.size) return invalid();
+      const { body } = await videoAction('video.access', {}, request.headers.get('cookie'), undefined, url.origin, context?.ip);
+      if (!body.data?.available) return json(503, { code: body.data?.code ?? 'provider' });
+      if (body.data.remaining === 0) return json(429, { code: 'limit' });
       const id = `${Date.now()}-${randomUUID()}`;
       await store.setJSON(`uploads/${id}/manifest`, { kind, type, size });
       return json(201, { id });
