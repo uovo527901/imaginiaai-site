@@ -80,6 +80,7 @@ export const inspirationPages = inspirationCategories[0].pageStarts.map((_, inde
     cards.slice(pageStarts[index], pageStarts[index + 1]).map((card) => ({ ...card, category: id }))));
 
 export const inspirationPageSize = 12;
+export const academyCards = [...features, ...tools, ...inspirationPages.flat()];
 
 export function inspirationPageForSlot(slot) {
   return inspirationPages.length + Math.ceil(slot / inspirationPageSize);

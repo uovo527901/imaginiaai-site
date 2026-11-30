@@ -1,4 +1,5 @@
-import { inspirationCategories } from './cards.mjs';
+import { academyCards, inspirationCategories } from './cards.mjs';
+import { isKoreanCardCopy } from './card-copy.mjs';
 import { maxPosterBytes, maxVideoBytes, mediaPath, videoChunkBytes, videoTypes } from './video-config.mjs';
 
 const api = '/.netlify/functions/academy-videos';
@@ -24,7 +25,8 @@ function post(data, url = api) {
 
 export async function saveAcademyCards(edits) {
   const { cards } = await post({ action: 'save-all', cards: edits });
-  if (!Array.isArray(cards) || cards.length !== edits.length || cards.some((card, index) => card?.id !== edits[index].cardId)) {
+  const ids = new Set(Array.isArray(cards) ? cards.map((card) => card?.id) : []);
+  if (academyCards.some(({ id }) => !ids.has(id)) || edits.some(({ cardId }) => !ids.has(cardId))) {
     throw new Error('storage-error');
   }
   return cards;
@@ -125,14 +127,13 @@ export function createAcademyAdminDialog(translate, opener, verifySession, onClo
   });
 }
 
-export function createAcademyVideoDialogs(translate, { language, canTranslate, canEdit, getDraft, onStage, onSave, onUnauthorized }) {
+export function createAcademyVideoDialogs(translate, { canEdit, getDraft, onStage, onSave, onUnauthorized }) {
   const editor = document.getElementById('academy-video-editor');
   const form = editor.querySelector('form');
   const { file, title, minutes, description, category } = form.elements;
   const fileField = file.closest('label');
   const editorTitle = editor.querySelector('h2');
   const status = editor.querySelector('[role="status"]');
-  const translationNotice = editor.querySelector('[data-translation-notice]');
   const error = editor.querySelector('[role="alert"]');
   const progress = editor.querySelector('progress');
   const save = editor.querySelector('[type="submit"]:not([data-stage])');
@@ -168,6 +169,7 @@ export function createAcademyVideoDialogs(translate, { language, canTranslate, c
     'file-too-large': '영상은 500MB 이하로 올려 주세요.',
     'invalid-upload': '파일을 확인해 주세요. MP4 또는 WebM 형식만 올릴 수 있어요.',
     'invalid-card': '제목, 설명, 시간과 카테고리를 확인해 주세요.',
+    'korean-copy-required': '제목과 설명은 한국어 원문으로 입력해 주세요.',
     'translation-unavailable': 'DeepL 번역을 완료하지 못했어요. 잠시 후 다시 저장해 주세요.',
   };
 
@@ -178,12 +180,16 @@ export function createAcademyVideoDialogs(translate, { language, canTranslate, c
     const selected = fileField.hidden ? null : file.files[0];
     const payload = {
       cardId: activeCard.id, title: title.value, minutes: minutes.valueAsNumber,
-      description: description.value, category: category.value, language,
+      description: description.value, category: category.value,
     };
     if (inspirationPage) payload.inspirationPage = inspirationPage;
     if (stagedUpload) payload.uploadId = stagedUpload;
     if (!payload.title.trim() || !payload.description.trim()) {
       error.textContent = translate(errors['invalid-card']);
+      return;
+    }
+    if (![payload.title, payload.description].every(isKoreanCardCopy)) {
+      error.textContent = translate(errors['korean-copy-required']);
       return;
     }
     busy = true;
@@ -247,11 +253,10 @@ export function createAcademyVideoDialogs(translate, { language, canTranslate, c
       editorTitle.textContent = translate(newPage ? '새 카드 올리기' : uploading ? '영상 올리기' : '카드 수정');
       fileField.hidden = !uploading;
       file.required = uploading && !stagedUpload;
-      title.value = draft?.title ?? card.title ?? '';
-      description.value = draft?.description ?? card.description ?? '';
+      title.value = draft?.title ?? card.sourceCopy?.title ?? '';
+      description.value = draft?.description ?? card.sourceCopy?.description ?? '';
       minutes.value = draft?.minutes ?? card.minutes ?? 10;
       category.value = draft?.category ?? card.category ?? 'marketing';
-      translationNotice.hidden = canTranslate();
       error.textContent = '';
       editor.showModal();
     },

@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { getDatabase } from '@netlify/database';
-import { cardCopyLanguages, prepareCardCopy, readCardCopy } from '../../academy/card-copy.mjs';
-import { features, inspirationCategories, inspirationPages, inspirationPageSize, tools } from '../../academy/cards.mjs';
+import { isKoreanCardCopy, prepareCardCopy } from '../../academy/card-copy.mjs';
+import { academyCards, inspirationCategories, inspirationPages, inspirationPageSize } from '../../academy/cards.mjs';
 import { maxPosterBytes, maxVideoBytes, mediaStoreName, videoChunkBytes, videoIdPattern, videoTypes } from '../../academy/video-config.mjs';
 import { translatePendingCardCopy } from '../lib/academy-card-translation.mjs';
 import { hasAdminSession } from './gallery.mjs';
 
-const builtInCards = new Map([...features, ...tools, ...inspirationCategories.flatMap(({ cards }) => cards)].map((card) => [card.id, card]));
+const builtInCards = new Map(academyCards.map((card) => [card.id, card]));
 const categories = new Set(inspirationCategories.map(({ id }) => id));
 const batchBodyLimit = 1024 * 1024;
 const preparationBatchSize = 15;
@@ -52,16 +52,22 @@ function readCards() {
     FROM academy_card_videos JOIN academy_card_copy USING (copy_key)`;
 }
 
+function needsTranslation(translations) {
+  return translations.sourceLanguage !== 'ko' || Boolean(translations.pending);
+}
+
 async function fillPendingCards(key) {
   const { sql } = getDatabase();
   const pending = await sql`UPDATE academy_card_copy SET retry_after = now() + interval '2 minutes'
-    WHERE copy_key IN (SELECT copy_key FROM academy_card_copy WHERE translations ? 'pending'
+    WHERE copy_key IN (SELECT copy_key FROM academy_card_copy WHERE
+      (translations->>'sourceLanguage' IS DISTINCT FROM 'ko' OR translations ? 'pending')
       AND (retry_after IS NULL OR retry_after <= now()) ORDER BY retry_after NULLS FIRST, copy_key
-      LIMIT 15 FOR UPDATE SKIP LOCKED)
+      LIMIT 100 FOR UPDATE SKIP LOCKED)
     RETURNING copy_key, translations, retry_after::text`;
   if (!pending.length) return false;
 
-  const translated = await translatePendingCardCopy(pending.map(({ translations }) => translations), key);
+  const copies = pending.map(({ copy_key, translations }) => prepareCardCopy(builtInCards.get(copy_key.slice('academy.card.'.length)) ?? {}, translations));
+  const translated = await translatePendingCardCopy(copies, key);
   const updates = pending.map(({ copy_key, retry_after }, index) => ({ copy_key, retry_after, translations: translated[index] }));
   await sql`UPDATE academy_card_copy AS copy SET translations = updates.translations, retry_after = NULL
     FROM jsonb_to_recordset(${JSON.stringify(updates)}::jsonb) AS updates(copy_key text, translations jsonb, retry_after timestamptz)
@@ -101,10 +107,11 @@ async function uploadPart(request, params) {
   return json({ ok: true });
 }
 
-const updateCard = `INSERT INTO academy_card_videos (card_id, minutes, category, video_id, ratio)
-    VALUES ($1, $2, $3, $4, $5)
+const insertCard = 'INSERT INTO academy_card_videos (card_id, minutes, category, video_id, ratio) VALUES ($1, $2, $3, $4, $5)';
+const updateCard = `${insertCard}
     ON CONFLICT (card_id) DO UPDATE SET minutes = EXCLUDED.minutes, category = EXCLUDED.category,
-      video_id = COALESCE(EXCLUDED.video_id, academy_card_videos.video_id), ratio = COALESCE(EXCLUDED.ratio, academy_card_videos.ratio)`;
+      video_id = COALESCE(EXCLUDED.video_id, academy_card_videos.video_id),
+      ratio = CASE WHEN EXCLUDED.video_id IS NULL THEN COALESCE(academy_card_videos.ratio, EXCLUDED.ratio) ELSE EXCLUDED.ratio END`;
 
 const insertInspiration = `WITH latest AS (
       SELECT COALESCE(MAX(inspiration_slot), 0) AS slot FROM academy_card_videos
@@ -119,11 +126,17 @@ const insertInspiration = `WITH latest AS (
         WHERE inspiration_slot >= first_slot AND inspiration_slot < first_slot + $8::integer
       ) AS page ON CONFLICT (card_id) DO NOTHING`;
 
-function cardWrite({ cardId, minutes, category, uploadId, ratio, translations, requestedSlot }) {
+function cardWrite({ cardId, minutes, category, uploadId, ratio, translations, requestedSlot, onlyIfMissing, previousCopy }) {
+  if (previousCopy) {
+    return { text: `UPDATE academy_card_copy SET translations = $2::jsonb, retry_after = NULL
+      WHERE copy_key = $1 AND translations = $3::jsonb`,
+    values: [previousCopy.copyKey, JSON.stringify(translations), JSON.stringify(previousCopy.translations)] };
+  }
   const values = [cardId, minutes, category, uploadId ?? null, ratio, JSON.stringify(translations)];
   if (requestedSlot) values.push(requestedSlot, inspirationPageSize);
+  const statement = requestedSlot ? insertInspiration : onlyIfMissing ? `${insertCard} ON CONFLICT (card_id) DO NOTHING` : updateCard;
   return { values, text: `WITH saved AS (
-    ${requestedSlot ? insertInspiration : updateCard}
+    ${statement}
     RETURNING card_id AS id, copy_key AS "copyKey", minutes, category, video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"
   ), copy AS (
     INSERT INTO academy_card_copy (copy_key, translations)
@@ -168,12 +181,12 @@ async function writeCards(prepared) {
   }
 }
 
-async function prepareCard({ cardId, title, description, minutes, category, uploadId, inspirationPage, language = 'ko' }, findExisting) {
+async function prepareCard({ cardId, title, description, minutes, category, uploadId, inspirationPage }, findExisting) {
   const cleanTitle = typeof title === 'string' ? title.trim() : '';
   const cleanDescription = typeof description === 'string' ? description.trim() : '';
   const creating = inspirationPage != null;
   const requestedSlot = Number.isSafeInteger(inspirationPage) ? (inspirationPage - inspirationPages.length - 1) * inspirationPageSize + 1 : 0;
-  if (!cardCopyLanguages.includes(language) || !categories.has(category) || !cleanTitle || !cleanDescription ||
+  if (!categories.has(category) || !cleanTitle || !cleanDescription || cleanTitle.length > 120 || cleanDescription.length > 1000 ||
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/u.test(cleanTitle + cleanDescription) ||
     !Number.isInteger(minutes) || minutes < 1 || minutes > 1440 ||
     (uploadId != null && (typeof uploadId !== 'string' || !videoIdPattern.test(uploadId))) ||
@@ -185,13 +198,9 @@ async function prepareCard({ cardId, title, description, minutes, category, uplo
   const builtIn = builtInCards.get(cardId) ?? {};
   if (creating && existing) return { existing };
   if (!creating && !builtInCards.has(cardId) && !existing) throw new CardSaveError('invalid-card');
-  const displayed = readCardCopy(builtIn, language, existing?.translations);
-  if ((cleanTitle.length > 120 && cleanTitle !== displayed.title) ||
-    (cleanDescription.length > 1000 && cleanDescription !== displayed.description)) {
-    throw new CardSaveError('invalid-card');
-  }
+  if (![cleanTitle, cleanDescription].every(isKoreanCardCopy)) throw new CardSaveError('korean-copy-required');
 
-  let ratio = null;
+  let ratio = existing?.ratio ?? builtIn.ratio ?? null;
   let publish;
   if (uploadId) {
     const store = mediaStore();
@@ -205,35 +214,48 @@ async function prepareCard({ cardId, title, description, minutes, category, uplo
     ratio = draft.ratio;
   }
 
-  const translations = prepareCardCopy(builtIn, existing?.translations, { title: cleanTitle, description: cleanDescription }, language);
+  const translations = prepareCardCopy(builtIn, existing?.translations, { title: cleanTitle, description: cleanDescription });
   return { cardId, minutes, category, uploadId, ratio, requestedSlot, translations, publish };
 }
 
-async function saveCards(edits) {
+async function saveCards(edits, coverAll = false) {
   const ids = edits.map((edit) => edit?.cardId);
   if (ids.some((id) => typeof id !== 'string') || new Set(ids).size !== edits.length) throw new CardSaveError('invalid-card');
   let findExisting = savedCard;
-  if (edits.length > 1) {
-    const existing = new Map((await readCards()).map((card) => [card.id, card]));
-    findExisting = (id) => existing.get(id);
-  }
+  const existingCards = coverAll ? new Map((await readCards()).map((card) => [card.id, card])) : null;
+  if (existingCards) findExisting = (id) => existingCards.get(id);
   const prepared = [];
   for (let index = 0; index < edits.length; index += preparationBatchSize) {
-    const group = await Promise.all(edits.slice(index, index + preparationBatchSize).map((edit) => prepareCard(edit, findExisting)));
-    const writes = group.filter(({ existing }) => !existing);
+    prepared.push(...await Promise.all(edits.slice(index, index + preparationBatchSize).map((edit) => prepareCard(edit, findExisting))));
+  }
+  const writes = prepared.filter(({ existing }) => !existing);
+  const key = process.env.DEEPL_AUTH_KEY?.trim();
+  if (existingCards) {
+    const edited = new Set(ids);
+    for (const card of existingCards.values()) {
+      if (edited.has(card.id) || !needsTranslation(card.translations) || (!key && card.translations.sourceLanguage === 'ko')) continue;
+      const translations = prepareCardCopy(builtInCards.get(card.id) ?? {}, card.translations);
+      writes.push({ cardId: card.id, translations, previousCopy: card });
+    }
+    for (const card of builtInCards.values()) {
+      if (existingCards.has(card.id) || edited.has(card.id)) continue;
+      writes.push({ cardId: card.id, minutes: card.minutes ?? null, category: card.category ?? 'marketing',
+        ratio: card.ratio ?? null, translations: prepareCardCopy(card), onlyIfMissing: true });
+    }
+  }
+  if (key) {
     try {
-      const copies = await translatePendingCardCopy(writes.map(({ translations }) => translations));
-      writes.forEach((card, position) => { card.translations = copies[position]; });
+      const copies = await translatePendingCardCopy(writes.map(({ translations }) => translations), key);
+      writes.forEach((card, index) => { card.translations = copies[index]; });
     } catch {
       throw new CardSaveError('translation-unavailable', 502);
     }
-    prepared.push(...group);
   }
-  const writes = prepared.filter(({ existing }) => !existing);
   for (let index = 0; index < writes.length; index += preparationBatchSize) {
     await Promise.all(writes.slice(index, index + preparationBatchSize).map(({ publish }) => publish?.()));
   }
   const saved = writes.length ? (await writeCards(writes)).values() : [].values();
+  if (coverAll) return readCards();
   return prepared.map(({ existing }) => existing ?? saved.next().value);
 }
 
@@ -245,7 +267,8 @@ export default async function academyVideos(request) {
       const translationAvailable = Boolean(key);
       try {
         let cards = await readCards();
-        if (key && cards.some(({ translations }) => translations.pending) && await fillPendingCards(key).catch(() => false)) {
+        if (key && cards.some(({ translations }) => needsTranslation(translations)) &&
+          await fillPendingCards(key).catch(() => false)) {
           cards = await readCards();
         }
         return json({ isAdmin, cards, translationAvailable });
@@ -265,8 +288,8 @@ export default async function academyVideos(request) {
     if (size > batchBodyLimit) return json({ error: 'invalid-card' }, 413);
     const body = JSON.parse(raw);
     if (body?.action === 'save-all') {
-      if (!Array.isArray(body.cards) || !body.cards.length) return json({ error: 'invalid-card' }, 400);
-      return json({ cards: await saveCards(body.cards) });
+      if (!Array.isArray(body.cards)) return json({ error: 'invalid-card' }, 400);
+      return json({ cards: await saveCards(body.cards, true) });
     }
     if (size > 8192) return json({ error: 'invalid-card' }, 413);
     if (body?.action === 'start') return await startUpload(body);
