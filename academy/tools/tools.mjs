@@ -17,6 +17,9 @@ const toolText = copyCatalog(`
 MP4 열기 ↗|Open MP4 ↗|MP4を開く ↗|打开 MP4 ↗|Ouvrir le MP4 ↗
 가이드 영상 보기|Watch the video guide|ガイド動画を見る|观看指南视频|Voir le guide vidéo
 Seedance 2.5는 영상을 다시 생성하므로 원본이나 참조 자료와 결과가 다를 수 있습니다.|Seedance 2.5 regenerates the clip, so the result may differ from the original or reference media.|Seedance 2.5 は動画を再生成するため、元の素材や参照素材と異なる場合があります。|Seedance 2.5 会重新生成视频，因此结果可能与原视频或参考素材不同。|Seedance 2.5 régénère la vidéo : le résultat peut différer de l’original ou des références.
+원본이 잘리지 않도록 필요한 곳에 여백을 넣습니다.|Adds padding as needed so no part of the original is cropped.|元の映像が切れないよう、必要に応じて余白を追加します。|按需填充留白，避免裁剪原视频。|Des bandes sont ajoutées si nécessaire pour éviter tout recadrage.
+음성이 들어 있는 영상을 올려 주세요.|Upload a video that contains spoken dialogue.|会話やナレーションが入った動画をアップロードしてください。|请上传含有人声对白的视频。|Importez une vidéo contenant des paroles.
+입이 잘 보이는 영상과 길이가 비슷한 오디오를 사용해 주세요.|Use audio of a similar length and a video where the speaker’s mouth is visible.|口元が見える動画と、長さの近い音声を使用してください。|请使用嘴部清晰可见的视频及长度相近的音频。|Utilisez une vidéo où la bouche est visible et un audio de durée similaire.
 스토리보드|Storyboard|絵コンテ|故事板|Storyboard
 더빙 언어|Dubbing language|吹き替え言語|配音语言|Langue du doublage
 배경 사진 올리기|Upload background image|背景画像をアップロード|上传背景图片|Importer une image de fond
@@ -28,11 +31,14 @@ Seedance 2.5는 영상을 다시 생성하므로 원본이나 참조 자료와 �
 누아르|Noir|ノワール|黑色电影|Film noir
 자연광|Natural light|自然光|自然光|Lumière naturelle
 MP4 · 최대 50 MB · 1.8–30.2초 · 24–60 FPS|MP4 · up to 50 MB · 1.8–30.2 s · 24–60 FPS|MP4 · 最大50 MB · 1.8〜30.2秒 · 24〜60 FPS|MP4 · 最大 50 MB · 1.8–30.2 秒 · 24–60 FPS|MP4 · 50 Mo max. · 1,8–30,2 s · 24–60 i/s
+MP4 · 최대 50 MB · 8–30초|MP4 · up to 50 MB · 8–30 s|MP4 · 最大50 MB · 8〜30秒|MP4 · 最大 50 MB · 8–30 秒|MP4 · 50 Mo max. · 8–30 s
+MP4 · 최대 50 MB · 2.4–15초|MP4 · up to 50 MB · 2.4–15 s|MP4 · 最大50 MB · 2.4〜15秒|MP4 · 最大 50 MB · 2.4–15 秒|MP4 · 50 Mo max. · 2,4–15 s
+MP4 · 최대 50 MB · 최대 30초|MP4 · up to 50 MB · up to 30 s|MP4 · 最大50 MB · 30秒まで|MP4 · 最大 50 MB · 最长 30 秒|MP4 · 50 Mo max. · 30 s max.
 JPG, PNG, WebP · 최대 10 MB|JPG, PNG, WebP · up to 10 MB|JPG、PNG、WebP · 最大10 MB|JPG、PNG、WebP · 最大 10 MB|JPG, PNG, WebP · 10 Mo max.
-MP3, WAV · 최대 15 MB · 1.8–30.2초|MP3, WAV · up to 15 MB · 1.8–30.2 s|MP3、WAV · 最大15 MB · 1.8〜30.2秒|MP3、WAV · 最大 15 MB · 1.8–30.2 秒|MP3, WAV · 15 Mo max. · 1,8–30,2 s
+MP3, WAV · 최대 15 MB · 최대 30초|MP3, WAV · up to 15 MB · up to 30 s|MP3、WAV · 最大15 MB · 30秒まで|MP3、WAV · 最大 15 MB · 最长 30 秒|MP3, WAV · 15 Mo max. · 30 s max.
 파일 확인 중…|Checking files…|ファイルを確認中…|正在检查文件…|Vérification des fichiers…
 파일 업로드 중… {percent}%|Uploading files… {percent}%|アップロード中… {percent}%|正在上传文件… {percent}%|Téléversement… {percent} %
-Seedance 2.5에 요청하는 중…|Submitting to Seedance 2.5…|Seedance 2.5 に送信中…|正在提交给 Seedance 2.5…|Envoi à Seedance 2.5…
+fal.ai에 요청하는 중…|Submitting to fal.ai…|fal.ai に送信中…|正在提交给 fal.ai…|Envoi à fal.ai…
 파일 형식, 크기와 길이를 확인해 주세요.|Check the file format, size, and duration.|ファイル形式、サイズ、長さを確認してください。|请检查文件格式、大小和时长。|Vérifiez le format, la taille et la durée du fichier.
 영상의 가로·세로는 각각 300–6,000px, 가로세로 비율은 0.4–2.5여야 합니다.|Video dimensions must be 300–6,000 px per side, with a width-to-height ratio of 0.4–2.5.|動画の各辺は300〜6,000px、縦横比は0.4〜2.5にしてください。|视频宽高需各为 300–6,000 像素，宽高比为 0.4–2.5。|Chaque côté doit mesurer de 300 à 6 000 px, avec un rapport largeur/hauteur de 0,4 à 2,5.
 업로드하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.|Upload failed. Check your connection and try again.|アップロードできませんでした。接続を確認して再試行してください。|上传失败。请检查网络连接后重试。|Le téléversement a échoué. Vérifiez votre connexion et réessayez.
@@ -49,6 +55,17 @@ localizeStaticPage(language, translate);
 const slug = new URLSearchParams(location.search).get('tool');
 const card = tools.find(tool => tool.guide === slug);
 const option = toolOptions.get(slug);
+const sourceHints = new Map([
+  ['smart-shot', 'MP4 · 최대 50 MB · 1.8–30.2초 · 24–60 FPS'],
+  ['dub-video', 'MP4 · 최대 50 MB · 8–30초'],
+  ['relight-video', 'MP4 · 최대 50 MB · 2.4–15초'],
+]);
+const toolNotes = new Map([
+  ['smart-shot', 'Seedance 2.5는 영상을 다시 생성하므로 원본이나 참조 자료와 결과가 다를 수 있습니다.'],
+  ['resize-video', '원본이 잘리지 않도록 필요한 곳에 여백을 넣습니다.'],
+  ['dub-video', '음성이 들어 있는 영상을 올려 주세요.'],
+  ['lip-sync', '입이 잘 보이는 영상과 길이가 비슷한 오디오를 사용해 주세요.'],
+]);
 
 if (card && option) startTool();
 else document.getElementById('unknown-tool').hidden = false;
@@ -84,7 +101,7 @@ function fileType(file, kind) {
   return format.types[extension];
 }
 
-async function mediaDuration(file, kind) {
+async function validateMedia(file, kind, { minDuration = 0, maxDuration = 30 } = {}) {
   const media = document.createElement(kind);
   const url = URL.createObjectURL(file);
   try {
@@ -95,13 +112,12 @@ async function mediaDuration(file, kind) {
       media.onerror = () => { clearTimeout(timeout); reject(failure('file')); };
       media.src = url;
     });
-    if (!Number.isFinite(media.duration) || media.duration < 1.8 || media.duration > 30.2) throw failure('file');
-    if (kind === 'video') {
+    if (!Number.isFinite(media.duration) || media.duration <= 0 || media.duration < minDuration || media.duration > maxDuration) throw failure('file');
+    if (kind === 'video' && slug === 'smart-shot') {
       const { videoWidth, videoHeight } = media;
       if (Math.min(videoWidth, videoHeight) < 300 || Math.max(videoWidth, videoHeight) > 6000 ||
           videoWidth / videoHeight < 0.4 || videoWidth / videoHeight > 2.5) throw failure('dimensions');
     }
-    return media.duration;
   } finally {
     media.onloadedmetadata = media.onerror = null;
     media.removeAttribute('src');
@@ -152,7 +168,7 @@ function createOption(field, labelText) {
     const displayNames = new Intl.DisplayNames([language], { type: 'language' });
     const choices = field === 'ratio' ? aspectRatios.map(ratio => [ratio, ratio]) : field === 'language'
       ? Object.keys(dubLanguages).map(code => [code, displayNames.of(code)])
-      : [...lightStyles].map(([code, [name]]) => [code, translate(name)]);
+      : [...lightStyles].map(([code, name]) => [code, translate(name)]);
     control = document.createElement('select');
     for (const [value, text] of choices) control.add(new Option(text, value));
     wrapper.append(label, control);
@@ -185,7 +201,12 @@ function startTool() {
   document.title = `${card.title} · toastai Academy`;
   get('tool-title').textContent = card.title;
   get('tool-description').textContent = translate(card.description);
-  get('source-hint').textContent = translate(uploadFormats.get('video').hint);
+  get('source-hint').textContent = translate(sourceHints.get(slug) ?? uploadFormats.get('video').hint);
+  if (toolNotes.has(slug)) {
+    const note = get('tool-note');
+    note.textContent = translate(toolNotes.get(slug));
+    note.hidden = false;
+  }
   get('workspace').hidden = false;
   const tutorial = get('tool-tutorial');
   getAcademyVideoState().then(state => {
@@ -236,6 +257,12 @@ function startTool() {
 
   async function finish() {
     try {
+      if (slug === 'replace-background') {
+        const response = await fetch('/.netlify/functions/academy-tool-composite-background', {
+          ...jsonRequest({ jobId: pendingJob }), credentials: 'same-origin', signal: AbortSignal.timeout(10_000),
+        }).catch(() => null);
+        if (!response?.ok) throw failure('status');
+      }
       const result = await waitForVideo(pendingJob, report, started);
       pendingJob = null;
       player.src = result.url;
@@ -280,8 +307,8 @@ function startTool() {
       const value = referenceKind ? null : optionControl.value.trim();
       if (!referenceKind && !value) throw failure('option');
       report('파일 확인 중…');
-      const duration = await mediaDuration(video, 'video');
-      if (referenceKind === 'audio') await mediaDuration(reference, 'audio');
+      await validateMedia(video, 'video', option);
+      if (referenceKind === 'audio') await validateMedia(reference, 'audio');
 
       player.pause();
       player.removeAttribute('src');
@@ -298,9 +325,9 @@ function startTool() {
       progress(0);
       const videoId = await upload(video, 'video', videoType, progress);
       const referenceId = referenceKind ? await upload(reference, referenceKind, referenceType, progress) : null;
-      report('Seedance 2.5에 요청하는 중…');
+      report('fal.ai에 요청하는 중…');
       const result = await request('/actions', jsonRequest({ action: 'video.tool.generate', args: {
-        tool: slug, option: value, videoId, referenceId, duration: Math.round(duration),
+        tool: slug, option: value, videoId, referenceId,
       } }), 'submit');
       if (!result.data?.jobId) throw failure('submit');
       pendingJob = result.data.jobId;
