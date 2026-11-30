@@ -8,6 +8,11 @@ export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxImageBytes = 2 * 1024 * 1024;
 
 export const videoText = copyCatalog(`
+영상 비율|Aspect ratio|動画の比率|视频比例|Format vidéo
+16:9 가로|16:9 Landscape|16:9 横長|16:9 横屏|16:9 Paysage
+9:16 세로|9:16 Portrait|9:16 縦長|9:16 竖屏|9:16 Portrait
+1:1 정사각형|1:1 Square|1:1 正方形|1:1 正方形|1:1 Carré
+원본 비율|Original ratio|元の比率|原始比例|Format d’origine
 곧 오픈합니다. 관리자만 사용할 수 있습니다.|Coming soon. Only administrators can generate videos.|近日公開。管理者のみ動画を生成できます。|即将开放。仅管理员可生成视频。|Bientôt disponible. Seuls les administrateurs peuvent générer des vidéos.
 오늘 3회를 모두 사용했습니다. 관리자 로그인 후 내일 다시 시도해 주세요.|You’ve used all 3 attempts today. Sign in as an admin and try again tomorrow.|本日の3回を使い切りました。管理者としてログインし、明日お試しください。|今天的 3 次机会已用完。请以管理员身份登录，明天再试。|Vous avez utilisé les 3 essais du jour. Connectez-vous en tant qu’administrateur et réessayez demain.
 오늘 {count}회 남음 · 한국 시간 자정에 초기화|{count} left today · Resets at midnight KST|本日の残り {count} 回 · 韓国時間の午前0時にリセット|今天还剩 {count} 次 · 韩国时间午夜重置|{count} essai(s) restant(s) · Réinitialisation à minuit en Corée

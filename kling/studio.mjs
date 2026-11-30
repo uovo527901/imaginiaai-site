@@ -9,6 +9,7 @@ localizeStaticPage(language, translate);
 const models = byId("models");
 const form = byId("studio");
 const inputs = byId("inputs");
+const ratios = byId("ratio-select");
 const photo = byId("photo");
 const preview = byId("photo-preview");
 const photoError = byId("photo-error");
@@ -16,9 +17,15 @@ const retryAccess = byId("retry-access");
 const output = byId("output");
 const status = byId("status");
 const check = byId("check");
+const frames = new Map([
+  ["16:9", [16, 9]],
+  ["9:16", [9, 16]],
+  ["1:1", [1, 1]],
+]);
 let model = videoModels[0].id;
 let access;
 let jobId;
+let jobFrame;
 let started;
 let busy = false;
 let resultUrl;
@@ -90,6 +97,31 @@ photo.addEventListener("change", () => {
 preview.addEventListener("load", () => { if (previewUrl) preview.hidden = false; });
 preview.addEventListener("error", () => { if (previewUrl) rejectPhoto(); });
 
+async function framePhoto(original, [across, down]) {
+  try {
+    if (!isStudioPhoto(original)) throw new Error("image");
+    await preview.decode();
+    const { naturalWidth: width, naturalHeight: height } = preview;
+    if (!width || !height) throw new Error("image");
+    if (width * down === height * across && Math.min(width, height) >= 480) return original;
+
+    const scale = Math.min(width / across, height / down);
+    const cropWidth = across * scale;
+    const cropHeight = down * scale;
+    const unit = Math.min(Math.floor(1920 / Math.max(across, down)), Math.max(Math.round(scale), Math.ceil(480 / Math.min(across, down))));
+    const canvas = document.createElement("canvas");
+    canvas.width = across * unit;
+    canvas.height = down * unit;
+    const context = canvas.getContext("2d", { alpha: false });
+    context.drawImage(preview, (width - cropWidth) / 2, (height - cropHeight) / 2, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.9, 0.75, 0.6]) {
+      const framed = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (isStudioPhoto(framed)) return framed;
+    }
+  } catch {}
+  throw Object.assign(new Error("image"), { code: "image" });
+}
+
 function report(message, error = false) {
   status.textContent = translate(message);
   status.toggleAttribute("data-error", error);
@@ -111,6 +143,10 @@ async function showVideo() {
   player.muted = true;
   player.defaultMuted = true;
   player.playsInline = true;
+  if (jobFrame) {
+    player.classList.add("framed-video");
+    player.style.setProperty("--frame-ratio", jobFrame[0] / jobFrame[1]);
+  }
   player.src = resultUrl;
   const download = document.createElement("a");
   download.href = resultUrl;
@@ -133,7 +169,11 @@ async function run(create) {
     if (create) {
       jobId = undefined;
       started = Date.now();
-      jobId = await queueVideo(model, photo.files[0], byId("prompt").value, report);
+      jobFrame = frames.get(ratios.querySelector(":checked").value);
+      const original = photo.files[0];
+      if (jobFrame) report("사진을 준비하는 중…");
+      const frame = jobFrame ? await framePhoto(original, jobFrame) : original;
+      jobId = await queueVideo(model, frame, byId("prompt").value, report);
       clearVideo();
       void refreshAccess();
     }

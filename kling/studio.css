@@ -36,6 +36,15 @@ h2 { margin: 0 0 .35rem; font: normal 1.9rem/1.15 Georgia, serif; }
 .description { color: var(--muted); margin: 0 0 1.35rem; line-height: 1.55; }
 .controls label { display: block; margin-bottom: .4rem; font-size: .88rem; font-weight: 650; }
 .controls label[for="prompt"] { margin-top: 1.3rem; }
+#ratio-select { --ratio-accent: #ff9b59; margin-top: 1.25rem; padding-top: .5rem; }
+#ratio-select legend { color: var(--ratio-accent); }
+.ratio-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.ratio-options label { position: relative; display: grid; place-items: center; min-height: 2.75rem; margin: 0; padding: .55rem .4rem; border: 1px solid var(--line); border-radius: .4rem; background: #0e1621; text-align: center; cursor: pointer; }
+.ratio-options input { position: absolute; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); }
+.ratio-options label:has(:checked) { color: var(--ratio-accent); border-color: var(--ratio-accent); background: #2d2019; }
+.ratio-options label:hover:not(:has(:disabled)) { border-color: var(--ratio-accent); }
+.ratio-options label:has(:focus-visible) { outline: 2px solid var(--ratio-accent); outline-offset: 2px; }
+.ratio-options label:has(:disabled) { opacity: .65; cursor: not-allowed; }
 #photo-error { color: #ffb499; }
 #photo-preview { display: block; max-width: 100%; max-height: 15rem; margin-top: .75rem; border: 1px solid var(--line); border-radius: .4rem; }
 .controls #submit { margin-top: 1.25rem; }
@@ -58,9 +67,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .result p { line-height: 1.5; color: var(--muted); }
 .result p[data-error] { color: #ffb499; }
 .result img, .result video { display: block; max-width: 100%; max-height: 70vh; border-radius: .35rem; }
+#output .framed-video { width: min(100%, calc(70vh * var(--frame-ratio))); aspect-ratio: var(--frame-ratio); object-fit: contain; background: #080d14; }
 .result a { display: inline-block; margin-top: .7rem; }
 .result figure { margin: 0 0 1rem; }
 footer { width: min(100% - 2.5rem, 70rem); margin: auto; padding: 1.25rem 0; color: var(--muted); border-top: 1px solid var(--line); font-size: .85rem; }
 footer span { color: var(--accent); }
 @media (max-width: 44rem) { .workbench { grid-template-columns: 1fr; } }
+@media (max-width: 36rem) { .ratio-options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 27rem) { .settings { grid-template-columns: 1fr 1fr; } }
