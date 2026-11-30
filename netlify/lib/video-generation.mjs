@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
-import { prepareToolGeneration } from "./academy-tool-generation.mjs";
+import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
+import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
 
 const queue = "https://queue.fal.run";
 const models = new Map([
@@ -16,12 +17,17 @@ const models = new Map([
     endpoint: "image-to-video",
     payload: image => ({ start_image_url: image, duration: 5, resolution: "1080p", hdr: false, generate_audio: false }),
   }],
+  ...academyToolModels,
 ]);
 const limit = 3;
 const maxImageBytes = 2 * 1024 * 1024;
 const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
-const jobPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+export const jobPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const providerPattern = /^[\w-]{1,128}$/;
+
+export function falKey() {
+  return (globalThis.Netlify?.env?.get("FAL_KEY") ?? process.env.FAL_KEY)?.trim();
+}
 
 function reply(status, data) {
   return { status, body: status < 400 ? { ok: true, data } : { ok: false, code: data } };
@@ -68,19 +74,19 @@ async function startJob(sql, args, key, day) {
   if (!model) return reply(400, "model");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!validImage(args.image)) return reply(400, "image");
-  return submitJob(sql, modelId, model.endpoint, {
+  return submitJob(sql, modelId, {
     ...model.payload(args.image),
     prompt: `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${prompt}`,
   }, key, day);
 }
 
-async function submitJob(sql, modelId, endpoint, payload, key, day, publish) {
+async function submitJob(sql, modelId, payload, key, day, publish, backgroundId = null) {
   const model = models.get(modelId);
   const id = randomUUID();
   let reserved = false;
   for (let slot = 1; slot <= limit && !reserved; slot += 1) {
-    const [row] = await sql`INSERT INTO imaginia_video_jobs (id, quota_day, quota_slot, model)
-      VALUES (${id}, ${day}::date, ${slot}, ${modelId})
+    const [row] = await sql`INSERT INTO imaginia_video_jobs (id, quota_day, quota_slot, model, background_id)
+      VALUES (${id}, ${day}::date, ${slot}, ${modelId}, ${backgroundId})
       ON CONFLICT (quota_day, quota_slot) DO NOTHING RETURNING id`;
     reserved = !!row;
   }
@@ -92,7 +98,8 @@ async function submitJob(sql, modelId, endpoint, payload, key, day, publish) {
     await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
     throw error;
   }
-  const { status, data } = await fal(`${model.app}/${endpoint}`, key, {
+  const endpoint = model.endpoint ? `${model.app}/${model.endpoint}` : model.app;
+  const { status, data } = await fal(endpoint, key, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(model.startTimeout && { "X-Fal-Request-Start-Timeout": String(model.startTimeout) }) },
     body: JSON.stringify(payload),
@@ -106,13 +113,10 @@ async function submitJob(sql, modelId, endpoint, payload, key, day, publish) {
   return reply(202, { jobId: id });
 }
 
-async function jobStatus(sql, jobId, key) {
-  if (typeof jobId !== "string" || !jobPattern.test(jobId)) return reply(400, "job");
-  const [job] = await sql`SELECT model, provider_id FROM imaginia_video_jobs WHERE id = ${jobId}`;
-  if (!job?.provider_id || !providerPattern.test(job.provider_id)) return reply(404, "job");
-  const model = models.get(job.model);
-  if (!model) return reply(404, "job");
-  const path = `${model.app}/requests/${job.provider_id}`;
+export async function falJobStatus(modelId, providerId, key) {
+  const model = models.get(modelId);
+  if (!model || typeof providerId !== "string" || !providerPattern.test(providerId)) return reply(404, "job");
+  const path = `${model.app}/requests/${providerId}`;
   const signal = AbortSignal.timeout(12_000);
   const state = await fal(`${path}/status`, key, {}, signal);
   if (state.startExpired || state.status === 404) return reply(200, { status: "failed" });
@@ -127,23 +131,37 @@ async function jobStatus(sql, jobId, key) {
   if (result.status >= 500 && !result.startExpired) return reply(502, "status");
   if ([401, 402, 403].includes(result.status)) return reply(502, "provider");
   const url = videoUrl(result.data?.video?.url);
-  return reply(200, url ? { status: "completed", url, model: job.model, size: result.data.video.file_size } : { status: "failed" });
+  return reply(200, url ? { status: "completed", url, model: modelId, size: result.data.video.file_size } : { status: "failed" });
+}
+
+async function jobStatus(sql, jobId, key, origin) {
+  if (typeof jobId !== "string" || !jobPattern.test(jobId)) return reply(400, "job");
+  const [job] = await sql`SELECT model, provider_id, result_id, composition_failed FROM imaginia_video_jobs WHERE id = ${jobId}`;
+  if (!job?.provider_id) return reply(404, "job");
+  if (job.model === "replace-background") {
+    if (currentUploadId(job.result_id)) {
+      const url = new URL(`${toolMediaPath}${job.result_id}/result.mp4`, origin).href;
+      return reply(200, { status: "completed", url, model: job.model });
+    }
+    return reply(200, { status: job.composition_failed || job.result_id ? "failed" : "processing" });
+  }
+  return falJobStatus(job.model, job.provider_id, key);
 }
 
 export async function videoAction(action, args, cookie, sqlOverride, origin) {
   const checkingAccess = action === "video.access";
   if (!hasAdminSession(cookie)) return checkingAccess ? reply(200, { admin: false }) : reply(403, "admin");
-  const key = (globalThis.Netlify?.env?.get("FAL_KEY") ?? process.env.FAL_KEY)?.trim();
+  const key = falKey();
   if (!key) return checkingAccess ? reply(200, { admin: true, available: false }) : reply(503, "provider");
   try {
     const sql = sqlOverride ?? getDatabase().sql;
-    if (action === "video.status") return await jobStatus(sql, args.jobId, key);
+    if (action === "video.status") return await jobStatus(sql, args.jobId, key, origin);
     const day = dateFormat.format(new Date());
     if (action === "video.generate") return await startJob(sql, args, key, day);
     if (action === "video.tool.generate") {
       const tool = await prepareToolGeneration(args, origin);
       if (tool.error) return reply(400, tool.error);
-      return await submitJob(sql, "seedance-2.5", "flash/reference-to-video", tool.payload, key, day, tool.publish);
+      return await submitJob(sql, args.tool, tool.payload, key, day, tool.publish, tool.backgroundId);
     }
     const [row] = await sql`SELECT COUNT(*)::int AS used FROM imaginia_video_jobs WHERE quota_day = ${day}::date`;
     return reply(200, { admin: true, available: true, remaining: Math.max(0, limit - row.used) });
