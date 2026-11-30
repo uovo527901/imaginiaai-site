@@ -82,4 +82,60 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 이름을 입력해 주세요.|Enter your name.|名前を入力してください。|请输入姓名。|Saisissez votre nom.
 레슨 {number}:|Lesson {number}:|レッスン{number}：|第 {number} 课：|Leçon {number} :
 {number}분|{number} min|{number}分|{number} 分钟|{number} min
+사진 한 장에서 광고와 영화까지. toastai Academy의 영상 강의와 도구 가이드를 둘러보세요.|Explore video lessons and tool guides, from a single photo to a full film.|写真一枚から広告や映画まで、動画レッスンとツールガイドをご覧ください。|从一张照片到广告和电影，探索视频课程和工具指南。|D’une photo à un film, explorez les leçons vidéo et les guides d’outils.
+오늘 뭐 만들까?|What will you make today?|今日は何を作ろう？|今天做什么？|Que créer aujourd’hui ?
+사진 한 장에서 한 편의 영상까지. 만들고 싶은 것부터 골라 보세요.|From one photo to a finished video. Pick what you want to make.|写真一枚から一本の動画まで。作りたいものを選んで始めましょう。|从一张照片到一部短片，先选想做的内容吧。|D’une photo à une vidéo : choisissez ce que vous voulez créer.
+사진 1장으로 영상 만들기|Turn one photo into a video|写真1枚から動画を作る|用一张照片制作视频|Créer une vidéo à partir d’une photo
+영화 같은 영상 만들기|Make a cinematic video|映画のような動画を作る|制作电影感视频|Créer une vidéo cinématographique
+광고 영상 만들기|Make a video ad|動画広告を作る|制作视频广告|Créer une publicité vidéo
+새로 나왔어요|What’s new|新着情報|最新内容|Nouveautés
+얼굴 안 바뀌게 만들기|Keep the same face|顔を変えずに作る|保持面部一致|Garder le même visage
+사진 얼굴 그대로 영상 만들기|Use the same face from a photo in your video|写真の顔をそのまま動画に|在视频中保留照片中的面孔|Retrouvez dans la vidéo le visage de la photo
+30초 영상, 프레임 편집|30-second video and frame editing|30秒動画とフレーム編集|30 秒视频与帧编辑|Vidéo de 30 secondes et montage des images
+배경 바꾸기|Change the background|背景を変える|更换背景|Changer l’arrière-plan
+영상 배경만 바꾸기|Replace only the video background|動画の背景だけを変える|只替换视频背景|Remplacez uniquement l’arrière-plan
+도구로 시작하기|Get started with tools|ツールで始める|从工具开始|Bien démarrer avec les outils
+스토리보드 + 영화 영상|Storyboards and cinematic video|絵コンテと映画風の動画|分镜与电影感视频|Storyboard et vidéo cinématographique
+영상 비율 바꾸기 (16:9, 세로)|Reframe your video (16:9 or vertical)|動画の比率を変更（16:9・縦型）|调整视频比例（16:9 或竖屏）|Recadrez la vidéo (16:9 ou vertical)
+24개 언어로 더빙|Dub into 24 languages|24言語で吹き替え|为视频配上 24 种语言|Doublez en 24 langues
+빛 바꾸기|Change the lighting|照明を変える|改变光线|Modifiez l’éclairage
+입 모양 맞추기|Sync mouth movements|口の動きを合わせる|同步口型|Synchronisez les lèvres
+영감 얻기|Inspirations|インスピレーション|灵感|Inspirations
+마케팅 및 광고|Marketing and ads|マーケティングと広告|营销与广告|Marketing et publicité
+영화 & 스토리|Film & story|映画とストーリー|电影与故事|Films et récits
+제품 하나로 만드는 광고|One product, one ad|商品ひとつで作る広告|用一件产品制作广告|Une publicité pour un produit
+첫 컷부터 제품에 시선을 모으는 3컷 광고.|A three-shot ad that puts the product first.|最初のカットから商品に注目が集まる3カット広告。|从第一镜就突出产品的三镜头广告。|Une publicité en trois plans qui met le produit en avant dès le début.
+세로형 제품 릴스|Vertical product reels|縦型の商品リール|竖屏产品短片|Reels produit verticaux
+가로 영상을 세로 화면에 다시 담아 보세요.|Reframe a landscape video for vertical viewing.|横動画を縦画面に収め直しましょう。|把横屏视频重新构图为竖屏。|Recadrez une vidéo horizontale au format vertical.
+한 장으로 만드는 브랜드 필름|A brand film from one still|写真一枚から作るブランド映像|用一张照片制作品牌短片|Un film de marque à partir d’une image
+사진에 움직임을 더해 첫 영상 만들기.|Add motion to a photo to make your first video.|写真に動きを加えて初めての動画を作りましょう。|给照片加上动态，制作首个视频。|Animez une photo pour créer votre première vidéo.
+제품 뒤의 공간 바꾸기|Change the space behind a product|商品の背景を変える|更换产品背后的空间|Changez le décor derrière le produit
+제품은 그대로, 배경만 새롭게.|Same product, new background.|商品はそのまま、背景だけを変えます。|产品不变，只换背景。|Même produit, nouvel arrière-plan.
+빛으로 분위기 만들기|Set the mood with light|光で雰囲気を作る|用光线营造氛围|Créez une ambiance avec la lumière
+조명으로 제품의 질감을 살려 보세요.|Use lighting to bring out a product’s texture.|照明で商品の質感を引き出しましょう。|用照明凸显产品的质感。|Utilisez l’éclairage pour révéler la texture du produit.
+해외 고객에게 닿는 영상|Make a video for an international audience|海外の視聴者に届く動画|面向海外客户的视频|Une vidéo pour un public international
+현지 언어에 맞는 목소리와 자막 고르기.|Choose a voice and subtitles for the target language.|対象の言語に合う音声と字幕を選びましょう。|为目标语言选择合适的配音和字幕。|Choisissez une voix et des sous-titres dans la langue cible.
+말하는 브랜드 캐릭터|A talking brand character|話すブランドキャラクター|会说话的品牌角色|Un personnage de marque qui parle
+짧은 대사를 입 모양과 맞춰 보세요.|Match a short line to the character’s mouth movements.|短いセリフを口の動きに合わせましょう。|将简短台词与角色口型同步。|Synchronisez une courte réplique avec les lèvres du personnage.
+밤의 도시를 영화처럼|A cinematic city at night|夜の街を映画のように|拍出电影感的夜城|Une ville de nuit comme au cinéma
+구도와 빛으로 장면의 분위기 만들기.|Set the mood with composition and lighting.|構図と光で場面の雰囲気を作りましょう。|用构图和光线营造场景氛围。|Créez une ambiance par le cadrage et la lumière.
+장면이 바뀌어도 같은 인물|One character across scenes|場面が変わっても同じ人物|跨场景保持同一人物|Le même personnage d’une scène à l’autre
+시점이 달라져도 얼굴을 유지하는 연습.|Practice keeping a face consistent at different angles.|角度が変わっても顔を保つ練習です。|练习在不同角度保持面部一致。|Entraînez-vous à garder le même visage sous plusieurs angles.
+세 컷으로 들려주는 이야기|Tell a story in three shots|3カットで語る物語|用三镜头讲故事|Racontez une histoire en trois plans
+시작, 전환, 결말을 스토리보드에 담기.|Storyboard the opening, turn, and ending.|始まり、転換、結末を絵コンテにしましょう。|在分镜中安排开端、转折与结尾。|Esquissez le début, le tournant et la fin sur un storyboard.
+고속도로 위의 재난 영화|A highway disaster film|高速道路の災害映画|公路灾难片|Un film catastrophe sur l’autoroute
+평온한 장면에서 긴장감을 쌓아 보세요.|Build tension from a calm opening.|穏やかな場面から緊張感を高めましょう。|从平静的开场逐步营造紧张感。|Faites monter la tension à partir d’une scène calme.
+로봇의 한 장면|A robot action shot|ロボットのアクションシーン|机器人的动作场景|Un plan d’action avec un robot
+동작이 또렷이 보이는 액션 컷 만들기.|Create an action shot with clear movement.|動きがはっきり伝わるアクションカットを作りましょう。|制作动作清晰的镜头。|Créez un plan d’action où le mouvement est lisible.
+해변에서 시작되는 이야기|A story that starts on the beach|海辺で始まる物語|从海边开始的故事|Une histoire qui commence à la plage
+짧은 클립을 연결해 30초 장면 구성하기.|Join short clips into a 30-second scene.|短いクリップをつないで30秒の場面を作りましょう。|拼接短片段，组成一段 30 秒的场景。|Assemblez des clips courts en une scène de 30 secondes.
+전체 커리큘럼 보기|View the full curriculum|全レッスンを見る|查看全部课程|Voir le programme complet
+아카데미로 돌아가기|Back to Academy|アカデミーに戻る|返回学院|Retour à l’académie
+아직 이 카테고리에 강의가 없어요.|There are no lessons in this category yet.|このカテゴリーにはまだレッスンがありません。|此分类暂时没有课程。|Cette catégorie ne contient pas encore de leçon.
+가이드를 찾을 수 없어요.|Guide not found.|ガイドが見つかりません。|未找到指南。|Guide introuvable.
+아카데미에서 다른 강의를 골라 보세요.|Choose another lesson in the Academy.|アカデミーで別のレッスンを選んでください。|请在学院选择其他课程。|Choisissez une autre leçon dans l’académie.
+도구 가이드|Tool guide|ツールガイド|工具指南|Guide d’outil
+영상 강의|Video lesson|動画レッスン|视频课程|Leçon vidéo
+어떻게 하나요?|How does it work?|使い方|操作步骤|Comment ça marche ?
+직접 해 보기|Try it yourself|やってみる|动手试试|À vous de jouer
 `, "ko", homeText);
