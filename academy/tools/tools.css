@@ -1,0 +1,34 @@
+.tool-workspace { width: min(100% - 4rem, 73rem); padding-block: clamp(2.7rem, 6vw, 5rem); }
+.tool-back { color: var(--accent); font-size: .86rem; font-weight: 750; }
+.tool-intro { border-bottom: 1px solid var(--line); padding-bottom: 1.35rem; margin-bottom: 1.35rem; }
+.tool-intro h1 { font-size: clamp(2.6rem, 7vw, 5rem); font-weight: 800; line-height: 1.08; letter-spacing: -.075em; }
+.tool-intro > :last-child { margin-top: .7rem; color: var(--muted); }
+.tool-desk { display: grid; grid-template-columns: minmax(17rem, .78fr) minmax(0, 1.22fr); gap: 1rem; align-items: start; }
+.tool-panel { min-width: 0; border: 1px solid var(--line); border-radius: .95rem; background: var(--panel); padding: clamp(1rem, 2.5vw, 1.6rem); }
+.tool-panel h2 { font-size: 1.26rem; margin-block: .15rem 1rem; }
+.tool-panel fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.tool-panel label { display: block; margin-bottom: .35rem; font-size: .9rem; font-weight: 750; }
+.tool-panel :is(input[type=file], select, textarea) { display: block; width: 100%; padding: .62rem; border: 1px solid var(--line); border-radius: .48rem; background: var(--base); color: var(--text); font: inherit; font-size: .85rem; }
+.tool-panel input[type=file]::file-selector-button { border: 1px solid var(--line); border-radius: .3rem; margin-inline-end: .75rem; padding: .24rem .5rem; background: var(--raised); color: var(--text); font: inherit; cursor: pointer; }
+.tool-panel textarea { resize: vertical; min-height: 6rem; }
+.tool-panel small, .tool-info, .tool-note, .tool-permission { color: var(--muted); font-size: .8rem; }
+.tool-panel small { display: block; margin-top: .35rem; }
+.option-field { margin-top: 1.18rem; }
+.tool-permission { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .65rem; margin-top: 1.2rem; }
+.tool-generate { margin-top: .75rem; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .6rem .85rem; font-size: .95rem; }
+.tool-generate:disabled { cursor: not-allowed; }
+.tool-note { margin-top: 1rem; }
+.tool-preview { display: grid; place-items: center; min-height: 12rem; background: #100f14; border: 1px solid var(--line); border-radius: .55rem; overflow: hidden; }
+.tool-preview video { display: block; width: 100%; max-height: 65vh; background: #100f14; }
+.tool-placeholder { aspect-ratio: 16 / 9; width: 100%; min-height: 12rem; display: grid; align-content: center; justify-items: center; gap: .9rem; padding: 1rem; text-align: center; color: var(--muted); font-size: .82rem; }
+.tool-placeholder svg { color: var(--accent); }
+.tool-result :is(.tool-info, .video-error):not(:empty) { margin-top: .65rem; }
+.tool-result-actions { display: flex; gap: .5rem; }
+.tool-result-actions > :not([hidden]) { margin-top: .65rem; }
+.tool-tutorial { margin-top: 1rem; }
+.tool-tutorial summary { cursor: pointer; font-weight: 750; }
+.tool-tutorial video { display: block; max-width: 100%; max-height: 65vh; margin-top: .8rem; }
+@media (max-width: 49rem) {
+  .tool-workspace { width: calc(100% - 2rem); }
+  .tool-desk { grid-template-columns: minmax(0, 1fr); }
+}

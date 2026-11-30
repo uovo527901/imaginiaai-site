@@ -91,9 +91,10 @@ function lessonTrigger(card, className, origin, dialogs, page) {
   return button;
 }
 
-function videoThumbnail(card, className) {
+function videoThumbnail(card, className, playable = true) {
   if (!card.videoId) return thumbnail(card, className);
   const frame = thumbnail({ image: academyVideoUrl(card.videoId, 'poster') }, `${className} video-card-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
+  if (!playable) return frame;
   const play = element('span', 'video-play-mark');
   play.setAttribute('aria-hidden', 'true');
   play.append(icon('play'));
@@ -190,16 +191,18 @@ function renderHome() {
     }
 
     for (const card of toolCards) {
-      const trigger = lessonTrigger(card, 'tool-card', 'tools', dialogs);
+      const target = `/academy/tools/?tool=${encodeURIComponent(card.guide)}`;
+      const trigger = linkFor({ href: target }, card.videoId ? 'tool-card video-card-trigger' : 'tool-card');
       const body = cardBody(card, card.videoId ? 'feature-body' : 'tool-body');
       if (card.videoId) {
-        const image = videoThumbnail(card, 'feature-image');
+        const image = videoThumbnail(card, 'feature-image', false);
         image.append(element('span', 'inspiration-time', duration(card.minutes)));
         trigger.append(image, body);
       } else {
         if (card.minutes) body.append(element('span', 'tool-duration', duration(card.minutes)));
-        trigger.append(toolIcon(card), body, icon('arrow', 'tool-arrow'));
+        trigger.append(toolIcon(card), body);
       }
+      trigger.append(icon('arrow', 'tool-arrow'));
       appendManagedCard(toolGrid, trigger, card, isAdmin, dialogs);
     }
 
