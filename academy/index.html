@@ -44,9 +44,10 @@
     </section>
 
     <section class="suite-section" id="whats-new" aria-labelledby="new-title">
-      <header class="section-head">
+      <header class="section-head academy-video-heading">
         <p class="kicker" lang="en">01 / What’s new</p>
         <h2 id="new-title">새로 나왔어요</h2>
+        <button class="video-action" id="academy-admin-login" type="button" aria-haspopup="dialog" hidden>관리자 로그인</button>
       </header>
       <div class="feature-grid" id="feature-grid"></div>
     </section>
@@ -70,6 +71,18 @@
       <div id="inspiration-panels"></div>
     </section>
   </main>
+
+  <dialog class="video-dialog" id="academy-admin-dialog" aria-labelledby="academy-admin-title">
+    <h2 id="academy-admin-title">관리자 로그인</h2>
+    <form method="dialog">
+      <label>관리자 비밀번호 <input name="password" type="password" autocomplete="current-password" required autofocus></label>
+      <p class="video-error" role="alert"></p>
+      <div class="video-dialog-actions">
+        <button class="video-action" type="button" data-close>취소</button>
+        <button class="video-action primary" type="submit">로그인</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="video-dialog" id="academy-video-editor" aria-labelledby="video-editor-title">
     <h2 id="video-editor-title">카드 수정</h2>

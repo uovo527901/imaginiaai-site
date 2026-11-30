@@ -18,8 +18,8 @@ export function getAcademyVideoState() {
   return request(api, { cache: 'no-store' });
 }
 
-function post(data) {
-  return request(api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+function post(data, url = api) {
+  return request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 }
 
 async function put(uploadId, part, body) {
@@ -81,6 +81,42 @@ async function inspectVideo(file) {
   }
 }
 
+export function createAcademyAdminDialog(translate, opener, verifySession, onClose) {
+  const dialog = document.getElementById('academy-admin-dialog');
+  const form = dialog.querySelector('form');
+  const password = form.elements.password;
+  const error = dialog.querySelector('[role="alert"]');
+  const close = dialog.querySelector('[data-close]');
+  const submit = dialog.querySelector('[type="submit"]');
+
+  opener.addEventListener('click', () => {
+    error.textContent = '';
+    dialog.showModal();
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', (event) => { if (submit.disabled) event.preventDefault(); });
+  dialog.addEventListener('close', () => form.reset());
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = close.disabled = password.disabled = true;
+    error.textContent = '';
+    try {
+      const result = await post({ action: 'admin.login', args: { password: password.value } }, '/.netlify/functions/actions');
+      if (result.ok !== true || !(await verifySession())) throw new Error('admin-session');
+      dialog.close();
+      onClose();
+    } catch (problem) {
+      const message = problem.message === '비밀번호가 틀렸어요.' ? problem.message : '관리자 로그인을 확인하지 못했어요. 다시 시도해 주세요.';
+      error.textContent = translate(message);
+    } finally {
+      password.value = '';
+      submit.disabled = close.disabled = password.disabled = false;
+      if (dialog.open) password.focus();
+    }
+  });
+}
+
 export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized }) {
   const editor = document.getElementById('academy-video-editor');
   const form = editor.querySelector('form');
@@ -115,7 +151,7 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
   });
 
   const errors = {
-    'admin-required': '관리자 세션이 끝났어요. 홈페이지에서 다시 로그인해 주세요.',
+    'admin-required': '관리자 세션이 끝났어요. 아카데미에서 다시 로그인해 주세요.',
     'unsupported-video': '이 영상은 읽을 수 없어요. H.264 MP4 또는 WebM 파일을 선택해 주세요.',
     'file-too-large': '영상은 500MB 이하로 올려 주세요.',
     'invalid-upload': '파일을 확인해 주세요. MP4 또는 WebM 형식만 올릴 수 있어요.',
@@ -185,7 +221,7 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
       fileField.hidden = !uploading;
       file.required = uploading;
       title.value = card.title;
-      description.value = card.description;
+      description.value = card.description ?? '';
       minutes.value = card.minutes ?? 10;
       category.value = card.category ?? 'marketing';
       error.textContent = '';

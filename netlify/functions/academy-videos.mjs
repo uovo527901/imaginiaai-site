@@ -90,8 +90,12 @@ export default async function academyVideos(request) {
   try {
     const isAdmin = hasAdminSession(request.headers.get('cookie'));
     if (request.method === 'GET') {
-      const cards = await getDatabase().sql`SELECT card_id AS id, title, description, minutes, category, video_id AS "videoId", ratio FROM academy_card_videos`;
-      return json({ isAdmin, cards });
+      try {
+        const cards = await getDatabase().sql`SELECT card_id AS id, title, description, minutes, category, video_id AS "videoId", ratio FROM academy_card_videos`;
+        return json({ isAdmin, cards });
+      } catch {
+        return json({ isAdmin, cards: null });
+      }
     }
     if (!['POST', 'PUT'].includes(request.method)) return json({ error: 'method-not-allowed' }, 405);
     if (!isAdmin) return json({ error: 'admin-required' }, 401);

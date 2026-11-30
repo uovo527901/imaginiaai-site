@@ -140,6 +140,8 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 직접 해 보기|Try it yourself|やってみる|动手试试|À vous de jouer
 영상 올리기|Upload video|動画をアップロード|上传视频|Téléverser une vidéo
 카드 수정|Edit card|カードを編集|编辑卡片|Modifier la carte
+관리자 로그인|Admin sign-in|管理者ログイン|管理员登录|Connexion administrateur
+관리자 로그인을 확인하지 못했어요. 다시 시도해 주세요.|Couldn’t verify admin sign-in. Please try again.|管理者ログインを確認できませんでした。もう一度お試しください。|无法验证管理员登录，请重试。|Impossible de vérifier la connexion administrateur. Réessayez.
 영상 파일|Video file|動画ファイル|视频文件|Fichier vidéo
 MP4 (H.264) 또는 WebM · 최대 500MB · 가로 16:9 / 세로 9:16|MP4 (H.264) or WebM · Up to 500 MB · Landscape 16:9 / Portrait 9:16|MP4 (H.264) または WebM · 最大 500 MB · 横 16:9 / 縦 9:16|MP4 (H.264) 或 WebM · 最大 500 MB · 横屏 16:9 / 竖屏 9:16|MP4 (H.264) ou WebM · 500 Mo max. · Paysage 16:9 / Portrait 9:16
 시간 (분)|Duration (min)|時間（分）|时长（分钟）|Durée (min)
@@ -148,7 +150,7 @@ MP4 (H.264) 또는 WebM · 최대 500MB · 가로 16:9 / 세로 9:16|MP4 (H.264)
 영상을 확인하는 중…|Checking video…|動画を確認中…|正在检查视频…|Vérification de la vidéo…
 영상을 올리는 중…|Uploading video…|動画をアップロード中…|正在上传视频…|Téléversement de la vidéo…
 저장 중…|Saving…|保存中…|正在保存…|Enregistrement…
-관리자 세션이 끝났어요. 홈페이지에서 다시 로그인해 주세요.|Your admin session expired. Sign in again from the homepage.|管理者セッションが切れました。ホームページから再度ログインしてください。|管理员会话已过期。请从首页重新登录。|Votre session administrateur a expiré. Reconnectez-vous depuis l’accueil.
+관리자 세션이 끝났어요. 아카데미에서 다시 로그인해 주세요.|Your admin session expired. Sign in again from the Academy.|管理者セッションが切れました。アカデミーから再度ログインしてください。|管理员会话已过期。请从学院页面重新登录。|Votre session administrateur a expiré. Reconnectez-vous depuis l’Académie.
 이 영상은 읽을 수 없어요. H.264 MP4 또는 WebM 파일을 선택해 주세요.|This video can’t be read. Choose an H.264 MP4 or WebM file.|動画を読み込めません。H.264 MP4 または WebM を選んでください。|无法读取此视频。请选择 H.264 MP4 或 WebM 文件。|Cette vidéo ne peut pas être lue. Choisissez un fichier MP4 H.264 ou WebM.
 영상은 500MB 이하로 올려 주세요.|Upload a video of 500 MB or less.|500 MB 以下の動画をアップロードしてください。|请上传不超过 500 MB 的视频。|Téléversez une vidéo de 500 Mo maximum.
 파일을 확인해 주세요. MP4 또는 WebM 형식만 올릴 수 있어요.|Check your file. Only MP4 and WebM are accepted.|ファイルを確認してください。MP4 または WebM のみ対応しています。|请检查文件。仅支持 MP4 和 WebM。|Vérifiez le fichier. Seuls les formats MP4 et WebM sont acceptés.

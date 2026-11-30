@@ -124,6 +124,10 @@ img { display: block; max-width: 100%; }
 .video-action:hover, .video-action.upload { border-color: var(--accent); color: var(--accent); }
 .video-action.primary { background: var(--accent); border-color: var(--accent); color: #1c2110; }
 .video-action:disabled { opacity: .55; cursor: wait; }
+.academy-video-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .6rem; align-items: end; }
+.academy-video-heading .kicker { grid-column: 1 / -1; }
+.video-card-actions:only-child .video-action { width: 100%; min-height: 4.5rem; border-style: dashed; }
+.video-slot-name { display: block; margin-top: .15rem; color: var(--muted); font-weight: 550; }
 .video-card-trigger { width: 100%; text-align: start; }
 .inspiration-card.video-card-trigger { padding: 0; border: 0; background: transparent; }
 .feature-card.video-card-trigger { display: block; padding: 0; }
