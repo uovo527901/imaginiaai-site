@@ -1,265 +1,211 @@
-import { maxImageBytes, maxReferences, models } from "./catalog.mjs";
-import { studioText } from "./studio-copy.mjs";
 import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { generationComingSoon, showGenerationComingSoon } from "../generation-availability.mjs";
+import { accessMessage, accessNeedsLogin, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
 
-const language = readSiteLanguage("en");
-const translate = (source, values) => studioText(language, source, values);
+const byId = id => document.getElementById(id);
+const language = readSiteLanguage();
+const translate = (message, values) => videoText(language, message, values);
 localizeStaticPage(language, translate);
 
-const endpoint = "/.netlify/functions/kling";
-const byId = id => document.getElementById(id);
-const studio = byId("studio");
+const models = byId("models");
+const form = byId("studio");
 const inputs = byId("inputs");
-const submit = byId("submit");
-const check = byId("check");
+const ratios = byId("ratio-select");
+const photo = byId("photo");
+const preview = byId("photo-preview");
+const photoError = byId("photo-error");
+const retryAccess = byId("retry-access");
 const output = byId("output");
+const previewModel = byId("preview-model");
 const status = byId("status");
-const resolution = byId("resolution");
-const ratio = byId("ratio");
-const duration = byId("duration");
-const prompt = byId("prompt");
-let model = models[0];
-let session;
-let pendingTask;
+const check = byId("check");
+const frames = new Map([
+  ["16:9", [16, 9]],
+  ["9:16", [9, 16]],
+  ["1:1", [1, 1]],
+]);
+let selectedModel = videoModels[0];
+let access;
+let jobId;
+let jobFrame;
+let started;
+let busy = false;
+let resultUrl;
+let resultModel;
+let previewUrl;
+let accessRequest = 0;
 
-function showStatus(message, error = false) {
+function updatePreviewModel() {
+  const selection = translate("선택 모델: {model}", { model: selectedModel.name });
+  previewModel.textContent = !resultModel ? selection : resultModel.id === selectedModel.id
+    ? resultModel.name : `${resultModel.name} · ${selection}`;
+}
+
+function selectModel(option) {
+  selectedModel = option;
+  for (const button of models.children) button.setAttribute("aria-pressed", String(button.dataset.model === option.id));
+  updatePreviewModel();
+}
+
+for (const option of videoModels) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "model";
+  button.dataset.model = option.id;
+  button.lang = "en";
+  button.textContent = option.name;
+  button.addEventListener("click", () => selectModel(option));
+  models.append(button);
+}
+selectModel(selectedModel);
+
+const canGenerate = () => canGenerateVideo(access);
+
+function updateControls() {
+  inputs.disabled = busy;
+  byId("submit").disabled = busy || !canGenerate();
+  byId("admin-link").hidden = !accessNeedsLogin(access);
+  byId("connection").textContent = translate(accessMessage(access), { count: access?.remaining });
+  retryAccess.hidden = !(access?.error || access?.available === false);
+  check.hidden = busy || !jobId;
+}
+
+async function refreshAccess() {
+  const request = ++accessRequest;
+  retryAccess.disabled = true;
+  const current = await loadVideoAccess();
+  if (request !== accessRequest) return;
+  access = current;
+  retryAccess.disabled = false;
+  updateControls();
+}
+
+function clearPreview() {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = undefined;
+  preview.hidden = true;
+  preview.removeAttribute("src");
+}
+
+function rejectPhoto() {
+  clearPreview();
+  photo.value = "";
+  photoError.textContent = translate(videoErrorMessage({ code: "image" }));
+  photoError.hidden = false;
+}
+
+photo.addEventListener("change", () => {
+  clearPreview();
+  photoError.hidden = true;
+  const selected = photo.files[0];
+  if (!selected) return;
+  if (!isStudioPhoto(selected)) return rejectPhoto();
+  preview.src = previewUrl = URL.createObjectURL(selected);
+});
+preview.addEventListener("load", () => { if (previewUrl) preview.hidden = false; });
+preview.addEventListener("error", () => { if (previewUrl) rejectPhoto(); });
+
+async function framePhoto(original, [across, down]) {
+  try {
+    if (!isStudioPhoto(original)) throw new Error("image");
+    await preview.decode();
+    const { naturalWidth: width, naturalHeight: height } = preview;
+    if (!width || !height) throw new Error("image");
+    if (width * down === height * across && Math.min(width, height) >= 480) return original;
+
+    const scale = Math.min(width / across, height / down);
+    const cropWidth = across * scale;
+    const cropHeight = down * scale;
+    const unit = Math.min(Math.floor(1920 / Math.max(across, down)), Math.max(Math.round(scale), Math.ceil(480 / Math.min(across, down))));
+    const canvas = document.createElement("canvas");
+    canvas.width = across * unit;
+    canvas.height = down * unit;
+    const context = canvas.getContext("2d", { alpha: false });
+    context.drawImage(preview, (width - cropWidth) / 2, (height - cropHeight) / 2, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.9, 0.75, 0.6]) {
+      const framed = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (isStudioPhoto(framed)) return framed;
+    }
+  } catch {}
+  throw Object.assign(new Error("image"), { code: "image" });
+}
+
+function report(message, error = false) {
   status.textContent = translate(message);
   status.toggleAttribute("data-error", error);
 }
 
-function setField(field, visible) {
-  const wrapper = byId(`${field}-field`);
-  wrapper.hidden = !visible;
-  wrapper.querySelector("input, select").disabled = !visible;
+function clearVideo() {
+  output.replaceChildren();
+  if (resultUrl?.startsWith("blob:")) URL.revokeObjectURL(resultUrl);
+  resultUrl = undefined;
+  resultModel = undefined;
+  updatePreviewModel();
 }
 
-function updateFields() {
-  const editsVideo = model.editing && byId("video").value.trim() !== "";
-  const hasFirstFrame = (model.frames || model.startFrame) && byId("start").files.length;
-  setField("ratio", !editsVideo && !hasFirstFrame);
-  setField("duration", model.kind === "video" && !editsVideo);
-  const hdrAvailable = model.hdr && resolution.value !== "720p";
-  setField("hdr", hdrAvailable);
-  byId("toggles").hidden = !hdrAvailable && !model.storyboard;
-}
-
-function selectModel(option) {
-  model = option;
-  byId("model-name").textContent = model.name;
-  byId("description").textContent = translate(model.description);
-  byId("prompt-help").textContent = translate(model.storyboard
-    ? 'For a storyboard, try “shot 1, 2, Wide establishing shot; shot 2, 3, Close-up of the subject;” Match the total to the duration.'
-    : "Describe the result you want. For references or edits, name the inputs using the @ labels below.");
-  prompt.placeholder = translate(model.kind === "image" ? "A museum poster with the title ‘Night Garden’…" : "A slow tracking shot through a rain-soaked garden…");
-  resolution.replaceChildren(...model.resolutions.map(value => new Option(value.toUpperCase(), value)));
-  ratio.replaceChildren(...model.ratios.map(value => new Option(value === "auto" ? translate("Auto") : value, value)));
-  duration.max = model.maxDuration ?? 5;
-  if (Number(duration.value) > Number(duration.max)) duration.value = duration.max;
-  setField("start", model.frames || model.startFrame);
-  setField("middle", model.frames);
-  setField("end", model.frames);
-  setField("references", model.references);
-  setField("elements", model.elements);
-  setField("video", model.editing);
-  setField("multi-shot", model.storyboard);
-  setField("audio", model.storyboard);
-  updateFields();
-}
-
-for (const option of models) {
-  const label = document.createElement("label");
-  label.className = "model";
-  const radio = document.createElement("input");
-  radio.type = "radio";
-  radio.name = "model";
-  radio.value = option.id;
-  radio.checked = option === model;
-  radio.addEventListener("change", () => selectModel(option));
-  const text = document.createElement("span");
-  const title = document.createElement("strong");
-  const badge = document.createElement("small");
-  title.textContent = option.name;
-  badge.textContent = translate(option.badge);
-  text.append(title, badge);
-  label.append(radio, text);
-  byId("models").append(label);
-}
-selectModel(model);
-resolution.addEventListener("change", updateFields);
-byId("video").addEventListener("input", updateFields);
-byId("start").addEventListener("change", updateFields);
-
-function errorMessage(body, fallback) {
-  const message = body?.error || fallback;
-  const durationError = message.match(/^Choose a duration from 3 to (\d+) seconds\.$/);
-  const localized = durationError ? translate("Choose a duration from 3 to {count} seconds.", { count: durationError[1] }) : translate(message);
-  return body?.falStatus ? `fal.ai HTTP ${body.falStatus}: ${localized}` : localized;
-}
-
-async function request(url, options) {
-  const response = await fetch(url, { cache: "no-store", ...options });
-  const body = await response.json().catch(() => null);
-  if (!response.ok || !body) {
-    const error = new Error(errorMessage(body, "The studio could not be reached. Try again later."));
-    error.status = response.status;
-    error.falStatus = body?.falStatus;
-    throw error;
+async function showVideo() {
+  const result = await waitForVideo(jobId, report, started);
+  clearVideo();
+  resultUrl = result.url;
+  const player = document.createElement("video");
+  player.controls = true;
+  player.autoplay = true;
+  player.muted = true;
+  player.defaultMuted = true;
+  player.playsInline = true;
+  if (jobFrame) {
+    player.classList.add("framed-video");
+    player.style.setProperty("--frame-ratio", jobFrame[0] / jobFrame[1]);
   }
-  return body;
+  player.src = resultUrl;
+  const download = document.createElement("a");
+  download.href = resultUrl;
+  if (resultUrl.startsWith("blob:")) download.download = `${result.model}.mp4`;
+  else {
+    download.target = "_blank";
+    download.rel = "noopener";
+  }
+  download.textContent = translate("영상 내려받기");
+  output.append(player, download);
+  resultModel = videoModels.find(option => option.id === result.model);
+  updatePreviewModel();
+  jobId = undefined;
+  report("영상이 완성되었습니다.");
 }
 
-async function connect() {
+async function run(create) {
+  if (busy) return;
+  busy = true;
+  updateControls();
   try {
-    session = await request(endpoint);
-    byId("connection").textContent = !session.authorized ? generationComingSoon : session.demo
-      ? translate("Demo mode · {reason} Preview settings only.", { reason: translate(session.demoReason) })
-      : translate("Live mode · Generation uses your fal.ai credits.");
-  } catch {
-    session = null;
-    byId("connection").textContent = translate("Studio connection unavailable. Refresh to retry.");
-  }
-  byId("admin-link").hidden = !!session?.authorized;
-  inputs.disabled = false;
-  studio.noValidate = !session?.authorized;
-  submit.textContent = translate(session?.demo ? "Preview request" : "Generate with Kling");
-}
-connect();
-
-function files(id) {
-  const field = byId(id);
-  return field.disabled ? [] : Array.from(field.files);
-}
-
-function encode(file) {
-  if (!file) return undefined;
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(",")[1]);
-    reader.onerror = () => reject(new Error("An image could not be read. Select it again."));
-    reader.readAsDataURL(file);
-  });
-}
-
-async function readForm() {
-  const start = files("start");
-  const middle = files("middle");
-  const end = files("end");
-  const references = files("references");
-  const value = id => byId(id).disabled ? "" : byId(id).value.trim();
-  const checked = id => !byId(id).disabled && byId(id).checked;
-  const elementIds = value("elements").split(",").map(id => id.trim()).filter(Boolean);
-  const all = [...start, ...middle, ...end, ...references];
-  if (all.reduce((bytes, file) => bytes + file.size, 0) > maxImageBytes) throw new Error("Image inputs must total 2 MB or less.");
-  if ([middle, references, elementIds].some(group => group.length > maxReferences)) throw new Error(translate("Use up to {count} middle frames, reference images, or Kling Elements per field.", { count: maxReferences }));
-  if (!start.length && (middle.length || end.length)) throw new Error("Add a first frame before adding middle or last frames.");
-  const requestBody = {
-    live: !session.demo, model: model.id, prompt: prompt.value.trim(),
-    resolution: resolution.value, ratio: ratio.value, duration: Number(duration.value),
-    hdr: checked("hdr"), audio: checked("audio"), multiShot: checked("multi-shot"),
-    elementIds, baseVideo: value("video"),
-  };
-  const [startFrame, middleFrames, endFrame, referenceImages] = await Promise.all([
-    encode(start[0]), Promise.all(middle.map(encode)), encode(end[0]), Promise.all(references.map(encode)),
-  ]);
-  return { ...requestBody, startFrame, middleFrames, endFrame, references: referenceImages };
-}
-
-function showPreview(preview) {
-  const settings = preview.settings;
-  const details = [
-    settings.resolution.toUpperCase(), settings.aspect_ratio,
-    settings.duration && translate("{count} sec", { count: settings.duration }), settings.dynamic_range && "HDR",
-    settings.multi_shot && translate("Multi-shot"), settings.audio === "native" && translate("Native audio"),
-    preview.inputs > 0 && translate(preview.inputs === 1 ? "{count} media input" : "{count} media inputs", { count: preview.inputs }),
-  ].filter(Boolean).join(" · ");
-  const line = document.createElement("p");
-  line.textContent = `${preview.model} · ${details}`;
-  output.replaceChildren(line);
-  showStatus("Demo request validated. No image or video was generated.");
-}
-
-function showMedia(outputs) {
-  for (const item of outputs) {
-    const figure = document.createElement("figure");
-    const media = document.createElement(item.type === "video" ? "video" : "img");
-    media.src = item.url;
-    if (item.type === "video") {
-      media.controls = true;
-      media.playsInline = true;
-      media.preload = "metadata";
-    } else {
-      media.alt = translate("Kling-generated still");
+    if (create) {
+      const modelId = selectedModel.id;
+      jobId = undefined;
+      started = Date.now();
+      jobFrame = frames.get(ratios.querySelector(":checked").value);
+      const original = photo.files[0];
+      if (jobFrame) report("사진을 준비하는 중…");
+      const frame = jobFrame ? await framePhoto(original, jobFrame) : original;
+      jobId = await queueVideo(modelId, frame, byId("prompt").value, report);
+      clearVideo();
+      void refreshAccess();
     }
-    const link = document.createElement("a");
-    link.href = item.url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = translate(item.type === "video" ? "Open video ↗" : "Open image ↗");
-    figure.append(media, link);
-    output.append(figure);
-  }
-}
-
-async function poll(job, attempts) {
-  check.hidden = true;
-  try {
-    for (let attempt = 0; attempt < attempts; attempt++) {
-      if (attempt > 0 || attempts > 1) await new Promise(resolve => setTimeout(resolve, 5000));
-      const result = await request(`${endpoint}?${new URLSearchParams({ taskId: job })}`);
-      if (result.status === "succeeded") {
-        pendingTask = null;
-        showMedia(result.outputs);
-        showStatus(result.outputs.length ? "Generation complete. Open the result to save a copy." : "Kling completed the job but did not return a media preview.", !result.outputs.length);
-        return;
-      }
-      if (result.status === "failed") {
-        pendingTask = null;
-        showStatus(errorMessage(result, "Kling could not generate this result. Review the prompt or inputs and try again."), true);
-        return;
-      }
-      showStatus(result.status === "submitted" ? "Queued with Kling…" : "Kling is generating your result…");
-    }
-    showStatus("Still waiting on Kling. You can check this task again without starting a new one.");
+    await showVideo();
   } catch (error) {
-    showStatus(error.message, true);
+    if (error.code === "submit") jobId = undefined;
+    if (error.code === "limit") report("");
+    else report(videoErrorMessage(error), true);
   } finally {
-    check.hidden = !pendingTask;
-    submit.disabled = !!pendingTask;
+    busy = false;
+    updateControls();
+    void refreshAccess();
   }
 }
 
-studio.addEventListener("submit", async event => {
+form.addEventListener("submit", event => {
   event.preventDefault();
-  if (submit.disabled) return;
-  submit.disabled = true;
-  try {
-    if (!session?.authorized) await connect();
-    if (!session?.authorized) {
-      showGenerationComingSoon();
-      return;
-    }
-    output.replaceChildren();
-    showStatus(session.demo ? "Validating demo settings…" : "Submitting your request to Kling…");
-    const body = await readForm();
-    const result = await request(endpoint, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
-    if (result.demo) showPreview(result.preview);
-    else {
-      pendingTask = result.taskId;
-      showStatus("Queued with Kling. Keep this tab open to see the result.");
-      await poll(pendingTask, 36);
-    }
-  } catch (error) {
-    showStatus(error.message, true);
-    if (error.status === 401 && !error.falStatus) {
-      showGenerationComingSoon();
-      await connect();
-    }
-  } finally {
-    submit.disabled = !!pendingTask;
-  }
+  if (canGenerate()) void run(true);
 });
-
-check.addEventListener("click", () => { if (pendingTask) poll(pendingTask, 1); });
+retryAccess.addEventListener("click", refreshAccess);
+check.addEventListener("click", () => { if (jobId) void run(false); });
+watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
+void refreshAccess();

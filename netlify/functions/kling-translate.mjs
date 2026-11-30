@@ -1,4 +1,4 @@
-import { hasAdminSession } from "../lib/admin-session.mjs";
+import { hasAdminSession } from "./gallery.mjs";
 
 const maxPromptLength = 2500;
 const maxBodySize = 16 * 1024;

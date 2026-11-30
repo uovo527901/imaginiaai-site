@@ -2,8 +2,8 @@ import { homeText } from "../homepage-copy.mjs";
 import { copyCatalog } from "../site-language.mjs";
 
 export const academyText = copyCatalog(`
-ImaginiaAI Academy에서 첫 영상 만들기부터 카메라 연출, 캐릭터 유지, 홈페이지 공개까지 7개 레슨으로 배워 보세요.|Learn to make your first video, direct the camera, keep characters consistent, and publish to your site in seven lessons.|全7レッスンで、初めての動画制作からカメラ演出、キャラクターの一貫性、ウェブサイトでの公開まで学べます。|通过七节课学习制作首部视频、设计运镜、保持角色一致性，以及在网站上发布作品。|En sept leçons, créez votre première vidéo, dirigez la caméra, gardez vos personnages cohérents et publiez sur votre site.
-Academy / 배우기 · ImaginiaAI|Academy · ImaginiaAI|アカデミー · ImaginiaAI|学院 · ImaginiaAI|Académie · ImaginiaAI
+toastai Academy에서 첫 영상 만들기부터 카메라 연출, 캐릭터 유지, 홈페이지 공개까지 7개 레슨으로 배워 보세요.|Learn to make your first video, direct the camera, keep characters consistent, and publish to your site in seven lessons.|全7レッスンで、初めての動画制作からカメラ演出、キャラクターの一貫性、ウェブサイトでの公開まで学べます。|通过七节课学习制作首部视频、设计运镜、保持角色一致性，以及在网站上发布作品。|En sept leçons, créez votre première vidéo, dirigez la caméra, gardez vos personnages cohérents et publiez sur votre site.
+Academy / 배우기 · toastai|Academy · toastai|アカデミー · toastai|学院 · toastai|Académie · toastai
 본문으로 건너뛰기|Skip to main content|本文へ移動|跳转到正文|Aller au contenu principal
 주 메뉴|Main menu|メインメニュー|主菜单|Menu principal
 갤러리|Gallery|ギャラリー|画廊|Galerie
@@ -18,7 +18,7 @@ AI 영상,|AI video:|AI動画を|AI 视频，|Vidéo IA :
 레슨 06 · 로봇 전투|Lesson 06 · Robot battle|レッスン06 · ロボットバトル|第 06 课 · 机器人对战|Leçon 06 · Combat de robots
 Curriculum|Curriculum|カリキュラム|课程大纲|Programme
 7개 레슨 한눈에 보기|Seven lessons at a glance|全7レッスンの概要|七节课一览|Les sept leçons en un coup d’œil
-ImaginiaAI 예시 영상 4편으로 연출을 살펴보고, 프롬프트를 바꿔 나만의 장면을 만들어 보세요. 90분에는 실습 시간도 포함돼요.|Study the direction in four ImaginiaAI example videos, then change the prompts to create your own scenes. The 90 minutes include practice time.|ImaginiaAIのサンプル動画4本で演出を学び、プロンプトを変えて自分だけのシーンを作りましょう。90分には実習時間も含まれます。|通过四部 ImaginiaAI 示例视频学习如何导演，再修改提示词，制作自己的场景。90 分钟包括实操时间。|Étudiez la mise en scène de quatre vidéos ImaginiaAI, puis modifiez les prompts pour créer vos propres scènes. Les 90 minutes incluent la pratique.
+toastai 예시 영상 4편으로 연출을 살펴보고, 프롬프트를 바꿔 나만의 장면을 만들어 보세요. 90분에는 실습 시간도 포함돼요.|Study the direction in four toastai example videos, then change the prompts to create your own scenes. The 90 minutes include practice time.|toastaiのサンプル動画4本で演出を学び、プロンプトを変えて自分だけのシーンを作りましょう。90分には実習時間も含まれます。|通过四部 toastai 示例视频学习如何导演，再修改提示词，制作自己的场景。90 分钟包括实操时间。|Étudiez la mise en scène de quatre vidéos toastai, puis modifiez les prompts pour créer vos propres scènes. Les 90 minutes incluent la pratique.
 레슨 목차|Lesson contents|レッスンの目次|课程目录|Sommaire des leçons
 Course Index|Course Index|レッスン目次|课程目录|Sommaire du cours
 첫 영상 만들기|Make your first video|初めての動画を作る|制作第一部视频|Créer votre première vidéo
@@ -62,7 +62,7 @@ Course Index|Course Index|レッスン目次|课程目录|Sommaire du cours
 참고 이미지와 동일한 가상 인물. 짧은 검은 머리, 둥근 안경, 노란 우비를 유지한다. 창가에서 바깥을 바라보는 모습을 옆모습으로 담는다. 부드러운 아침빛, 5초.|The same fictional character as in the reference image: short black hair, round glasses, and a yellow raincoat. Show them in profile, looking out a window. Soft morning light, five seconds.|参考画像と同じ架空の人物。短い黒髪、丸い眼鏡、黄色いレインコートを保つ。窓から外を見る横顔を映す。柔らかな朝の光、5秒。|与参考图相同的虚构人物，保留黑色短发、圆眼镜和黄色雨衣。从侧面拍摄其在窗边看向外面的样子。柔和的晨光，五秒。|Le même personnage fictif que sur l’image de référence : cheveux noirs courts, lunettes rondes et imperméable jaune. Filmez-le de profil, regardant par la fenêtre. Lumière douce du matin, cinq secondes.
 정면과 옆모습을 각각 만든 뒤 얼굴과 안경이 유지되는지 비교하세요. 완성한 MP4, 작품 제목, 한 줄 설명을 준비해 자신의 홈페이지에 올려 보세요.|Make a face-on shot and a profile shot, then compare the face and glasses. Prepare the final MP4, title, and a one-line description to post on your website.|正面と横顔のカットを作り、顔と眼鏡が維持されているか比べます。完成したMP4、作品タイトル、一行の説明を用意して、自分のウェブサイトに公開しましょう。|分别制作正面和侧面镜头，对比面容和眼镜是否保持一致。准备 MP4、作品标题和一句简介，并发布到自己的网站。|Créez un plan de face et un de profil, puis comparez le visage et les lunettes. Préparez le MP4 final, le titre et une courte description pour votre site.
 홈페이지 공개 순서|How to publish on your website|ウェブサイトで公開する手順|网站发布步骤|Publier sur votre site
-편집 권한이 있는 홈페이지에 MP4를 업로드하세요. 이 실습은 ImaginiaAI 갤러리에 영상을 제출하는 기능이 아니에요.|Upload the MP4 to a website you can edit. This exercise does not submit the video to the ImaginiaAI gallery.|編集権限のあるウェブサイトにMP4をアップロードします。この実習はImaginiaAIギャラリーへの投稿機能ではありません。|将 MP4 上传到你有编辑权限的网站。本练习不会将视频提交到 ImaginiaAI 画廊。|Importez le MP4 sur un site que vous pouvez modifier. Cet exercice n’envoie pas la vidéo à la galerie ImaginiaAI.
+편집 권한이 있는 홈페이지에 MP4를 업로드하세요. 이 실습은 toastai 갤러리에 영상을 제출하는 기능이 아니에요.|Upload the MP4 to a website you can edit. This exercise does not submit the video to the toastai gallery.|編集権限のあるウェブサイトにMP4をアップロードします。この実習はtoastaiギャラリーへの投稿機能ではありません。|将 MP4 上传到你有编辑权限的网站。本练习不会将视频提交到 toastai 画廊。|Importez le MP4 sur un site que vous pouvez modifier. Cet exercice n’envoie pas la vidéo à la galerie toastai.
 동영상 블록에 파일을 넣거나, HTML에 다음처럼 추가하세요. 파일 경로는 업로드한 영상 주소로 바꾸세요.|Add the file to a video block, or use the HTML below. Replace the path with the uploaded video’s URL.|動画ブロックにファイルを入れるか、下の例のようにHTMLに追加します。ファイルのパスはアップロードした動画のURLに置き換えてください。|将文件添加到视频模块，或使用下方的 HTML。将路径替换为上传后的视频地址。|Ajoutez le fichier à un bloc vidéo ou utilisez le code HTML ci-dessous. Remplacez le chemin par l’adresse de la vidéo importée.
 제목과 한 줄 설명을 적고 공개한 뒤, 휴대폰에서 영상이 재생되는지 확인하세요.|Add a title and a one-line description, publish, and check that the video plays on your phone.|タイトルと一行の説明を書いて公開し、スマートフォンで再生できるか確認しましょう。|添加标题和一句简介后发布，再确认视频能否在手机上播放。|Ajoutez un titre et une courte description, publiez et vérifiez que la vidéo se lit sur votre téléphone.
 Certificate of Completion|Certificate of Completion|修了証|结业证书|Certificat de fin de cours
@@ -72,9 +72,9 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 7개 레슨과 과제를 모두 완료했어요.|I completed all seven lessons and assignments.|全7レッスンと課題を完了しました。|我已完成全部七节课和练习。|J’ai terminé les sept leçons et leurs exercices.
 수료증 인쇄 / PDF 저장|Print certificate / Save as PDF|修了証を印刷 / PDFで保存|打印证书 / 保存为 PDF|Imprimer le certificat / Enregistrer en PDF
 인쇄용 수료증|Printable certificate|印刷用修了証|可打印证书|Certificat à imprimer
-위 사람은 ImaginiaAI Academy의 AI 영상 입문 과정|The person named above has completed ImaginiaAI Academy’s introductory AI video course, including|上記の方はImaginiaAI AcademyのAI動画入門コースにて|以上学员已完成 ImaginiaAI Academy 的 AI 视频入门课程，包含|La personne nommée ci-dessus a terminé le cours d’introduction à la vidéo IA d’ImaginiaAI Academy, comprenant
+위 사람은 toastai Academy의 AI 영상 입문 과정|The person named above has completed toastai Academy’s introductory AI video course, including|上記の方はtoastai AcademyのAI動画入門コースにて|以上学员已完成 toastai Academy 的 AI 视频入门课程，包含|La personne nommée ci-dessus a terminé le cours d’introduction à la vidéo IA d’toastai Academy, comprenant
 7개 레슨과 실습 과제를 모두 마쳤습니다.|all seven lessons and practical assignments.|全7レッスンと実習課題を修了しました。|全部七节课和实操练习。|les sept leçons et leurs exercices pratiques.
-자율 학습 확인용 · ImaginiaAI Academy|Record of independent study · ImaginiaAI Academy|自主学習の確認用 · ImaginiaAI Academy|自主学习记录 · ImaginiaAI Academy|Attestation d’apprentissage autonome · ImaginiaAI Academy
+자율 학습 확인용 · toastai Academy|Record of independent study · toastai Academy|自主学習の確認用 · toastai Academy|自主学习记录 · toastai Academy|Attestation d’apprentissage autonome · toastai Academy
 복사됨|Copied|コピーしました|已复制|Copié
 프롬프트를 복사했어요.|Prompt copied.|プロンプトをコピーしました。|已复制提示词。|Prompt copié.
 텍스트 선택됨|Text selected|テキストを選択しました|已选择文本|Texte sélectionné
@@ -82,4 +82,167 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 이름을 입력해 주세요.|Enter your name.|名前を入力してください。|请输入姓名。|Saisissez votre nom.
 레슨 {number}:|Lesson {number}:|レッスン{number}：|第 {number} 课：|Leçon {number} :
 {number}분|{number} min|{number}分|{number} 分钟|{number} min
+사진 한 장에서 광고와 영화까지. toastai Academy의 영상 강의와 도구 가이드를 둘러보세요.|Explore video lessons and tool guides, from a single photo to a full film.|写真一枚から広告や映画まで、動画レッスンとツールガイドをご覧ください。|从一张照片到广告和电影，探索视频课程和工具指南。|D’une photo à un film, explorez les leçons vidéo et les guides d’outils.
+오늘 뭐 만들까?|What will you make today?|今日は何を作ろう？|今天做什么？|Que créer aujourd’hui ?
+사진 한 장에서 한 편의 영상까지. 만들고 싶은 것부터 골라 보세요.|From one photo to a finished video. Pick what you want to make.|写真一枚から一本の動画まで。作りたいものを選んで始めましょう。|从一张照片到一部短片，先选想做的内容吧。|D’une photo à une vidéo : choisissez ce que vous voulez créer.
+사진 1장으로 영상 만들기|Turn one photo into a video|写真1枚から動画を作る|用一张照片制作视频|Créer une vidéo à partir d’une photo
+영화 같은 영상 만들기|Make a cinematic video|映画のような動画を作る|制作电影感视频|Créer une vidéo cinématographique
+광고 영상 만들기|Make a video ad|動画広告を作る|制作视频广告|Créer une publicité vidéo
+새로 나왔어요|What’s new|新着情報|最新内容|Nouveautés
+얼굴 안 바뀌게 만들기|Keep the same face|顔を変えずに作る|保持面部一致|Garder le même visage
+사진 얼굴 그대로 영상 만들기|Use the same face from a photo in your video|写真の顔をそのまま動画に|在视频中保留照片中的面孔|Retrouvez dans la vidéo le visage de la photo
+30초 영상, 프레임 편집|30-second video and frame editing|30秒動画とフレーム編集|30 秒视频与帧编辑|Vidéo de 30 secondes et montage des images
+배경 바꾸기|Change the background|背景を変える|更换背景|Changer l’arrière-plan
+영상 배경만 바꾸기|Replace only the video background|動画の背景だけを変える|只替换视频背景|Remplacez uniquement l’arrière-plan
+도구로 시작하기|Get started with tools|ツールで始める|从工具开始|Bien démarrer avec les outils
+스토리보드 + 영화 영상|Storyboards and cinematic video|絵コンテと映画風の動画|分镜与电影感视频|Storyboard et vidéo cinématographique
+영상 비율 바꾸기 (16:9, 세로)|Reframe your video (16:9 or vertical)|動画の比率を変更（16:9・縦型）|调整视频比例（16:9 或竖屏）|Recadrez la vidéo (16:9 ou vertical)
+24개 언어로 더빙|Dub into 24 languages|24言語で吹き替え|为视频配上 24 种语言|Doublez en 24 langues
+빛 바꾸기|Change the lighting|照明を変える|改变光线|Modifiez l’éclairage
+입 모양 맞추기|Sync mouth movements|口の動きを合わせる|同步口型|Synchronisez les lèvres
+영감 얻기|Inspirations|インスピレーション|灵感|Inspirations
+전체|All|すべて|全部|Tout
+영감 얻기 페이지|Inspiration pages|インスピレーションのページ|灵感分页|Pages d’inspiration
+{number}페이지|Page {number}|{number}ページ|第 {number} 页|Page {number}
+이전|Previous|前へ|上一页|Précédent
+다음|Next|次へ|下一页|Suivant
+새 카드 올리기|Upload a new card|新しいカードを投稿|上传新卡片|Publier une nouvelle carte
+새 카드를 올려 이 페이지를 채워 보세요.|Upload a new card to start this page.|新しいカードを投稿して、このページを始めましょう。|上传新卡片来开启此页。|Publiez une nouvelle carte pour commencer cette page.
+마케팅 및 광고|Marketing and ads|マーケティングと広告|营销与广告|Marketing et publicité
+영화 & 스토리|Film & story|映画とストーリー|电影与故事|Films et récits
+제품 하나로 만드는 광고|One product, one ad|商品ひとつで作る広告|用一件产品制作广告|Une publicité pour un produit
+첫 컷부터 제품에 시선을 모으는 3컷 광고.|A three-shot ad that puts the product first.|最初のカットから商品に注目が集まる3カット広告。|从第一镜就突出产品的三镜头广告。|Une publicité en trois plans qui met le produit en avant dès le début.
+세로형 제품 릴스|Vertical product reels|縦型の商品リール|竖屏产品短片|Reels produit verticaux
+가로 영상을 세로 화면에 다시 담아 보세요.|Reframe a landscape video for vertical viewing.|横動画を縦画面に収め直しましょう。|把横屏视频重新构图为竖屏。|Recadrez une vidéo horizontale au format vertical.
+한 장으로 만드는 브랜드 필름|A brand film from one still|写真一枚から作るブランド映像|用一张照片制作品牌短片|Un film de marque à partir d’une image
+사진에 움직임을 더해 첫 영상 만들기.|Add motion to a photo to make your first video.|写真に動きを加えて初めての動画を作りましょう。|给照片加上动态，制作首个视频。|Animez une photo pour créer votre première vidéo.
+제품 뒤의 공간 바꾸기|Change the space behind a product|商品の背景を変える|更换产品背后的空间|Changez le décor derrière le produit
+제품은 그대로, 배경만 새롭게.|Same product, new background.|商品はそのまま、背景だけを変えます。|产品不变，只换背景。|Même produit, nouvel arrière-plan.
+빛으로 분위기 만들기|Set the mood with light|光で雰囲気を作る|用光线营造氛围|Créez une ambiance avec la lumière
+조명으로 제품의 질감을 살려 보세요.|Use lighting to bring out a product’s texture.|照明で商品の質感を引き出しましょう。|用照明凸显产品的质感。|Utilisez l’éclairage pour révéler la texture du produit.
+해외 고객에게 닿는 영상|Make a video for an international audience|海外の視聴者に届く動画|面向海外客户的视频|Une vidéo pour un public international
+현지 언어에 맞는 목소리와 자막 고르기.|Choose a voice and subtitles for the target language.|対象の言語に合う音声と字幕を選びましょう。|为目标语言选择合适的配音和字幕。|Choisissez une voix et des sous-titres dans la langue cible.
+말하는 브랜드 캐릭터|A talking brand character|話すブランドキャラクター|会说话的品牌角色|Un personnage de marque qui parle
+짧은 대사를 입 모양과 맞춰 보세요.|Match a short line to the character’s mouth movements.|短いセリフを口の動きに合わせましょう。|将简短台词与角色口型同步。|Synchronisez une courte réplique avec les lèvres du personnage.
+밤의 도시를 영화처럼|A cinematic city at night|夜の街を映画のように|拍出电影感的夜城|Une ville de nuit comme au cinéma
+구도와 빛으로 장면의 분위기 만들기.|Set the mood with composition and lighting.|構図と光で場面の雰囲気を作りましょう。|用构图和光线营造场景氛围。|Créez une ambiance par le cadrage et la lumière.
+장면이 바뀌어도 같은 인물|One character across scenes|場面が変わっても同じ人物|跨场景保持同一人物|Le même personnage d’une scène à l’autre
+시점이 달라져도 얼굴을 유지하는 연습.|Practice keeping a face consistent at different angles.|角度が変わっても顔を保つ練習です。|练习在不同角度保持面部一致。|Entraînez-vous à garder le même visage sous plusieurs angles.
+세 컷으로 들려주는 이야기|Tell a story in three shots|3カットで語る物語|用三镜头讲故事|Racontez une histoire en trois plans
+시작, 전환, 결말을 스토리보드에 담기.|Storyboard the opening, turn, and ending.|始まり、転換、結末を絵コンテにしましょう。|在分镜中安排开端、转折与结尾。|Esquissez le début, le tournant et la fin sur un storyboard.
+고속도로 위의 재난 영화|A highway disaster film|高速道路の災害映画|公路灾难片|Un film catastrophe sur l’autoroute
+평온한 장면에서 긴장감을 쌓아 보세요.|Build tension from a calm opening.|穏やかな場面から緊張感を高めましょう。|从平静的开场逐步营造紧张感。|Faites monter la tension à partir d’une scène calme.
+로봇의 한 장면|A robot action shot|ロボットのアクションシーン|机器人的动作场景|Un plan d’action avec un robot
+동작이 또렷이 보이는 액션 컷 만들기.|Create an action shot with clear movement.|動きがはっきり伝わるアクションカットを作りましょう。|制作动作清晰的镜头。|Créez un plan d’action où le mouvement est lisible.
+해변에서 시작되는 이야기|A story that starts on the beach|海辺で始まる物語|从海边开始的故事|Une histoire qui commence à la plage
+짧은 클립을 연결해 30초 장면 구성하기.|Join short clips into a 30-second scene.|短いクリップをつないで30秒の場面を作りましょう。|拼接短片段，组成一段 30 秒的场景。|Assemblez des clips courts en une scène de 30 secondes.
+전체 커리큘럼 보기|View the full curriculum|全レッスンを見る|查看全部课程|Voir le programme complet
+아카데미로 돌아가기|Back to Academy|アカデミーに戻る|返回学院|Retour à l’académie
+이 페이지에는 선택한 카테고리의 카드가 없어요.|No cards in this category on this page.|このページには選択したカテゴリーのカードがありません。|这一页没有所选分类的卡片。|Aucune carte de cette catégorie sur cette page.
+아침을 여는 커피 광고|A coffee ad to start the morning|朝を迎えるコーヒー広告|开启清晨的咖啡广告|Une publicité café pour bien commencer la journée
+따뜻한 증기와 잔에 닿는 빛으로 첫 모금을 상상하게 해요.|Use rising steam and light on the cup to evoke the first sip.|湯気とカップに当たる光で、最初のひと口を想像させましょう。|用热气和杯上的光线，让观众想象第一口咖啡。|La vapeur et la lumière sur la tasse évoquent la première gorgée.
+스니커즈의 첫 발걸음|First steps in a pair of sneakers|スニーカーの最初の一歩|运动鞋迈出的第一步|Les premiers pas en baskets
+발의 움직임을 따라가며 신발의 실루엣을 보여 주세요.|Follow the footwork to reveal the shoe’s silhouette.|足の動きを追いながら、靴のシルエットを見せましょう。|跟随脚步，展现鞋子的轮廓。|Suivez les pas pour révéler la silhouette de la chaussure.
+빛으로 보여 주는 스킨케어|Skincare in a new light|光で見せるスキンケア|用光线呈现护肤品|Le soin de la peau sous un autre éclairage
+병의 반사광을 바꿔 제품의 질감을 강조해요.|Shift the reflections on the bottle to bring out its texture.|ボトルの反射を変えて、製品の質感を強調しましょう。|改变瓶身的反光，突出产品质感。|Variez les reflets sur le flacon pour faire ressortir sa texture.
+열기 전부터 궁금한 언박싱|An unboxing that builds anticipation|開ける前から気になる開封動画|开箱前就让人好奇|Un déballage qui éveille la curiosité
+겉모습, 개봉, 제품 공개를 세 컷에 담아 보세요.|Give the box, the opening, and the reveal a shot each.|箱の外観、開封、商品の登場を一カットずつ撮りましょう。|用三个镜头拍摄外盒、开箱和产品亮相。|Consacrez un plan à la boîte, un à l’ouverture et un au produit.
+동네 카페 오픈 소식|A neighborhood café opens|街のカフェがオープン|街区咖啡馆开业|Un café de quartier ouvre ses portes
+매장 사진에 움직임을 더해 짧은 초대 영상을 만들어요.|Animate a photo of the shop to make a short video invitation.|店内写真に動きを加えて、短い招待動画にしましょう。|让店铺照片动起来，制作一段简短的邀请视频。|Animez une photo du café pour créer une courte invitation vidéo.
+한 컷으로 떠나는 여행|A getaway in a single shot|ワンカットで旅に出る|一个镜头开启旅行|Une escapade en un seul plan
+풍경에서 여행지의 이름으로 이어지는 티저를 만들어요.|Cut from the scenery to the destination’s name in a short teaser.|風景から旅先の名前につながる短い予告を作りましょう。|制作一段从风景切到目的地名称的预告片。|Créez une bande-annonce qui passe du paysage au nom de la destination.
+대표의 짧은 첫인사|A quick hello from the founder|代表の短いあいさつ|创始人的简短问候|Un mot de bienvenue de la personne à l’origine de la marque
+한 문장의 인사말을 자연스러운 표정과 입 모양에 맞춰요.|Match a one-line greeting to a natural expression and lip movements.|一言のあいさつを自然な表情と口の動きに合わせましょう。|让一句问候与自然的表情和口型同步。|Synchronisez une courte salutation avec une expression naturelle et le mouvement des lèvres.
+카메라 디테일 한 바퀴|A tour of a camera’s details|カメラの細部をひと巡り|环视相机细节|Le tour des détails d’un appareil photo
+렌즈와 다이얼을 천천히 훑으며 제품의 특징을 보여 주세요.|Glide past the lens and dials to showcase the camera’s features.|レンズとダイヤルをゆっくりなぞって、製品の特徴を見せましょう。|缓慢扫过镜头和拨盘，展示相机的特点。|Glissez le long de l’objectif et des molettes pour présenter l’appareil.
+제품 하나, 배경 세 가지|One product, three backgrounds|商品ひとつ、背景三つ|一个产品，三种背景|Un produit, trois arrière-plans
+같은 제품을 세 가지 배경에 놓고 분위기를 비교해요.|Place the same product against three backdrops and compare the mood.|同じ商品を三つの背景に置いて、雰囲気を比べましょう。|把同一个产品放在三种背景中，比较不同的氛围。|Placez le même produit dans trois décors pour comparer les ambiances.
+반복해서 보고 싶은 패션 릴스|A fashion reel worth replaying|何度も見たくなるファッションリール|值得反复观看的时尚短片|Un reel de mode à revoir en boucle
+첫 발걸음과 마지막 포즈를 연결해 매끄러운 루프를 만들어요.|Connect the first step and last pose for a seamless loop.|最初の一歩と最後のポーズをつないで、なめらかにループさせましょう。|连接第一步和最后一个姿势，做成无缝循环。|Reliez le premier pas à la dernière pose pour une boucle fluide.
+햇빛이 달라지는 공간 광고|An interior ad with shifting sunlight|日差しが変わる空間広告|阳光变化的空间广告|Une publicité d’intérieur où la lumière évolue
+같은 공간을 아침과 오후의 빛으로 연출해요.|Show the same room in morning and afternoon light.|同じ部屋を朝と午後の光で演出しましょう。|让同一个空间分别呈现早晨和下午的光线。|Montrez la même pièce dans la lumière du matin et de l’après-midi.
+숲길에서 보여 주는 아웃도어 제품|Outdoor gear on a forest trail|森の小道で見せるアウトドア用品|在林间小径展示户外装备|De l’équipement de plein air sur un sentier forestier
+풍경, 사용 장면, 제품 클로즈업을 한 흐름으로 묶어요.|Combine scenery, a demonstration, and a product close-up.|風景、使用シーン、商品のクローズアップをつなぎましょう。|串联风景、使用画面和产品特写。|Reliez le paysage, une démonstration et un gros plan du produit.
+도시 매장의 하루|A day in a city shop|街のお店の一日|城市商店的一天|Une journée dans une boutique en ville
+가게가 열리는 순간부터 저녁 거리까지 짧게 연결해요.|Cut from the shop opening to the street at dusk.|開店の瞬間から夕暮れの街まで短くつなぎましょう。|用短镜头串联店铺开门到傍晚街景。|Passez de l’ouverture de la boutique à la rue au crépuscule.
+메뉴 하나를 담은 세로 영상|A vertical video for one menu item|メニュー一品の縦型動画|一道菜单菜品的竖屏短片|Une vidéo verticale pour un plat à la carte
+세로 화면 중앙에 음식과 메뉴 이름이 들어오게 구성해요.|Frame the dish and its name in the center of the vertical shot.|縦画面の中央に料理とメニュー名が収まるように構成しましょう。|把食物和菜名安排在竖屏中央。|Cadrez le plat et son nom au centre de l’image verticale.
+나라별로 바꾸는 광고 내레이션|Ad narration for different countries|国ごとに変える広告ナレーション|面向各国的广告旁白|Une voix publicitaire adaptée à chaque pays
+같은 편집에 여러 언어의 목소리를 입혀 비교해요.|Try several languages over the same edit and compare the result.|同じ編集に複数の言語の声を重ねて比べましょう。|为同一段剪辑配上多种语言的声音，再比较效果。|Essayez plusieurs langues sur le même montage et comparez le résultat.
+바닷바람을 담은 여름 캠페인|A summer campaign with a sea breeze|潮風を感じる夏のキャンペーン|带着海风的夏日活动|Une campagne d’été au parfum d’air marin
+잔잔한 풍경과 짧은 문구를 조합해 계절감을 살려요.|Pair a tranquil landscape with a short line to evoke summer.|穏やかな風景に短いコピーを合わせ、夏らしさを出しましょう。|搭配宁静的风景和简短的文案，营造夏日气息。|Associez un paysage paisible à une phrase courte pour évoquer l’été.
+벚꽃 소녀|The girl and the cherry blossoms|桜と少女|樱花少女|La fille et les cerisiers en fleurs
+꽃잎의 움직임과 인물의 시선으로 봄날의 장면을 그려요.|Use drifting petals and the character’s gaze to sketch a spring scene.|舞う花びらと人物の視線で春の場面を描きましょう。|用飘落的花瓣和人物的目光描绘春日场景。|Évoquez le printemps par les pétales qui volent et le regard du personnage.
+픽사 아이들|Pixar kids|ピクサーの子どもたち|皮克斯的孩子们|Les enfants de Pixar
+아이들의 표정과 반응을 세 컷에 담아 이야기를 전해요.|Tell a story in three shots through the kids’ expressions and reactions.|子どもたちの表情と反応を三つのカットに収めて、物語を伝えましょう。|用三个镜头捕捉孩子们的表情和反应，讲述故事。|Racontez une histoire en trois plans à travers les expressions et réactions des enfants.
+안개가 걷히는 숲길|Mist lifting on a forest trail|霧が晴れる森の小道|雾气散去的林间小径|La brume se lève sur un sentier forestier
+앞뒤 나무의 움직임으로 숲의 깊이를 만들어 보세요.|Create depth using the movement of trees in the foreground and background.|手前と奥の木々の動きで、森の奥行きを作りましょう。|让前后景的树木产生不同的运动，表现森林的纵深。|Donnez de la profondeur à la forêt en animant les arbres à l’avant et à l’arrière-plan.
+창가에서 건네는 작별 인사|A farewell at the window|窓辺で告げる別れ|窗边的告别|Un adieu à la fenêtre
+같은 인물의 시선과 표정으로 말 없는 작별을 표현해요.|Convey a silent farewell through the same character’s gaze and expression.|同じ人物の視線と表情で、言葉のない別れを表現しましょう。|通过同一个人物的目光和表情，呈现无声的告别。|Exprimez un adieu silencieux par le regard et l’expression du même personnage.
+텅 빈 방에 남은 기억|Memories in an empty room|空っぽの部屋に残る記憶|空房间里留下的记忆|Des souvenirs dans une pièce vide
+인물은 그대로 두고 공간만 바꿔 현재와 과거를 오가요.|Move between present and past by changing the room, not the character.|人物はそのまま、部屋だけを変えて現在と過去を行き来しましょう。|保留人物，只改变空间，让叙事在现在和过去之间切换。|Passez du présent au passé en changeant la pièce, mais pas le personnage.
+아무도 모르는 곳으로|Somewhere no one knows|誰も知らない場所へ|前往无人知晓之地|Vers un lieu inconnu
+도로, 언덕, 도착 장면으로 짧은 여정의 리듬을 만들어요.|Set the rhythm of a short journey with a road, a hill, and an arrival shot.|道、丘、到着のカットで短い旅のリズムを作りましょう。|用道路、山丘和抵达的镜头建立一段短途旅程的节奏。|Donnez du rythme à un court voyage avec une route, une colline et un plan d’arrivée.
+파도 앞에 선 사람|Facing the waves|波の前に立つ人|站在海浪前的人|Face aux vagues
+세로 구도로 인물과 수평선을 한 화면에 담아 보세요.|Fit the figure and the horizon into one vertical shot.|人物と水平線を一つの縦型カットに収めましょう。|用竖屏构图同时容纳人物和天际线。|Cadrez le personnage et l’horizon dans un même plan vertical.
+막차가 지나간 뒤|After the last train|終電が過ぎたあと|末班车过后|Après le dernier train
+도시의 빛이 하나씩 사라지는 밤 장면을 연출해요.|Stage a night scene where the city lights go out one by one.|街の明かりが一つずつ消える夜の場面を演出しましょう。|呈现城市灯光在夜里逐一熄灭的场景。|Mettez en scène une ville dont les lumières s’éteignent une à une.
+두 잔의 커피, 한 번의 만남|Two coffees, one encounter|コーヒー二杯、ひとつの出会い|两杯咖啡，一次相遇|Deux cafés, une rencontre
+소품에서 인물의 반응으로 이어지는 시선의 흐름을 만들어요.|Guide the viewer’s eye from a prop to a character’s reaction.|小物から人物の反応へ、視線を誘導しましょう。|把观众的视线从道具引向人物的反应。|Guidez le regard du spectateur d’un accessoire à la réaction du personnage.
+바다 끝에서 온 편지|A letter from beyond the sea|海の向こうから届いた手紙|来自海那边的信|Une lettre venue du large
+바닷가 풍경에 편지를 읽는 목소리를 더해요.|Layer a voice reading the letter over seaside footage.|海辺の風景に手紙を読む声を重ねましょう。|给海边的画面配上读信的声音。|Superposez à un paysage côtier la voix qui lit la lettre.
+오래된 카메라 속 단서|A clue in an old camera|古いカメラに残された手がかり|旧相机里的线索|Un indice dans un vieil appareil photo
+카메라의 시점과 인물의 반응을 교차해 긴장감을 쌓아요.|Build tension by cutting between the camera’s point of view and the character’s reaction.|カメラの視点と人物の反応を交互に見せて、緊張感を高めましょう。|交替呈现相机视角和人物反应，积累紧张感。|Alternez le point de vue de l’appareil et la réaction du personnage pour créer la tension.
+같은 얼굴, 다른 시간|Same face, different times|同じ顔、違う時間|同一张脸，不同的时间|Même visage, autre époque
+배경과 조명이 달라도 인물이 이어져 보이게 만들어요.|Keep the character recognizable as the setting and lighting change.|背景や照明が変わっても、同じ人物に見えるようにしましょう。|即使背景和光线改变，也让人物保持连贯。|Gardez le personnage reconnaissable malgré les changements de décor et d’éclairage.
+언덕 위 첫 햇살|First light on the hill|丘に差す最初の光|山丘上的第一缕阳光|Première lumière sur la colline
+그림자가 짧아지며 하루가 시작되는 느낌을 표현해요.|Let the shortening shadows suggest the start of a new day.|短くなる影で、一日の始まりを表現しましょう。|用逐渐缩短的影子表现新一天的开始。|Faites sentir le début d’une journée à travers les ombres qui raccourcissent.
+숲속에서 깨어난 꿈|A dream that wakes in the woods|森の中で目覚めた夢|在森林里醒来的梦|Un rêve s’éveille en forêt
+정지된 풍경에 작은 움직임을 더해 꿈의 시작을 만들어요.|Begin the dream with a hint of movement in a still landscape.|静かな風景に小さな動きを加えて、夢の始まりを描きましょう。|给静止的风景加上一点动感，描绘梦的开始。|Amorcez le rêve par un léger mouvement dans un paysage immobile.
+새벽에 울린 전화|A phone rings before dawn|夜明け前に鳴った電話|凌晨响起的电话|Un appel avant l’aube
+짧은 대사와 인물의 입 모양을 맞춰 통화 장면을 연출해요.|Sync a short line to the character’s lips to stage the phone call.|短いセリフを人物の口の動きに合わせ、通話シーンを演出しましょう。|让简短的台词与人物口型同步，呈现通话场景。|Synchronisez une courte réplique avec les lèvres du personnage pour mettre en scène l’appel.
+도시 위로 올라가는 엔딩|An ending that rises above the city|街の上へ昇るエンディング|升到城市上方的结尾|Un dernier plan qui s’élève au-dessus de la ville
+거리에서 하늘로 시선을 옮기며 이야기의 마지막 컷을 잡아요.|Move the viewer’s gaze from the street to the sky in the final shot.|最後のカットで、視線を通りから空へ移しましょう。|在最后一个镜头中，把视线从街道移向天空。|Faites passer le regard de la rue au ciel dans le dernier plan.
+가이드를 찾을 수 없어요.|Guide not found.|ガイドが見つかりません。|未找到指南。|Guide introuvable.
+아카데미에서 다른 강의를 골라 보세요.|Choose another lesson in the Academy.|アカデミーで別のレッスンを選んでください。|请在学院选择其他课程。|Choisissez une autre leçon dans l’académie.
+도구 가이드|Tool guide|ツールガイド|工具指南|Guide d’outil
+영상 강의|Video lesson|動画レッスン|视频课程|Leçon vidéo
+어떻게 하나요?|How does it work?|使い方|操作步骤|Comment ça marche ?
+직접 해 보기|Try it yourself|やってみる|动手试试|À vous de jouer
+영상 올리기|Upload video|動画をアップロード|上传视频|Téléverser une vidéo
+카드 수정|Edit card|カードを編集|编辑卡片|Modifier la carte
+관리자 로그인|Admin sign-in|管理者ログイン|管理员登录|Connexion administrateur
+관리자 로그인을 확인하지 못했어요. 다시 시도해 주세요.|Couldn’t verify admin sign-in. Please try again.|管理者ログインを確認できませんでした。もう一度お試しください。|无法验证管理员登录，请重试。|Impossible de vérifier la connexion administrateur. Réessayez.
+영상 파일|Video file|動画ファイル|视频文件|Fichier vidéo
+MP4 (H.264) 또는 WebM · 최대 500MB · 가로 16:9 / 세로 9:16|MP4 (H.264) or WebM · Up to 500 MB · Landscape 16:9 / Portrait 9:16|MP4 (H.264) または WebM · 最大 500 MB · 横 16:9 / 縦 9:16|MP4 (H.264) 或 WebM · 最大 500 MB · 横屏 16:9 / 竖屏 9:16|MP4 (H.264) ou WebM · 500 Mo max. · Paysage 16:9 / Portrait 9:16
+시간 (분)|Duration (min)|時間（分）|时长（分钟）|Durée (min)
+카테고리|Category|カテゴリー|分类|Catégorie
+업로드 진행률|Upload progress|アップロードの進捗|上传进度|Progression du téléversement
+영상을 확인하는 중…|Checking video…|動画を確認中…|正在检查视频…|Vérification de la vidéo…
+영상을 올리는 중…|Uploading video…|動画をアップロード中…|正在上传视频…|Téléversement de la vidéo…
+저장 중…|Saving…|保存中…|正在保存…|Enregistrement…
+아카데미 전체 저장|Save all Academy changes|アカデミーの変更を一括保存|保存学院的所有更改|Enregistrer toutes les modifications de l’académie
+전체 저장에 추가|Add to batch save|一括保存に追加|加入批量保存|Ajouter à l’enregistrement groupé
+저장 대기 중인 카드: {number}개|Cards waiting to be saved: {number}|保存待ちのカード：{number}件|待保存的卡片：{number} 张|Cartes en attente d’enregistrement : {number}
+저장되었습니다!|Saved!|保存しました！|已保存！|Enregistré !
+저장에 실패했습니다. 다시 시도해 주세요.|Couldn’t save. Please try again.|保存できませんでした。もう一度お試しください。|保存失败，请重试。|Impossible d’enregistrer. Réessayez.
+관리자 세션이 끝났어요. 아카데미에서 다시 로그인해 주세요.|Your admin session expired. Sign in again from the Academy.|管理者セッションが切れました。アカデミーから再度ログインしてください。|管理员会话已过期。请从学院页面重新登录。|Votre session administrateur a expiré. Reconnectez-vous depuis l’Académie.
+이 영상은 읽을 수 없어요. H.264 MP4 또는 WebM 파일을 선택해 주세요.|This video can’t be read. Choose an H.264 MP4 or WebM file.|動画を読み込めません。H.264 MP4 または WebM を選んでください。|无法读取此视频。请选择 H.264 MP4 或 WebM 文件。|Cette vidéo ne peut pas être lue. Choisissez un fichier MP4 H.264 ou WebM.
+영상은 500MB 이하로 올려 주세요.|Upload a video of 500 MB or less.|500 MB 以下の動画をアップロードしてください。|请上传不超过 500 MB 的视频。|Téléversez une vidéo de 500 Mo maximum.
+파일을 확인해 주세요. MP4 또는 WebM 형식만 올릴 수 있어요.|Check your file. Only MP4 and WebM are accepted.|ファイルを確認してください。MP4 または WebM のみ対応しています。|请检查文件。仅支持 MP4 和 WebM。|Vérifiez le fichier. Seuls les formats MP4 et WebM sont acceptés.
+제목, 설명, 시간과 카테고리를 확인해 주세요.|Check the title, description, duration, and category.|タイトル、説明、時間、カテゴリーを確認してください。|请检查标题、说明、时长和分类。|Vérifiez le titre, la description, la durée et la catégorie.
+제목과 설명은 한국어 원문으로 입력해 주세요.|Enter the original title and description in Korean.|タイトルと説明の原文を韓国語で入力してください。|请用韩语输入标题和描述原文。|Saisissez le titre et la description d’origine en coréen.
+번역 대기 중인 카드에는 한국어 원문을 표시합니다.|Cards awaiting translation show their original Korean text.|翻訳待ちのカードには韓国語の原文を表示しています。|等待翻译的卡片显示韩语原文。|Les cartes en attente de traduction affichent le texte original en coréen.
+아직 생성되지 않은 번역은 DeepL 연결 후 적용됩니다.|Missing translations are applied after DeepL is connected.|未作成の翻訳は DeepL に接続した後に反映されます。|连接 DeepL 后将补齐尚未生成的翻译。|Les traductions manquantes seront ajoutées après la connexion à DeepL.
+스마트 샷|Smart Shot|スマートショット|智能运镜|Plan intelligent
+영상 크기 조정|Resize Video|動画のサイズ変更|调整视频尺寸|Redimensionner la vidéo
+영상 더빙|Dub Video|動画の吹き替え|视频配音|Doubler la vidéo
+배경 교체|Replace Background|背景を変更|替换背景|Remplacer l’arrière-plan
+영상 조명 바꾸기|Relight Video|動画の照明を調整|调整视频灯光|Rééclairer la vidéo
+립싱크|Lip-Sync|リップシンク|口型同步|Synchronisation labiale
+제목 없음|Untitled|タイトルなし|无标题|Sans titre
+설명 없음|No description|説明なし|无描述|Sans description
+DeepL 번역을 완료하지 못했어요. 잠시 후 다시 저장해 주세요.|DeepL couldn’t complete the translation. Wait a moment and try saving again.|DeepL で翻訳できませんでした。しばらくしてから再度保存してください。|DeepL 未能完成翻译，请稍后重试保存。|DeepL n’a pas pu terminer la traduction. Patientez, puis réessayez d’enregistrer.
+저장하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.|Couldn’t save. Check your connection and try again.|保存できませんでした。接続を確認して再試行してください。|保存失败。请检查网络连接后重试。|Impossible d’enregistrer. Vérifiez votre connexion et réessayez.
+영상을 재생하지 못했어요.|The video couldn’t be played.|動画を再生できませんでした。|无法播放视频。|Impossible de lire la vidéo.
 `, "ko", homeText);

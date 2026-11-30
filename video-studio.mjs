@@ -1,0 +1,218 @@
+import { copyCatalog } from "./site-language.mjs";
+
+export const videoModels = [
+  { id: "seedance-2.5", name: "Seedance 2.5" },
+  { id: "kling-4", name: "Kling 4" },
+];
+export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
+export const maxImageBytes = 2 * 1024 * 1024;
+
+export const videoText = copyCatalog(`
+영상 비율|Aspect ratio|動画の比率|视频比例|Format vidéo
+16:9 가로|16:9 Landscape|16:9 横長|16:9 横屏|16:9 Paysage
+9:16 세로|9:16 Portrait|9:16 縦長|9:16 竖屏|9:16 Portrait
+1:1 정사각형|1:1 Square|1:1 正方形|1:1 正方形|1:1 Carré
+원본 비율|Original ratio|元の比率|原始比例|Format d’origine
+관리자 · 일일 생성 제한 없음|Admin · No daily generation limit|管理者 · 1日の生成回数に制限なし|管理员 · 每日生成次数不限|Administrateur · Aucune limite quotidienne
+오늘 3회를 모두 사용했습니다. 내일 다시 시도해 주세요.|You’ve used all 3 attempts today. Please try again tomorrow.|本日の3回を使い切りました。明日もう一度お試しください。|今天的 3 次机会已用完。请明天再试。|Vous avez utilisé les 3 essais du jour. Réessayez demain.
+오늘 {count}회 남음 · 한국 시간 자정에 초기화|{count} left today · Resets at midnight KST|本日の残り {count} 回 · 韓国時間の午前0時にリセット|今天还剩 {count} 次 · 韩国时间午夜重置|{count} essai(s) restant(s) · Réinitialisation à minuit en Corée
+관리자 로그인|Admin sign-in|管理者ログイン|管理员登录|Connexion administrateur
+스튜디오에 연결하는 중…|Connecting to the studio…|スタジオに接続中…|正在连接工作室…|Connexion au studio…
+생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.|Couldn’t check generation access. Please retry the connection.|生成権限を確認できませんでした。接続を再確認してください。|无法检查生成权限，请重新连接。|Impossible de vérifier l’accès à la génération. Réessayez la connexion.
+영상 생성 서버 설정을 확인해 주세요.|Check the video provider configuration.|動画生成サーバーの設定を確認してください。|请检查视频生成服务配置。|Vérifiez la configuration du service de génération vidéo.
+오늘 남은 생성 횟수를 확인하지 못했습니다. 다시 연결해 주세요.|Couldn’t check today’s remaining attempts. Please retry the connection.|本日の残り回数を確認できませんでした。再接続してください。|无法查询今日剩余生成次数，请重新连接。|Impossible de vérifier les essais restants aujourd’hui. Reconnectez-vous.
+다시 연결|Retry connection|再接続|重新连接|Se reconnecter
+선택한 사진 미리보기|Selected photo preview|選択した写真のプレビュー|所选照片预览|Aperçu de la photo sélectionnée
+모델 선택|Choose a model|モデルを選択|选择模型|Choisir un modèle
+선택 모델: {model}|Selected model: {model}|選択中のモデル: {model}|已选模型：{model}|Modèle sélectionné : {model}
+사진 한 장을 올리고 원하는 움직임을 적어 주세요.|Upload one photo and describe the motion you want.|写真を1枚アップロードし、動きを説明してください。|上传一张照片并描述想要的动作。|Importez une photo et décrivez le mouvement souhaité.
+사진 1장|One photo|写真1枚|一张照片|Une photo
+프롬프트|Prompt|プロンプト|提示词|Prompt
+5초 · 무음 · 얼굴 유지 프롬프트 자동 적용|5 seconds · Silent · Face-preservation instruction added automatically|5秒 · 無音 · 顔を維持する指示を自動追加|5 秒 · 无声 · 自动添加保留面部特征的提示|5 secondes · Sans son · Consigne de préservation du visage ajoutée automatiquement
+홈페이지로 돌아가기|Back to homepage|ホームに戻る|返回首页|Retour à l’accueil
+생성 결과|Generated video|生成結果|生成结果|Vidéo générée
+아직 생성된 영상이 없습니다.|No video generated yet.|生成された動画はまだありません。|尚未生成视频。|Aucune vidéo générée pour le moment.
+사진을 준비하는 중…|Preparing your photo…|写真を準備中…|正在准备照片…|Préparation de la photo…
+영상 생성 대기 중…|Waiting in the video queue…|動画生成の順番待ちです…|正在排队生成视频…|Vidéo en file d’attente…
+영상을 생성하는 중…|Generating your video…|動画を生成中…|正在生成视频…|Génération de la vidéo…
+1분이 지났지만 아직 처리 중입니다. 완료되면 자동으로 재생됩니다.|It’s been a minute and the video is still processing. It will play automatically when ready.|1分経過しましたが、まだ処理中です。完了後に自動再生します。|已超过一分钟，仍在处理。完成后会自动播放。|Le traitement dépasse une minute. La vidéo se lancera automatiquement une fois prête.
+무음 영상을 준비하는 중…|Preparing the silent video…|無音の動画を準備中…|正在准备无声视频…|Préparation de la vidéo sans son…
+영상이 완성되었습니다.|Your video is ready.|動画が完成しました。|视频已生成。|Votre vidéo est prête.
+2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.|Upload one JPEG, PNG, or WebP photo up to 2 MB.|2MB以下のJPEG、PNG、WebP写真を1枚選んでください。|请上传一张不超过 2 MB 的 JPEG、PNG 或 WebP 照片。|Importez une photo JPEG, PNG ou WebP de 2 Mo maximum.
+프롬프트를 1~1,500자로 입력해 주세요.|Enter a prompt between 1 and 1,500 characters.|プロンプトは1〜1,500文字で入力してください。|请输入 1 至 1,500 字符的提示词。|Saisissez un prompt de 1 à 1 500 caractères.
+영상을 생성하지 못했습니다. 사진과 프롬프트를 확인하거나 잠시 후 다시 시도해 주세요.|Couldn’t generate the video. Check the photo and prompt or try again shortly.|動画を生成できませんでした。写真とプロンプトを確認するか、しばらくしてからお試しください。|无法生成视频，请检查照片和提示词，或稍后再试。|Impossible de générer la vidéo. Vérifiez la photo et le prompt, ou réessayez dans un instant.
+영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.|Couldn’t check the video. Checking again won’t use another attempt.|動画の状態を確認できませんでした。再確認しても生成回数は減りません。|无法查询视频状态，再次查询不会消耗生成次数。|Impossible de vérifier la vidéo. Réessayer la vérification ne décompte pas un essai.
+상태 다시 확인|Check status again|状態を再確認|重新查询状态|Vérifier à nouveau
+영상 내려받기|Download video|動画をダウンロード|下载视频|Télécharger la vidéo
+`, "ko");
+
+export function accessMessage(access) {
+  if (!access) return "스튜디오에 연결하는 중…";
+  if (access.error) return "생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.";
+  if (access.code === "quota") return "오늘 남은 생성 횟수를 확인하지 못했습니다. 다시 연결해 주세요.";
+  if (!access.available) return "영상 생성 서버 설정을 확인해 주세요.";
+  if (access.admin) return "관리자 · 일일 생성 제한 없음";
+  if (access.remaining === 0) return "오늘 3회를 모두 사용했습니다. 내일 다시 시도해 주세요.";
+  return "오늘 {count}회 남음 · 한국 시간 자정에 초기화";
+}
+
+export function accessNeedsLogin(access) {
+  return access?.admin === false;
+}
+
+export const canGenerateVideo = access => access?.available === true && (access.admin === true || access.remaining > 0);
+
+const errors = {
+  limit: accessMessage({ admin: false, available: true, remaining: 0 }),
+  access: accessMessage({ error: true }),
+  provider: accessMessage({ admin: true, available: false }),
+  quota: accessMessage({ admin: true, available: false, code: "quota" }),
+  image: "2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.",
+  prompt: "프롬프트를 1~1,500자로 입력해 주세요.",
+  submit: "영상을 생성하지 못했습니다. 사진과 프롬프트를 확인하거나 잠시 후 다시 시도해 주세요.",
+  status: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
+  job: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
+};
+
+export function videoErrorMessage(error) {
+  return Object.hasOwn(errors, error?.code) ? errors[error.code] : errors.submit;
+}
+
+function fail(code) {
+  return Object.assign(new Error(code), { code });
+}
+
+async function action(name, args = {}) {
+  const fallback = name === "video.status" ? "status" : name === "video.access" ? "access" : "submit";
+  try {
+    const response = await fetch("/actions", {
+      method: "POST", credentials: "same-origin", cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: name, args }),
+      signal: AbortSignal.timeout(18_000),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body?.ok) throw fail(body?.code || fallback);
+    return body.data;
+  } catch (error) {
+    throw fail(typeof error?.code === "string" && Object.hasOwn(errors, error.code) ? error.code : fallback);
+  }
+}
+
+export const loadVideoAccess = () => action("video.access")
+  .then(access => typeof access?.admin === "boolean" &&
+    (access.available === false || (access.available === true &&
+      (access.admin || (Number.isInteger(access.remaining) && access.remaining >= 0))))
+    ? access : { error: true })
+  .catch(() => ({ error: true }));
+
+export function watchVideoAccess(refresh, shouldPoll) {
+  const onVisible = () => { if (!document.hidden) void refresh(); };
+  const onReturn = event => { if (event.persisted) onVisible(); };
+  const interval = window.setInterval(() => { if (shouldPoll()) onVisible(); }, 30_000);
+  window.addEventListener("focus", onVisible);
+  window.addEventListener("pageshow", onReturn);
+  document.addEventListener("visibilitychange", onVisible);
+  return () => {
+    window.clearInterval(interval);
+    window.removeEventListener("focus", onVisible);
+    window.removeEventListener("pageshow", onReturn);
+    document.removeEventListener("visibilitychange", onVisible);
+  };
+}
+
+export const isStudioPhoto = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxImageBytes;
+
+export async function queueVideo(model, photo, prompt, report) {
+  const text = prompt.trim();
+  if (!isStudioPhoto(photo)) throw fail("image");
+  if (!text || text.length > 1500) throw fail("prompt");
+  report("사진을 준비하는 중…");
+  const image = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(fail("image"));
+    reader.readAsDataURL(photo);
+  });
+  return (await action("video.generate", { model, image, prompt: text })).jobId;
+}
+
+const queued = "영상 생성 대기 중…";
+const processing = "영상을 생성하는 중…";
+const slow = "1분이 지났지만 아직 처리 중입니다. 완료되면 자동으로 재생됩니다.";
+const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+
+export async function waitForVideo(jobId, report, started = Date.now()) {
+  const deadline = Date.now() + 8 * 60_000;
+  let message = queued;
+  let failedChecks = 0;
+  report(message);
+  while (Date.now() < deadline) {
+    if (message !== slow && Date.now() - started >= 60_000) report(message = slow);
+    let result;
+    try {
+      result = await action("video.status", { jobId });
+      failedChecks = 0;
+    } catch (error) {
+      failedChecks += 1;
+      if (error.code !== "status" || failedChecks >= 4) throw error;
+      await pause(4000);
+      continue;
+    }
+    if (result.status === "failed") throw fail("submit");
+    if (result.status === "completed") {
+      if (result.model !== "kling-4") return result;
+      report("무음 영상을 준비하는 중…");
+      try {
+        const response = await fetch(result.url, { signal: AbortSignal.timeout(25_000) });
+        if (!response.ok) throw fail("status");
+        const file = stripMp4Audio(await response.arrayBuffer());
+        return { ...result, url: URL.createObjectURL(file), size: file.size };
+      } catch {
+        throw fail("status");
+      }
+    }
+    const next = message === slow ? slow : result.status === "processing" ? processing : queued;
+    if (next !== message) report(message = next);
+    await pause(2500);
+  }
+  throw fail("status");
+}
+
+export function stripMp4Audio(buffer) {
+  const bytes = new DataView(buffer);
+  const type = { moov: 0x6d6f6f76, trak: 0x7472616b, mdia: 0x6d646961, hdlr: 0x68646c72, soun: 0x736f756e, vide: 0x76696465 };
+
+  function* boxes(start, end) {
+    while (start + 8 <= end) {
+      let length = bytes.getUint32(start);
+      const name = bytes.getUint32(start + 4);
+      const header = length === 1 ? 16 : 8;
+      if (length === 1 && start + header <= end) length = Number(bytes.getBigUint64(start + 8));
+      else if (length === 0) length = end - start;
+      if (length < header || start + length > end) throw fail("status");
+      yield { start, body: start + header, end: start + length, name };
+      start += length;
+    }
+  }
+
+  let hasVideo = false;
+  for (const movie of boxes(0, bytes.byteLength)) {
+    if (movie.name !== type.moov) continue;
+    for (const track of boxes(movie.body, movie.end)) {
+      if (track.name !== type.trak) continue;
+      const media = [...boxes(track.body, track.end)].find(box => box.name === type.mdia);
+      if (!media) continue;
+      const handler = [...boxes(media.body, media.end)].find(box => box.name === type.hdlr);
+      if (!handler || handler.body + 12 > handler.end) continue;
+      const mediaType = bytes.getUint32(handler.body + 8);
+      if (mediaType === type.vide) hasVideo = true;
+      if (mediaType === type.soun) {
+        bytes.setUint32(track.start + 4, 0x66726565);
+        new Uint8Array(buffer, track.body, track.end - track.body).fill(0);
+      }
+    }
+  }
+  if (!hasVideo) throw fail("status");
+  return new Blob([buffer], { type: "video/mp4" });
+}

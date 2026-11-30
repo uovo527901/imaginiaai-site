@@ -71,7 +71,7 @@ async function checkAdmin() {
     message.textContent = translate("비밀번호를 입력해 주세요.");
     return;
   }
-  const { error } = await requestAdmin("admin.generation_login", { password: input.value });
+  const { error } = await requestAdmin("admin.login", { password: input.value });
   if (error) {
     message.textContent = translate(error);
     return;

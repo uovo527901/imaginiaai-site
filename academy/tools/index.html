@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>영상 도구 · toastai Academy</title>
+  <link rel="icon" href="/toastai-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../suite.css">
+  <link rel="stylesheet" href="./tools.css">
+  <script type="module" src="./tools.mjs"></script>
+</head>
+<body>
+  <header class="academy-bar">
+    <div class="shell bar-inner">
+      <a class="academy-brand" href="/" aria-label="toastai"><img src="/toastai-logo.svg" width="30" height="30" alt="">toastai</a>
+      <a class="tool-back" id="tools-back" href="/academy/#tools">← 도구로 시작하기</a>
+    </div>
+  </header>
+
+  <main class="shell tool-workspace" id="workspace" hidden>
+    <div class="tool-intro">
+      <p class="kicker" lang="en">toastai Academy / Video Tools</p>
+      <h1 id="tool-title" lang="en"></h1>
+      <p id="tool-description"></p>
+    </div>
+
+    <div class="tool-desk">
+      <section class="tool-panel" aria-labelledby="input-title">
+        <p class="kicker" lang="en">01 / Input</p>
+        <h2 id="input-title">영상과 옵션</h2>
+        <form id="tool-form">
+          <fieldset id="tool-fields">
+            <label for="source-video">영상 올리기</label>
+            <input id="source-video" type="file" accept="video/mp4,.mp4" aria-describedby="source-hint" required>
+            <small id="source-hint"></small>
+            <div id="tool-option" class="option-field"></div>
+          </fieldset>
+          <div class="tool-permission">
+            <p id="tool-access" role="status"></p>
+            <button class="video-action" type="button" id="academy-admin-login" aria-haspopup="dialog" hidden>관리자 로그인</button>
+            <button class="video-action" type="button" id="retry-access" hidden>다시 연결</button>
+          </div>
+          <button class="video-action primary tool-generate" type="submit" lang="en" disabled>Generate <span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="tool-note" id="tool-note" hidden></p>
+      </section>
+
+      <section class="tool-panel tool-result" aria-labelledby="result-title">
+        <p class="kicker" lang="en">02 / Output</p>
+        <h2 id="result-title">결과 프리뷰</h2>
+        <div class="tool-preview">
+          <div class="tool-placeholder" id="tool-placeholder">
+            <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 14V4h10m20 0h10v10m0 20v10H34m-20 0H4V34"/><path d="m20 16 12 8-12 8z"/></svg>
+            <p>생성이 끝나면 여기에 영상이 표시됩니다.</p>
+          </div>
+          <video id="result-video" controls playsinline preload="metadata" hidden></video>
+        </div>
+        <p class="tool-info" id="tool-status" role="status"></p>
+        <p class="video-error" id="tool-error" role="alert"></p>
+        <div class="tool-result-actions">
+          <button class="video-action" id="retry-status" type="button" hidden>상태 다시 확인</button>
+          <a class="video-action" id="open-result" target="_blank" rel="noopener" hidden>MP4 열기 ↗</a>
+        </div>
+      </section>
+    </div>
+    <details class="tool-panel tool-tutorial" id="tool-tutorial" hidden>
+      <summary>가이드 영상 보기</summary>
+      <video controls playsinline preload="none"></video>
+    </details>
+  </main>
+
+  <main class="shell tool-workspace" id="unknown-tool" hidden>
+    <h1>영상 도구</h1>
+    <p>도구 목록에서 사용할 도구를 선택해 주세요.</p>
+    <a href="/academy/#tools">← 도구로 시작하기</a>
+  </main>
+  <noscript><p class="shell">영상 도구를 사용하려면 JavaScript가 필요합니다. <a href="/academy/#tools">← 도구로 시작하기</a></p></noscript>
+
+  <dialog class="video-dialog" id="academy-admin-dialog" aria-labelledby="academy-admin-title">
+    <h2 id="academy-admin-title">관리자 로그인</h2>
+    <form method="dialog">
+      <label>관리자 비밀번호 <input name="password" type="password" autocomplete="current-password" required autofocus></label>
+      <p class="video-error" role="alert"></p>
+      <div class="video-dialog-actions">
+        <button class="video-action" type="button" data-close>취소</button>
+        <button class="video-action primary" type="submit">로그인</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
