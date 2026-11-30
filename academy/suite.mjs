@@ -140,9 +140,9 @@ function renderHome() {
   let renderInspirationPage;
   const galleryWide = matchMedia('(min-width: 62rem)');
   const galleryMedium = matchMedia('(min-width: 34rem)');
-  const galleryColumns = () => galleryWide.matches ? 5 : galleryMedium.matches ? 3 : 2;
+  const galleryLayout = () => galleryWide.matches ? 'wide' : galleryMedium.matches ? 'medium' : 'narrow';
   for (const breakpoint of [galleryWide, galleryMedium]) {
-    breakpoint.addEventListener('change', () => renderInspirationPage(galleryColumns()));
+    breakpoint.addEventListener('change', () => renderInspirationPage(galleryLayout()));
   }
   const adminLogin = document.getElementById('academy-admin-login');
   createAcademyAdminDialog(translate, adminLogin, refresh, () => featureGrid.querySelector('.video-action')?.focus());
@@ -200,7 +200,7 @@ function renderHome() {
       appendManagedCard(toolGrid, trigger, card, isAdmin, dialogs);
     }
 
-    renderInspirationPage = renderInspirations(inspirationPages.map((page) => page.map(merge)), isAdmin, dialogs, categoryToShow, galleryColumns());
+    renderInspirationPage = renderInspirations(inspirationPages.map((page) => page.map(merge)), isAdmin, dialogs, categoryToShow, galleryLayout());
   }
 
   async function refresh() {
@@ -239,30 +239,44 @@ function readInspirationPage(search) {
   return Number.isInteger(page) && page >= 1 && page <= inspirationPages.length ? page : 1;
 }
 
-function inspirationBands(cards, columns) {
+function inspirationHighlights(cards) {
+  const limit = 6;
   const landscapes = cards.filter((card) => card.ratio !== '9:16');
-  const compactIds = new Set();
-  const stacks = new Map();
-  for (let index = 0; index < landscapes.length;) {
-    const remaining = landscapes.length - index;
-    const size = remaining === 3 || (columns > 2 && remaining > 4) ? 3 : 2;
-    const [primary, ...compact] = landscapes.slice(index, index + size);
-    stacks.set(primary.id, compact);
-    for (const card of compact) compactIds.add(card.id);
-    index += size;
+  const featured = new Set(landscapes.filter(({ videoId }) => videoId).slice(0, limit));
+  const byCategory = inspirationCategories.map(({ id }) =>
+    landscapes.filter((card) => card.category === id && !featured.has(card)));
+  while (featured.size < limit && byCategory.some((queue) => queue.length)) {
+    for (const queue of byCategory) {
+      if (featured.size < limit && queue.length) featured.add(queue.shift());
+    }
   }
-
-  const tiles = cards.filter(({ id }) => !compactIds.has(id))
-    .map((card) => ({ card, compact: stacks.get(card.id) ?? [] }));
-  const bands = [];
-  const bandCount = Math.ceil(tiles.length / columns);
-  for (let index = 0; index < bandCount; index++) {
-    bands.push(tiles.splice(0, Math.ceil(tiles.length / (bandCount - index))));
-  }
-  return bands;
+  return cards.filter((card) => card.ratio === '9:16' || featured.has(card));
 }
 
-function renderInspirations(pages, isAdmin, dialogs, categoryToShow, columns) {
+function inspirationBands(cards, layout) {
+  const landscapes = cards.filter((card) => card.ratio !== '9:16');
+  const portraits = cards.filter((card) => card.ratio === '9:16');
+
+  if (layout === 'narrow') {
+    const bands = landscapes.map((card) => [card]);
+    if (portraits.length % 2 && bands.length) bands.at(-1).push(portraits.pop());
+    for (let index = 1; portraits.length; index += 2) bands.splice(index, 0, portraits.splice(0, 2));
+    return bands;
+  }
+
+  const landscapeCapacity = layout === 'wide' ? 2 : 1;
+  const portraitCapacity = layout === 'wide' && !landscapes.length ? 4 : 2;
+  const bandCount = Math.max(Math.ceil(landscapes.length / landscapeCapacity), Math.ceil(portraits.length / portraitCapacity));
+  return Array.from({ length: bandCount }, (_, index) => {
+    const remaining = bandCount - index;
+    const wide = landscapes.splice(0, Math.ceil(landscapes.length / remaining));
+    const tall = portraits.splice(0, Math.ceil(portraits.length / remaining));
+    return Array.from({ length: Math.max(wide.length, tall.length) }, (_, slot) => [wide[slot], tall[slot]])
+      .flat().filter(Boolean);
+  });
+}
+
+function renderInspirations(pages, isAdmin, dialogs, categoryToShow, layout) {
   const tablist = document.getElementById('category-tabs');
   const panels = document.getElementById('inspiration-panels');
   const pagination = document.getElementById('inspiration-pagination');
@@ -305,41 +319,30 @@ function renderInspirations(pages, isAdmin, dialogs, categoryToShow, columns) {
   });
 
   function renderPage({ id, panel }) {
-    const matching = pages[currentPage - 1].filter((card) => id === 'all' || card.category === id);
+    const page = pages[currentPage - 1];
+    const matching = id === 'all' ? inspirationHighlights(page) : page.filter((card) => card.category === id);
     if (!matching.length) {
       panel.replaceChildren(element('p', 'empty-state', '이 페이지에는 선택한 카테고리의 카드가 없어요.'));
       return;
     }
-    function tileFor(card, rows, column) {
-      const compact = column !== undefined;
-      const tile = element('article', `inspiration-tile${compact ? ' inspiration-compact' : ''}`);
-      tile.style.gridRowEnd = `span ${rows}`;
-      if (compact) tile.style.gridColumnStart = column;
+    function tileFor(card) {
+      const orientation = card.ratio === '9:16' ? 'portrait' : 'landscape';
+      const tile = element('article', `inspiration-tile inspiration-tile-${orientation}`);
       const trigger = lessonTrigger(card, 'inspiration-card', id, dialogs, currentPage);
-      const image = videoThumbnail(card, `inspiration-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
-      const body = cardBody(card, 'inspiration-body');
-      if (compact) {
-        body.append(element('span', 'compact-duration', duration(card.minutes)));
-      } else {
-        const time = element('span', 'inspiration-time');
-        time.append(icon('play'), duration(card.minutes));
-        image.append(element('span', 'inspiration-ratio', card.ratio), time);
-      }
-      trigger.append(image, body);
+      const image = videoThumbnail(card, `inspiration-image ${orientation}`);
+      const time = element('span', 'inspiration-time');
+      time.append(icon('play'), duration(card.minutes));
+      image.append(element('span', 'inspiration-ratio', card.ratio), time);
+      trigger.append(image, cardBody(card, 'inspiration-body'));
       appendManagedCard(tile, trigger, card, isAdmin, dialogs);
       return tile;
     }
 
-    const grids = inspirationBands(matching, columns).map((band) => {
-      const rows = 1 + Math.max(...band.map(({ compact }) => compact.length));
-      const grid = element('div', `inspiration-grid${band.length === 1 ? ' inspiration-grid-single' : ''}`);
-      grid.style.setProperty('--inspiration-columns', band.length);
-      for (const { card, compact } of band) grid.append(tileFor(card, compact.length ? 1 : rows));
-      for (let row = 0; row < rows - 1; row++) {
-        for (const [index, { compact }] of band.entries()) {
-          if (compact[row]) grid.append(tileFor(compact[row], compact.length === 1 ? rows - 1 : 1, index + 1));
-        }
-      }
+    const grids = inspirationBands(matching, layout).map((band) => {
+      const grid = element('div', `inspiration-grid${layout === 'narrow' ? ' inspiration-grid-narrow' : ''}`);
+      const tracks = band.map((card) => card.ratio === '9:16' ? 'var(--inspiration-portrait-track)' : 'var(--inspiration-landscape-track)');
+      grid.style.setProperty('--inspiration-tracks', tracks.join(' '));
+      grid.append(...band.map(tileFor));
       return grid;
     });
     panel.replaceChildren(...grids);
@@ -383,9 +386,9 @@ function renderInspirations(pages, isAdmin, dialogs, categoryToShow, columns) {
 
   const selected = categoryToShow ?? search.get('category');
   activate(views.find(({ id }) => id === selected) ?? views[0], Boolean(categoryToShow));
-  return (nextColumns) => {
-    if (nextColumns === columns) return;
-    columns = nextColumns;
+  return (nextLayout) => {
+    if (nextLayout === layout) return;
+    layout = nextLayout;
     renderPage(activeView);
   };
 }
