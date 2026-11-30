@@ -71,6 +71,39 @@
     </section>
   </main>
 
+  <dialog class="video-dialog" id="academy-video-editor" aria-labelledby="video-editor-title">
+    <h2 id="video-editor-title">카드 수정</h2>
+    <form>
+      <label>영상 파일
+        <input name="file" type="file" accept="video/mp4,video/webm,.mp4,.webm" aria-describedby="video-file-hint">
+        <small id="video-file-hint">MP4 (H.264) 또는 WebM · 최대 500MB · 가로 16:9 / 세로 9:16</small>
+      </label>
+      <label>제목 <input name="title" maxlength="120" required></label>
+      <div class="video-form-row">
+        <label>시간 (분) <input name="minutes" type="number" min="1" max="1440" step="1" required></label>
+        <label>카테고리 <select name="category" required></select></label>
+      </div>
+      <label>설명 <textarea name="description" rows="3" maxlength="1000" required></textarea></label>
+      <progress hidden aria-label="업로드 진행률"></progress>
+      <p class="video-status" role="status"></p>
+      <p class="video-error" role="alert"></p>
+      <div class="video-dialog-actions">
+        <button class="video-action" type="button" data-close>취소</button>
+        <button class="video-action primary" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="video-dialog video-player" id="academy-video-player" aria-labelledby="video-player-title">
+    <div class="video-player-head">
+      <h2 id="video-player-title"></h2>
+      <button class="video-action" type="button" data-close autofocus>닫기</button>
+    </div>
+    <video controls playsinline preload="metadata"></video>
+    <p class="video-error" role="alert" hidden>영상을 재생하지 못했어요.</p>
+    <p class="video-description"></p>
+  </dialog>
+
   <footer class="academy-footer">
     <div class="shell footer-inner">
       <span lang="en">toastai / Academy</span>
