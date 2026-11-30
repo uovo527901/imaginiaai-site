@@ -226,6 +226,8 @@ MP4 (H.264) 또는 WebM · 최대 500MB · 가로 16:9 / 세로 9:16|MP4 (H.264)
 영상은 500MB 이하로 올려 주세요.|Upload a video of 500 MB or less.|500 MB 以下の動画をアップロードしてください。|请上传不超过 500 MB 的视频。|Téléversez une vidéo de 500 Mo maximum.
 파일을 확인해 주세요. MP4 또는 WebM 형식만 올릴 수 있어요.|Check your file. Only MP4 and WebM are accepted.|ファイルを確認してください。MP4 または WebM のみ対応しています。|请检查文件。仅支持 MP4 和 WebM。|Vérifiez le fichier. Seuls les formats MP4 et WebM sont acceptés.
 제목, 설명, 시간과 카테고리를 확인해 주세요.|Check the title, description, duration, and category.|タイトル、説明、時間、カテゴリーを確認してください。|请检查标题、说明、时长和分类。|Vérifiez le titre, la description, la durée et la catégorie.
+DeepL이 연결되기 전에는 새로 쓴 문구가 원문으로 표시돼요.|New copy displays in its original language until DeepL is connected.|DeepL に接続するまで、新しい文言は原文で表示されます。|连接 DeepL 后，新文案才会显示译文。|Les nouveaux textes restent dans leur langue d’origine tant que DeepL n’est pas connecté.
+DeepL 번역을 완료하지 못했어요. 잠시 후 다시 저장해 주세요.|DeepL couldn’t complete the translation. Wait a moment and try saving again.|DeepL で翻訳できませんでした。しばらくしてから再度保存してください。|DeepL 未能完成翻译，请稍后重试保存。|DeepL n’a pas pu terminer la traduction. Patientez, puis réessayez d’enregistrer.
 저장하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.|Couldn’t save. Check your connection and try again.|保存できませんでした。接続を確認して再試行してください。|保存失败。请检查网络连接后重试。|Impossible d’enregistrer. Vérifiez votre connexion et réessayez.
 영상을 재생하지 못했어요.|The video couldn’t be played.|動画を再生できませんでした。|无法播放视频。|Impossible de lire la vidéo.
 `, "ko", homeText);
