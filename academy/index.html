@@ -24,6 +24,10 @@
   </header>
 
   <main class="shell suite-main" id="main" tabindex="-1">
+    <div class="academy-save-bar" id="academy-save-bar" hidden>
+      <p id="academy-save-status" role="status"></p>
+      <button class="video-action academy-save-all" id="academy-save-all" type="button" hidden disabled>아카데미 전체 저장</button>
+    </div>
     <section class="suite-hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="kicker hero-kicker" lang="en"><span></span> toastai / Academy</p>
@@ -102,9 +106,10 @@
       <progress hidden aria-label="업로드 진행률"></progress>
       <p class="video-status" role="status"></p>
       <p class="video-error" role="alert"></p>
-      <div class="video-dialog-actions">
+      <div class="video-dialog-actions video-editor-actions">
         <button class="video-action" type="button" data-close>취소</button>
         <button class="video-action primary" type="submit">저장</button>
+        <button class="video-action" type="submit" data-stage>전체 저장에 추가</button>
       </div>
     </form>
   </dialog>
