@@ -137,6 +137,13 @@ function renderHome() {
   let isAdmin = false;
   let revision = 0;
   let stateRequest = 0;
+  let renderInspirationPage;
+  const galleryWide = matchMedia('(min-width: 62rem)');
+  const galleryMedium = matchMedia('(min-width: 34rem)');
+  const galleryColumns = () => galleryWide.matches ? 5 : galleryMedium.matches ? 3 : 2;
+  for (const breakpoint of [galleryWide, galleryMedium]) {
+    breakpoint.addEventListener('change', () => renderInspirationPage(galleryColumns()));
+  }
   const adminLogin = document.getElementById('academy-admin-login');
   createAcademyAdminDialog(translate, adminLogin, refresh, () => featureGrid.querySelector('.video-action')?.focus());
   const dialogs = createAcademyVideoDialogs(translate, {
@@ -193,7 +200,7 @@ function renderHome() {
       appendManagedCard(toolGrid, trigger, card, isAdmin, dialogs);
     }
 
-    renderInspirations(inspirationPages.map((page) => page.map(merge)), isAdmin, dialogs, categoryToShow);
+    renderInspirationPage = renderInspirations(inspirationPages.map((page) => page.map(merge)), isAdmin, dialogs, categoryToShow, galleryColumns());
   }
 
   async function refresh() {
@@ -232,7 +239,30 @@ function readInspirationPage(search) {
   return Number.isInteger(page) && page >= 1 && page <= inspirationPages.length ? page : 1;
 }
 
-function renderInspirations(pages, isAdmin, dialogs, categoryToShow) {
+function inspirationBands(cards, columns) {
+  const landscapes = cards.filter((card) => card.ratio !== '9:16');
+  const compactIds = new Set();
+  const stacks = new Map();
+  for (let index = 0; index < landscapes.length;) {
+    const remaining = landscapes.length - index;
+    const size = remaining === 3 || (columns > 2 && remaining > 4) ? 3 : 2;
+    const [primary, ...compact] = landscapes.slice(index, index + size);
+    stacks.set(primary.id, compact);
+    for (const card of compact) compactIds.add(card.id);
+    index += size;
+  }
+
+  const tiles = cards.filter(({ id }) => !compactIds.has(id))
+    .map((card) => ({ card, compact: stacks.get(card.id) ?? [] }));
+  const bands = [];
+  const bandCount = Math.ceil(tiles.length / columns);
+  for (let index = 0; index < bandCount; index++) {
+    bands.push(tiles.splice(0, Math.ceil(tiles.length / (bandCount - index))));
+  }
+  return bands;
+}
+
+function renderInspirations(pages, isAdmin, dialogs, categoryToShow, columns) {
   const tablist = document.getElementById('category-tabs');
   const panels = document.getElementById('inspiration-panels');
   const pagination = document.getElementById('inspiration-pagination');
@@ -280,17 +310,39 @@ function renderInspirations(pages, isAdmin, dialogs, categoryToShow) {
       panel.replaceChildren(element('p', 'empty-state', '이 페이지에는 선택한 카테고리의 카드가 없어요.'));
       return;
     }
-    const grid = element('div', 'inspiration-grid');
-    for (const card of matching) {
+    function tileFor(card, rows, column) {
+      const compact = column !== undefined;
+      const tile = element('article', `inspiration-tile${compact ? ' inspiration-compact' : ''}`);
+      tile.style.gridRowEnd = `span ${rows}`;
+      if (compact) tile.style.gridColumnStart = column;
       const trigger = lessonTrigger(card, 'inspiration-card', id, dialogs, currentPage);
       const image = videoThumbnail(card, `inspiration-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
-      const time = element('span', 'inspiration-time');
-      time.append(icon('play'), duration(card.minutes));
-      image.append(element('span', 'inspiration-ratio', card.ratio), time);
-      trigger.append(image, cardBody(card, 'inspiration-body'));
-      appendManagedCard(grid, trigger, card, isAdmin, dialogs);
+      const body = cardBody(card, 'inspiration-body');
+      if (compact) {
+        body.append(element('span', 'compact-duration', duration(card.minutes)));
+      } else {
+        const time = element('span', 'inspiration-time');
+        time.append(icon('play'), duration(card.minutes));
+        image.append(element('span', 'inspiration-ratio', card.ratio), time);
+      }
+      trigger.append(image, body);
+      appendManagedCard(tile, trigger, card, isAdmin, dialogs);
+      return tile;
     }
-    panel.replaceChildren(grid);
+
+    const grids = inspirationBands(matching, columns).map((band) => {
+      const rows = 1 + Math.max(...band.map(({ compact }) => compact.length));
+      const grid = element('div', `inspiration-grid${band.length === 1 ? ' inspiration-grid-single' : ''}`);
+      grid.style.setProperty('--inspiration-columns', band.length);
+      for (const { card, compact } of band) grid.append(tileFor(card, compact.length ? 1 : rows));
+      for (let row = 0; row < rows - 1; row++) {
+        for (const [index, { compact }] of band.entries()) {
+          if (compact[row]) grid.append(tileFor(compact[row], compact.length === 1 ? rows - 1 : 1, index + 1));
+        }
+      }
+      return grid;
+    });
+    panel.replaceChildren(...grids);
   }
 
   function activate(view, updateUrl = false) {
@@ -331,6 +383,11 @@ function renderInspirations(pages, isAdmin, dialogs, categoryToShow) {
 
   const selected = categoryToShow ?? search.get('category');
   activate(views.find(({ id }) => id === selected) ?? views[0], Boolean(categoryToShow));
+  return (nextColumns) => {
+    if (nextColumns === columns) return;
+    columns = nextColumns;
+    renderPage(activeView);
+  };
 }
 
 function renderGuide(article) {
