@@ -117,13 +117,14 @@ export function createAcademyAdminDialog(translate, opener, verifySession, onClo
   });
 }
 
-export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized }) {
+export function createAcademyVideoDialogs(translate, { language, canTranslate, onSave, onUnauthorized }) {
   const editor = document.getElementById('academy-video-editor');
   const form = editor.querySelector('form');
   const { file, title, minutes, description, category } = form.elements;
   const fileField = file.closest('label');
   const editorTitle = editor.querySelector('h2');
   const status = editor.querySelector('[role="status"]');
+  const translationNotice = editor.querySelector('[data-translation-notice]');
   const error = editor.querySelector('[role="alert"]');
   const progress = editor.querySelector('progress');
   const save = editor.querySelector('[type="submit"]');
@@ -157,6 +158,7 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
     'file-too-large': '영상은 500MB 이하로 올려 주세요.',
     'invalid-upload': '파일을 확인해 주세요. MP4 또는 WebM 형식만 올릴 수 있어요.',
     'invalid-card': '제목, 설명, 시간과 카테고리를 확인해 주세요.',
+    'translation-unavailable': 'DeepL 번역을 완료하지 못했어요. 잠시 후 다시 저장해 주세요.',
   };
 
   form.addEventListener('submit', async (event) => {
@@ -165,7 +167,7 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
     const selected = fileField.hidden ? null : file.files[0];
     const payload = {
       action: 'save', cardId: activeCard.id, title: title.value, minutes: minutes.valueAsNumber,
-      description: description.value, category: category.value,
+      description: description.value, category: category.value, language,
     };
     if (inspirationPage) payload.inspirationPage = inspirationPage;
     if (!payload.title.trim() || !payload.description.trim()) {
@@ -229,6 +231,7 @@ export function createAcademyVideoDialogs(translate, { onSave, onUnauthorized })
       description.value = card.description ?? '';
       minutes.value = card.minutes ?? 10;
       category.value = card.category ?? 'marketing';
+      translationNotice.hidden = canTranslate();
       error.textContent = '';
       editor.showModal();
     },

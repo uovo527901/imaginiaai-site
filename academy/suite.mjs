@@ -1,4 +1,5 @@
 import { academyText } from './academy-copy.mjs';
+import { readCardCopy } from './card-copy.mjs';
 import { features, inspirationCategories, inspirationPages, inspirationPageForSlot, inspirationPageSize, quickLinks, tools } from './cards.mjs';
 import { guides } from './guides.mjs';
 import { academyVideoUrl, createAcademyAdminDialog, createAcademyVideoDialogs, getAcademyVideoState } from './video-dialogs.mjs';
@@ -68,7 +69,11 @@ function thumbnail(card, className) {
 
 function cardBody(card, className) {
   const body = element('div', className);
-  body.append(element('h3', '', card.title), element('p', '', card.description));
+  const title = element('h3');
+  const description = element('p');
+  title.textContent = card.title;
+  description.textContent = card.description;
+  body.append(title, description);
   return body;
 }
 
@@ -114,7 +119,7 @@ function appendManagedCard(grid, trigger, card, isAdmin, dialogs) {
     if (!uploading && !card.videoId && !card.id.startsWith('inspiration-')) continue;
     const button = element('button', `video-action${uploading ? ' upload' : ''}`, label);
     button.type = 'button';
-    button.setAttribute('aria-label', `${translate(label)}: ${translate(card.title)}`);
+    button.setAttribute('aria-label', `${translate(label)}: ${card.title}`);
     button.setAttribute('aria-haspopup', 'dialog');
     button.addEventListener('click', () => dialogs.edit(card, uploading));
     actions.append(button);
@@ -136,6 +141,7 @@ function renderHome() {
 
   let overrides = new Map();
   let isAdmin = false;
+  let translationAvailable = false;
   let revision = 0;
   let stateRequest = 0;
   let renderInspirationPage;
@@ -148,6 +154,8 @@ function renderHome() {
   const adminLogin = document.getElementById('academy-admin-login');
   createAcademyAdminDialog(translate, adminLogin, refresh, () => featureGrid.querySelector('.video-action')?.focus());
   const dialogs = createAcademyVideoDialogs(translate, {
+    language,
+    canTranslate: () => translationAvailable,
     onSave(card, created) {
       revision += 1;
       overrides.set(card.id, card);
@@ -171,7 +179,7 @@ function renderHome() {
   function renderCards(categoryToShow = null, pageToShow = null) {
     const merge = (card) => {
       const saved = overrides.get(card.id);
-      return saved ? { ...card, ...saved, ratio: saved.ratio ?? card.ratio } : card;
+      return { ...card, ...saved, ...readCardCopy(card, language, saved?.translations), ratio: saved?.ratio ?? card.ratio };
     };
     const featureCards = features.map(merge);
     const toolCards = tools.map(merge);
@@ -206,7 +214,7 @@ function renderHome() {
       appendManagedCard(toolGrid, trigger, card, isAdmin, dialogs);
     }
 
-    const addedCards = [...overrides.values()].filter((card) => card.inspirationSlot != null);
+    const addedCards = [...overrides.values()].filter((card) => card.inspirationSlot != null).map(merge);
     renderInspirationPage = renderInspirations(inspirationPages.map((page) => page.map(merge)), addedCards, isAdmin, dialogs,
       categoryToShow, pageToShow, galleryLayout());
   }
@@ -217,6 +225,7 @@ function renderHome() {
     try {
       const state = await getAcademyVideoState();
       if (requestId !== stateRequest || currentRevision !== revision) return isAdmin;
+      translationAvailable = state.translationAvailable === true;
       const authChanged = (state.isAdmin === true) !== isAdmin;
       const cardsChanged = Array.isArray(state.cards) && (state.cards.length !== overrides.size ||
         state.cards.some((card) => JSON.stringify(card) !== JSON.stringify(overrides.get(card.id))));
