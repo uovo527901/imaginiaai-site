@@ -9,6 +9,15 @@ import { hasAdminSession } from './gallery.mjs';
 
 const builtInCards = new Map([...features, ...tools, ...inspirationCategories.flatMap(({ cards }) => cards)].map((card) => [card.id, card]));
 const categories = new Set(inspirationCategories.map(({ id }) => id));
+const batchBodyLimit = 1024 * 1024;
+const preparationBatchSize = 15;
+
+class CardSaveError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
 
 function json(data, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
@@ -92,37 +101,74 @@ async function uploadPart(request, params) {
   return json({ ok: true });
 }
 
-async function insertInspiration(cardId, translations, minutes, category, uploadId, ratio, requestedSlot) {
-  const { sql } = getDatabase();
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const [card] = await sql`WITH latest AS (
+const updateCard = `INSERT INTO academy_card_videos (card_id, minutes, category, video_id, ratio)
+    VALUES ($1, $2, $3, $4, $5)
+    ON CONFLICT (card_id) DO UPDATE SET minutes = EXCLUDED.minutes, category = EXCLUDED.category,
+      video_id = COALESCE(EXCLUDED.video_id, academy_card_videos.video_id), ratio = COALESCE(EXCLUDED.ratio, academy_card_videos.ratio)`;
+
+const insertInspiration = `WITH latest AS (
       SELECT COALESCE(MAX(inspiration_slot), 0) AS slot FROM academy_card_videos
     ), target AS (
-      SELECT slot, LEAST(${requestedSlot}::integer,
-        ((slot + ${inspirationPageSize}::integer - 1) / ${inspirationPageSize}::integer) * ${inspirationPageSize}::integer + 1) AS first_slot
+      SELECT slot, LEAST($7::integer, ((slot + $8::integer - 1) / $8::integer) * $8::integer + 1) AS first_slot
       FROM latest
-    ), saved AS (
+    )
       INSERT INTO academy_card_videos (card_id, minutes, category, video_id, ratio, inspiration_slot)
-      SELECT ${cardId}, ${minutes}, ${category}, ${uploadId}, ${ratio},
-        CASE WHEN next_slot < first_slot + ${inspirationPageSize}::integer THEN next_slot ELSE slot + 1 END
+      SELECT $1, $2, $3, $4, $5, CASE WHEN next_slot < first_slot + $8::integer THEN next_slot ELSE slot + 1 END
       FROM target CROSS JOIN LATERAL (
         SELECT COALESCE(MAX(inspiration_slot) + 1, first_slot) AS next_slot FROM academy_card_videos
-        WHERE inspiration_slot >= first_slot AND inspiration_slot < first_slot + ${inspirationPageSize}::integer
-      ) AS page ON CONFLICT DO NOTHING
-      RETURNING card_id AS id, copy_key AS "copyKey", minutes, category, video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"
-    ), copy AS (
-      INSERT INTO academy_card_copy (copy_key, translations)
-      SELECT "copyKey", ${JSON.stringify(translations)}::jsonb FROM saved
-      RETURNING copy_key AS "copyKey", translations
-    ) SELECT saved.*, copy.translations FROM saved JOIN copy USING ("copyKey")`;
-    if (card) return card;
-    const existing = await savedCard(cardId);
-    if (existing) return existing;
-  }
-  throw new Error('inspiration-slot-conflict');
+        WHERE inspiration_slot >= first_slot AND inspiration_slot < first_slot + $8::integer
+      ) AS page ON CONFLICT (card_id) DO NOTHING`;
+
+function cardWrite({ cardId, minutes, category, uploadId, ratio, translations, requestedSlot }) {
+  const values = [cardId, minutes, category, uploadId ?? null, ratio, JSON.stringify(translations)];
+  if (requestedSlot) values.push(requestedSlot, inspirationPageSize);
+  return { values, text: `WITH saved AS (
+    ${requestedSlot ? insertInspiration : updateCard}
+    RETURNING card_id AS id, copy_key AS "copyKey", minutes, category, video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"
+  ), copy AS (
+    INSERT INTO academy_card_copy (copy_key, translations)
+    SELECT "copyKey", $6::jsonb FROM saved WHERE true
+    ON CONFLICT (copy_key) DO UPDATE SET translations = EXCLUDED.translations, retry_after = NULL
+    RETURNING copy_key AS "copyKey", translations
+  ) SELECT saved.*, copy.translations FROM saved JOIN copy USING ("copyKey")
+  UNION ALL
+  SELECT card_id, copy_key, minutes, category, video_id, ratio, inspiration_slot, translations
+  FROM academy_card_videos JOIN academy_card_copy USING (copy_key)
+  WHERE card_id = $1 AND NOT EXISTS (SELECT 1 FROM saved)` };
 }
 
-async function saveCard({ cardId, title, description, minutes, category, uploadId, inspirationPage, language = 'ko' }) {
+async function writeCards(prepared) {
+  const statements = prepared.some(({ requestedSlot }) => requestedSlot)
+    ? [{ text: "SELECT pg_advisory_xact_lock(hashtext('academy_inspiration_slots'))", values: [] }]
+    : [];
+  const offset = statements.length;
+  statements.push(...prepared.map(cardWrite));
+  const database = getDatabase();
+  if (database.driver === 'serverless') {
+    const results = await database.httpClient.transaction((sql) => statements.map(({ text, values }) => sql.query(text, values)));
+    return results.slice(offset).map(([card]) => card);
+  }
+  const { pool } = database;
+  try {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const results = [];
+      for (const statement of statements) results.push((await client.query(statement)).rows);
+      await client.query('COMMIT');
+      return results.slice(offset).map(([card]) => card);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  } finally {
+    await pool.end();
+  }
+}
+
+async function prepareCard({ cardId, title, description, minutes, category, uploadId, inspirationPage, language = 'ko' }, findExisting) {
   const cleanTitle = typeof title === 'string' ? title.trim() : '';
   const cleanDescription = typeof description === 'string' ? description.trim() : '';
   const creating = inspirationPage != null;
@@ -133,16 +179,16 @@ async function saveCard({ cardId, title, description, minutes, category, uploadI
     (uploadId != null && (typeof uploadId !== 'string' || !videoIdPattern.test(uploadId))) ||
     (creating && (!uploadId || cardId !== `inspiration-${uploadId}` ||
       requestedSlot < 1 || requestedSlot > 2_147_483_647 - inspirationPageSize))) {
-    return json({ error: 'invalid-card' }, 400);
+    throw new CardSaveError('invalid-card');
   }
-  const existing = await savedCard(cardId);
+  const existing = await findExisting(cardId);
   const builtIn = builtInCards.get(cardId) ?? {};
-  if (creating && existing) return json({ card: existing });
-  if (!creating && !builtInCards.has(cardId) && !existing) return json({ error: 'invalid-card' }, 400);
+  if (creating && existing) return { existing };
+  if (!creating && !builtInCards.has(cardId) && !existing) throw new CardSaveError('invalid-card');
   const displayed = readCardCopy(builtIn, language, existing?.translations);
   if ((cleanTitle.length > 120 && cleanTitle !== displayed.title) ||
     (cleanDescription.length > 1000 && cleanDescription !== displayed.description)) {
-    return json({ error: 'invalid-card' }, 400);
+    throw new CardSaveError('invalid-card');
   }
 
   let ratio = null;
@@ -150,38 +196,45 @@ async function saveCard({ cardId, title, description, minutes, category, uploadI
   if (uploadId) {
     const store = mediaStore();
     const draft = await store.get(`${uploadId}/draft`, { type: 'json' });
-    if (draft?.cardId !== cardId || Boolean(draft.creating) !== creating) return json({ error: 'invalid-upload' }, 400);
+    if (draft?.cardId !== cardId || Boolean(draft.creating) !== creating) throw new CardSaveError('invalid-upload');
     const { blobs } = await store.list({ prefix: `${uploadId}/` });
     const uploaded = new Set(blobs.map(({ key }) => key));
     const expected = Array.from({ length: Math.ceil(draft.size / videoChunkBytes) }, (_, index) => `${uploadId}/${index}`);
-    if (![`${uploadId}/poster`, ...expected].every((key) => uploaded.has(key))) return json({ error: 'incomplete-upload' }, 409);
+    if (![`${uploadId}/poster`, ...expected].every((key) => uploaded.has(key))) throw new CardSaveError('incomplete-upload', 409);
     publish = () => store.setJSON(`${uploadId}/published`, { size: draft.size, type: draft.type }, { onlyIfNew: true });
     ratio = draft.ratio;
   }
 
-  const prepared = prepareCardCopy(builtIn, existing?.translations, { title: cleanTitle, description: cleanDescription }, language);
-  let translations;
-  try {
-    [translations] = await translatePendingCardCopy([prepared]);
-  } catch {
-    return json({ error: 'translation-unavailable' }, 502);
-  }
-  await publish?.();
-  if (creating) return json({ card: await insertInspiration(cardId, translations, minutes, category, uploadId, ratio, requestedSlot) });
+  const translations = prepareCardCopy(builtIn, existing?.translations, { title: cleanTitle, description: cleanDescription }, language);
+  return { cardId, minutes, category, uploadId, ratio, requestedSlot, translations, publish };
+}
 
-  const [card] = await getDatabase().sql`WITH saved AS (
-    INSERT INTO academy_card_videos (card_id, minutes, category, video_id, ratio)
-    VALUES (${cardId}, ${minutes}, ${category}, ${uploadId ?? null}, ${ratio})
-    ON CONFLICT (card_id) DO UPDATE SET minutes = EXCLUDED.minutes, category = EXCLUDED.category,
-      video_id = COALESCE(EXCLUDED.video_id, academy_card_videos.video_id), ratio = COALESCE(EXCLUDED.ratio, academy_card_videos.ratio)
-    RETURNING card_id AS id, copy_key AS "copyKey", minutes, category, video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"
-  ), copy AS (
-    INSERT INTO academy_card_copy (copy_key, translations)
-    SELECT "copyKey", ${JSON.stringify(translations)}::jsonb FROM saved WHERE true
-    ON CONFLICT (copy_key) DO UPDATE SET translations = EXCLUDED.translations, retry_after = NULL
-    RETURNING copy_key AS "copyKey", translations
-  ) SELECT saved.*, copy.translations FROM saved JOIN copy USING ("copyKey")`;
-  return json({ card });
+async function saveCards(edits) {
+  const ids = edits.map((edit) => edit?.cardId);
+  if (ids.some((id) => typeof id !== 'string') || new Set(ids).size !== edits.length) throw new CardSaveError('invalid-card');
+  let findExisting = savedCard;
+  if (edits.length > 1) {
+    const existing = new Map((await readCards()).map((card) => [card.id, card]));
+    findExisting = (id) => existing.get(id);
+  }
+  const prepared = [];
+  for (let index = 0; index < edits.length; index += preparationBatchSize) {
+    const group = await Promise.all(edits.slice(index, index + preparationBatchSize).map((edit) => prepareCard(edit, findExisting)));
+    const writes = group.filter(({ existing }) => !existing);
+    try {
+      const copies = await translatePendingCardCopy(writes.map(({ translations }) => translations));
+      writes.forEach((card, position) => { card.translations = copies[position]; });
+    } catch {
+      throw new CardSaveError('translation-unavailable', 502);
+    }
+    prepared.push(...group);
+  }
+  const writes = prepared.filter(({ existing }) => !existing);
+  for (let index = 0; index < writes.length; index += preparationBatchSize) {
+    await Promise.all(writes.slice(index, index + preparationBatchSize).map(({ publish }) => publish?.()));
+  }
+  const saved = writes.length ? (await writeCards(writes)).values() : [].values();
+  return prepared.map(({ existing }) => existing ?? saved.next().value);
 }
 
 export default async function academyVideos(request) {
@@ -208,12 +261,22 @@ export default async function academyVideos(request) {
     if (request.method === 'PUT') return await uploadPart(request, url.searchParams);
     if (!request.headers.get('content-type')?.startsWith('application/json')) return json({ error: 'invalid-card' }, 415);
     const raw = await request.text();
-    if (Buffer.byteLength(raw) > 8192) return json({ error: 'invalid-card' }, 413);
+    const size = Buffer.byteLength(raw);
+    if (size > batchBodyLimit) return json({ error: 'invalid-card' }, 413);
     const body = JSON.parse(raw);
+    if (body?.action === 'save-all') {
+      if (!Array.isArray(body.cards) || !body.cards.length) return json({ error: 'invalid-card' }, 400);
+      return json({ cards: await saveCards(body.cards) });
+    }
+    if (size > 8192) return json({ error: 'invalid-card' }, 413);
     if (body?.action === 'start') return await startUpload(body);
-    if (body?.action === 'save') return await saveCard(body);
+    if (body?.action === 'save') {
+      const [card] = await saveCards([body]);
+      return json({ card });
+    }
     return json({ error: 'invalid-card' }, 400);
   } catch (error) {
+    if (error instanceof CardSaveError) return json({ error: error.message }, error.status);
     if (error instanceof SyntaxError) return json({ error: 'invalid-card' }, 400);
     return json({ error: 'storage-error' }, 500);
   }

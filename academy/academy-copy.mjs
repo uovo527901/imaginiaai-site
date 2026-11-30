@@ -221,6 +221,11 @@ MP4 (H.264) 또는 WebM · 최대 500MB · 가로 16:9 / 세로 9:16|MP4 (H.264)
 영상을 확인하는 중…|Checking video…|動画を確認中…|正在检查视频…|Vérification de la vidéo…
 영상을 올리는 중…|Uploading video…|動画をアップロード中…|正在上传视频…|Téléversement de la vidéo…
 저장 중…|Saving…|保存中…|正在保存…|Enregistrement…
+아카데미 전체 저장|Save all Academy changes|アカデミーの変更を一括保存|保存学院的所有更改|Enregistrer toutes les modifications de l’académie
+전체 저장에 추가|Add to batch save|一括保存に追加|加入批量保存|Ajouter à l’enregistrement groupé
+저장 대기 중인 카드: {number}개|Cards waiting to be saved: {number}|保存待ちのカード：{number}件|待保存的卡片：{number} 张|Cartes en attente d’enregistrement : {number}
+저장되었습니다!|Saved!|保存しました！|已保存！|Enregistré !
+저장에 실패했습니다. 다시 시도해 주세요.|Couldn’t save. Please try again.|保存できませんでした。もう一度お試しください。|保存失败，请重试。|Impossible d’enregistrer. Réessayez.
 관리자 세션이 끝났어요. 아카데미에서 다시 로그인해 주세요.|Your admin session expired. Sign in again from the Academy.|管理者セッションが切れました。アカデミーから再度ログインしてください。|管理员会话已过期。请从学院页面重新登录。|Votre session administrateur a expiré. Reconnectez-vous depuis l’Académie.
 이 영상은 읽을 수 없어요. H.264 MP4 또는 WebM 파일을 선택해 주세요.|This video can’t be read. Choose an H.264 MP4 or WebM file.|動画を読み込めません。H.264 MP4 または WebM を選んでください。|无法读取此视频。请选择 H.264 MP4 或 WebM 文件。|Cette vidéo ne peut pas être lue. Choisissez un fichier MP4 H.264 ou WebM.
 영상은 500MB 이하로 올려 주세요.|Upload a video of 500 MB or less.|500 MB 以下の動画をアップロードしてください。|请上传不超过 500 MB 的视频。|Téléversez une vidéo de 500 Mo maximum.

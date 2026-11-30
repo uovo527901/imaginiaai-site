@@ -22,6 +22,14 @@ function post(data, url = api) {
   return request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 }
 
+export async function saveAcademyCards(edits) {
+  const { cards } = await post({ action: 'save-all', cards: edits });
+  if (!Array.isArray(cards) || cards.length !== edits.length || cards.some((card, index) => card?.id !== edits[index].cardId)) {
+    throw new Error('storage-error');
+  }
+  return cards;
+}
+
 async function put(uploadId, part, body) {
   const query = new URLSearchParams({ upload: uploadId, part });
   const options = { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body };
@@ -117,7 +125,7 @@ export function createAcademyAdminDialog(translate, opener, verifySession, onClo
   });
 }
 
-export function createAcademyVideoDialogs(translate, { language, canTranslate, onSave, onUnauthorized }) {
+export function createAcademyVideoDialogs(translate, { language, canTranslate, canEdit, getDraft, onStage, onSave, onUnauthorized }) {
   const editor = document.getElementById('academy-video-editor');
   const form = editor.querySelector('form');
   const { file, title, minutes, description, category } = form.elements;
@@ -127,20 +135,22 @@ export function createAcademyVideoDialogs(translate, { language, canTranslate, o
   const translationNotice = editor.querySelector('[data-translation-notice]');
   const error = editor.querySelector('[role="alert"]');
   const progress = editor.querySelector('progress');
-  const save = editor.querySelector('[type="submit"]');
+  const save = editor.querySelector('[type="submit"]:not([data-stage])');
+  const stage = editor.querySelector('[data-stage]');
   const cancel = editor.querySelector('[data-close]');
   const player = document.getElementById('academy-video-player');
   const video = player.querySelector('video');
   const playbackError = player.querySelector('[role="alert"]');
   let activeCard;
   let inspirationPage;
+  let stagedUpload;
   let busy = false;
   let upload;
 
   for (const item of inspirationCategories) category.add(new Option(translate(item.title), item.id));
   cancel.addEventListener('click', () => editor.close());
   editor.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
-  file.addEventListener('change', () => { upload = null; error.textContent = ''; });
+  file.addEventListener('change', () => { upload = null; file.required = !stagedUpload; error.textContent = ''; });
   player.querySelector('[data-close]').addEventListener('click', () => player.close());
   player.addEventListener('close', () => {
     video.pause();
@@ -163,19 +173,21 @@ export function createAcademyVideoDialogs(translate, { language, canTranslate, o
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !canEdit()) return;
+    const staging = event.submitter === stage;
     const selected = fileField.hidden ? null : file.files[0];
     const payload = {
-      action: 'save', cardId: activeCard.id, title: title.value, minutes: minutes.valueAsNumber,
+      cardId: activeCard.id, title: title.value, minutes: minutes.valueAsNumber,
       description: description.value, category: category.value, language,
     };
     if (inspirationPage) payload.inspirationPage = inspirationPage;
+    if (stagedUpload) payload.uploadId = stagedUpload;
     if (!payload.title.trim() || !payload.description.trim()) {
       error.textContent = translate(errors['invalid-card']);
       return;
     }
     busy = true;
-    for (const field of [file, title, minutes, description, category, save, cancel]) field.disabled = true;
+    for (const field of [file, title, minutes, description, category, save, stage, cancel]) field.disabled = true;
     error.textContent = '';
     try {
       if (selected) {
@@ -203,8 +215,13 @@ export function createAcademyVideoDialogs(translate, { language, canTranslate, o
         payload.uploadId = upload.uploadId;
         if (inspirationPage) payload.cardId = upload.cardId;
       }
+      if (staging) {
+        editor.close();
+        onStage(payload);
+        return;
+      }
       status.textContent = translate('저장 중…');
-      const { card } = await post(payload);
+      const { card } = await post({ action: 'save', ...payload });
       editor.close();
       onSave(card, Boolean(inspirationPage));
     } catch (problem) {
@@ -212,7 +229,7 @@ export function createAcademyVideoDialogs(translate, { language, canTranslate, o
       if (problem.message === 'admin-required') onUnauthorized();
     } finally {
       busy = false;
-      for (const field of [file, title, minutes, description, category, save, cancel]) field.disabled = false;
+      for (const field of [file, title, minutes, description, category, save, stage, cancel]) field.disabled = false;
       progress.hidden = true;
       status.textContent = '';
     }
@@ -220,17 +237,20 @@ export function createAcademyVideoDialogs(translate, { language, canTranslate, o
 
   return {
     edit(card, uploading, newPage = null) {
+      if (!canEdit()) return;
       activeCard = card;
       inspirationPage = newPage;
+      const draft = getDraft(card.id);
+      stagedUpload = draft?.uploadId;
       upload = null;
       form.reset();
       editorTitle.textContent = translate(newPage ? '새 카드 올리기' : uploading ? '영상 올리기' : '카드 수정');
       fileField.hidden = !uploading;
-      file.required = uploading;
-      title.value = card.title ?? '';
-      description.value = card.description ?? '';
-      minutes.value = card.minutes ?? 10;
-      category.value = card.category ?? 'marketing';
+      file.required = uploading && !stagedUpload;
+      title.value = draft?.title ?? card.title ?? '';
+      description.value = draft?.description ?? card.description ?? '';
+      minutes.value = draft?.minutes ?? card.minutes ?? 10;
+      category.value = draft?.category ?? card.category ?? 'marketing';
       translationNotice.hidden = canTranslate();
       error.textContent = '';
       editor.showModal();
