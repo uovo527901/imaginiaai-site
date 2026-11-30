@@ -13,7 +13,6 @@ import ffmpeg from 'ffmpeg-static';
 import { uploadChunkBytes, uploadFormats } from '../../academy/tool-config.mjs';
 import { completeUpload, partCount, toolStore } from '../lib/academy-tool-media.mjs';
 import { falJobStatus, falKey, jobPattern } from '../lib/video-generation.mjs';
-import { hasAdminSession } from './gallery.mjs';
 
 const encode = promisify(execFile);
 const maxForegroundBytes = 250_000_000;
@@ -96,7 +95,7 @@ async function publishResult(store, path) {
 }
 
 export default async function composeBackground(request) {
-  if (request.method !== 'POST' || !hasAdminSession(request.headers.get('cookie'))) return;
+  if (request.method !== 'POST') return;
   if (request.headers.get('origin') && request.headers.get('origin') !== new URL(request.url).origin) return;
   const raw = await request.text();
   if (raw.length > 512) return;

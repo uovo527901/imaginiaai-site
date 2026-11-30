@@ -40,7 +40,7 @@ function todayKey() {
   return y + "-" + m + "-" + day;
 }
 
-export default async function actions(request) {
+export default async function actions(request, context) {
   try {
     if (request.method === "OPTIONS") {
       return json(200, { ok: true }, { "Access-Control-Allow-Headers": "Content-Type" });
@@ -106,8 +106,12 @@ export default async function actions(request) {
       if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
         return failure(415, "올바른 JSON 요청을 보내 주세요.");
       }
+      const origin = new URL(request.url).origin;
+      if (request.headers.has("origin") && request.headers.get("origin") !== origin) {
+        return json(403, { ok: false, code: "access" });
+      }
       const { videoAction } = await import("../lib/video-generation.mjs");
-      const { status, body } = await videoAction(action, args, request.headers.get("cookie"), undefined, new URL(request.url).origin);
+      const { status, body } = await videoAction(action, args, request.headers.get("cookie"), undefined, origin, context?.ip);
       return json(status, body);
     }
 

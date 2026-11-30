@@ -13,8 +13,8 @@ export const videoText = copyCatalog(`
 9:16 세로|9:16 Portrait|9:16 縦長|9:16 竖屏|9:16 Portrait
 1:1 정사각형|1:1 Square|1:1 正方形|1:1 正方形|1:1 Carré
 원본 비율|Original ratio|元の比率|原始比例|Format d’origine
-곧 오픈합니다. 관리자만 사용할 수 있습니다.|Coming soon. Only administrators can generate videos.|近日公開。管理者のみ動画を生成できます。|即将开放。仅管理员可生成视频。|Bientôt disponible. Seuls les administrateurs peuvent générer des vidéos.
-오늘 3회를 모두 사용했습니다. 관리자 로그인 후 내일 다시 시도해 주세요.|You’ve used all 3 attempts today. Sign in as an admin and try again tomorrow.|本日の3回を使い切りました。管理者としてログインし、明日お試しください。|今天的 3 次机会已用完。请以管理员身份登录，明天再试。|Vous avez utilisé les 3 essais du jour. Connectez-vous en tant qu’administrateur et réessayez demain.
+관리자 · 일일 생성 제한 없음|Admin · No daily generation limit|管理者 · 1日の生成回数に制限なし|管理员 · 每日生成次数不限|Administrateur · Aucune limite quotidienne
+오늘 3회를 모두 사용했습니다. 내일 다시 시도해 주세요.|You’ve used all 3 attempts today. Please try again tomorrow.|本日の3回を使い切りました。明日もう一度お試しください。|今天的 3 次机会已用完。请明天再试。|Vous avez utilisé les 3 essais du jour. Réessayez demain.
 오늘 {count}회 남음 · 한국 시간 자정에 초기화|{count} left today · Resets at midnight KST|本日の残り {count} 回 · 韓国時間の午前0時にリセット|今天还剩 {count} 次 · 韩国时间午夜重置|{count} essai(s) restant(s) · Réinitialisation à minuit en Corée
 관리자 로그인|Admin sign-in|管理者ログイン|管理员登录|Connexion administrateur
 스튜디오에 연결하는 중…|Connecting to the studio…|スタジオに接続中…|正在连接工作室…|Connexion au studio…
@@ -49,20 +49,21 @@ export const videoText = copyCatalog(`
 export function accessMessage(access) {
   if (!access) return "스튜디오에 연결하는 중…";
   if (access.error) return "생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.";
-  if (!access.admin) return "곧 오픈합니다. 관리자만 사용할 수 있습니다.";
   if (access.code === "quota") return "오늘 남은 생성 횟수를 확인하지 못했습니다. 다시 연결해 주세요.";
   if (!access.available) return "영상 생성 서버 설정을 확인해 주세요.";
-  if (access.remaining === 0) return "오늘 3회를 모두 사용했습니다. 관리자 로그인 후 내일 다시 시도해 주세요.";
+  if (access.admin) return "관리자 · 일일 생성 제한 없음";
+  if (access.remaining === 0) return "오늘 3회를 모두 사용했습니다. 내일 다시 시도해 주세요.";
   return "오늘 {count}회 남음 · 한국 시간 자정에 초기화";
 }
 
 export function accessNeedsLogin(access) {
-  return access && !access.error && (!access.admin || (access.available && access.remaining === 0));
+  return access?.admin === false;
 }
 
+export const canGenerateVideo = access => access?.available === true && (access.admin === true || access.remaining > 0);
+
 const errors = {
-  admin: accessMessage({ admin: false }),
-  limit: accessMessage({ admin: true, available: true, remaining: 0 }),
+  limit: accessMessage({ admin: false, available: true, remaining: 0 }),
   access: accessMessage({ error: true }),
   provider: accessMessage({ admin: true, available: false }),
   quota: accessMessage({ admin: true, available: false, code: "quota" }),
@@ -99,10 +100,26 @@ async function action(name, args = {}) {
 }
 
 export const loadVideoAccess = () => action("video.access")
-  .then(access => access?.admin === false || (access?.admin === true &&
-    (access.available === false || (access.available === true && Number.isInteger(access.remaining) && access.remaining >= 0)))
+  .then(access => typeof access?.admin === "boolean" &&
+    (access.available === false || (access.available === true &&
+      (access.admin || (Number.isInteger(access.remaining) && access.remaining >= 0))))
     ? access : { error: true })
   .catch(() => ({ error: true }));
+
+export function watchVideoAccess(refresh, shouldPoll) {
+  const onVisible = () => { if (!document.hidden) void refresh(); };
+  const onReturn = event => { if (event.persisted) onVisible(); };
+  const interval = window.setInterval(() => { if (shouldPoll()) onVisible(); }, 30_000);
+  window.addEventListener("focus", onVisible);
+  window.addEventListener("pageshow", onReturn);
+  document.addEventListener("visibilitychange", onVisible);
+  return () => {
+    window.clearInterval(interval);
+    window.removeEventListener("focus", onVisible);
+    window.removeEventListener("pageshow", onReturn);
+    document.removeEventListener("visibilitychange", onVisible);
+  };
+}
 
 export const isStudioPhoto = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxImageBytes;
 

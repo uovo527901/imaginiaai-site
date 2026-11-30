@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
@@ -67,30 +67,38 @@ function videoUrl(value) {
   }
 }
 
-async function startJob(sql, args, key, day) {
+async function startJob(sql, args, key, day, scope) {
   const modelId = args.model;
   const model = models.get(modelId);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
-  if (!model) return reply(400, "model");
+  if (!model?.payload) return reply(400, "model");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!validImage(args.image)) return reply(400, "image");
   return submitJob(sql, modelId, {
     ...model.payload(args.image),
     prompt: `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${prompt}`,
-  }, key, day);
+  }, key, day, scope);
 }
 
-async function submitJob(sql, modelId, payload, key, day, publish, backgroundId = null) {
+async function reserveJob(sql, id, modelId, day, scope, backgroundId) {
+  if (scope === null) {
+    await sql`INSERT INTO imaginia_video_jobs (id, quota_day, model, background_id)
+      VALUES (${id}, ${day}::date, ${modelId}, ${backgroundId})`;
+    return true;
+  }
+  for (let slot = 1; slot <= limit; slot += 1) {
+    const [row] = await sql`INSERT INTO imaginia_video_jobs (id, quota_day, quota_scope, quota_slot, model, background_id)
+      VALUES (${id}, ${day}::date, ${scope}, ${slot}, ${modelId}, ${backgroundId})
+      ON CONFLICT (quota_day, quota_scope, quota_slot) DO NOTHING RETURNING id`;
+    if (row) return true;
+  }
+  return false;
+}
+
+async function submitJob(sql, modelId, payload, key, day, scope, publish, backgroundId = null) {
   const model = models.get(modelId);
   const id = randomUUID();
-  let reserved = false;
-  for (let slot = 1; slot <= limit && !reserved; slot += 1) {
-    const [row] = await sql`INSERT INTO imaginia_video_jobs (id, quota_day, quota_slot, model, background_id)
-      VALUES (${id}, ${day}::date, ${slot}, ${modelId}, ${backgroundId})
-      ON CONFLICT (quota_day, quota_slot) DO NOTHING RETURNING id`;
-    reserved = !!row;
-  }
-  if (!reserved) return reply(429, "limit");
+  if (!(await reserveJob(sql, id, modelId, day, scope, backgroundId))) return reply(429, "limit");
 
   try {
     if (publish) await publish();
@@ -148,27 +156,31 @@ async function jobStatus(sql, jobId, key, origin) {
   return falJobStatus(job.model, job.provider_id, key);
 }
 
-export async function videoAction(action, args, cookie, sqlOverride, origin) {
+export async function videoAction(action, args, cookie, sqlOverride, origin, ip) {
   const checkingAccess = action === "video.access";
-  if (!hasAdminSession(cookie)) return checkingAccess ? reply(200, { admin: false }) : reply(403, "admin");
+  const admin = hasAdminSession(cookie);
   const key = falKey();
-  if (!key) return checkingAccess ? reply(200, { admin: true, available: false }) : reply(503, "provider");
+  if (!key) return checkingAccess ? reply(200, { admin, available: false }) : reply(503, "provider");
+  if (checkingAccess && admin) return reply(200, { admin, available: true });
   try {
     const sql = sqlOverride ?? getDatabase().sql;
     if (action === "video.status") return await jobStatus(sql, args.jobId, key, origin);
     const day = dateFormat.format(new Date());
-    if (action === "video.generate") return await startJob(sql, args, key, day);
+    if (!admin && !ip) return checkingAccess ? reply(200, { admin, available: false, code: "quota" }) : reply(503, "quota");
+    const scope = admin ? null : createHash("sha256").update(`${day}:${ip}`).digest("hex");
+    if (action === "video.generate") return await startJob(sql, args, key, day, scope);
     if (action === "video.tool.generate") {
       const tool = await prepareToolGeneration(args, origin);
       if (tool.error) return reply(400, tool.error);
-      return await submitJob(sql, args.tool, tool.payload, key, day, tool.publish, tool.backgroundId);
+      return await submitJob(sql, args.tool, tool.payload, key, day, scope, tool.publish, tool.backgroundId);
     }
-    const [row] = await sql`SELECT COUNT(*)::int AS used FROM imaginia_video_jobs WHERE quota_day = ${day}::date`;
-    return reply(200, { admin: true, available: true, remaining: Math.max(0, limit - row.used) });
+    const [row] = await sql`SELECT COUNT(*)::int AS used FROM imaginia_video_jobs
+      WHERE quota_day = ${day}::date AND quota_scope = ${scope}`;
+    return reply(200, { admin, available: true, remaining: Math.max(0, limit - row.used) });
   } catch (error) {
     console.error("[video]", action, error instanceof Error ? error.constructor.name : "Error");
-    if (checkingAccess) return reply(200, { admin: true, available: false, code: "quota" });
-    if ((action === "video.generate" || action === "video.tool.generate") &&
+    if (checkingAccess) return reply(200, { admin, available: false, code: "quota" });
+    if (!admin && (action === "video.generate" || action === "video.tool.generate") &&
       (error?.name === "MissingDatabaseConnectionError" || error?.code === "42P01")) return reply(503, "quota");
     return reply(502, action === "video.status" ? "status" : "submit");
   }
