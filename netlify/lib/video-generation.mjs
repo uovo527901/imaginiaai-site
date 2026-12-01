@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiRatios, videoModels } from "../../video-models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiRatios, studioVideoModels } from "../../kling/models.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest } from "./magi-video.mjs";
 
 const queue = "https://queue.fal.run";
@@ -70,7 +70,7 @@ function videoUrl(value) {
 }
 
 function studioModels(admin, falToken, magiToken) {
-  return videoModels.filter(({ id }) => id === magiModel ? !!magiToken : admin && !!falToken).map(({ id }) => id);
+  return studioVideoModels.filter(({ id }) => id === magiModel ? !!magiToken : admin && !!falToken).map(({ id }) => id);
 }
 
 async function startJob(sql, args, { admin, keys, studio, day, scope }) {
@@ -78,7 +78,7 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
   const duration = args.duration ?? defaultVideoDuration;
   const ratio = args.ratio ?? "16:9";
-  const validSelection = studio ? selection === "auto" || videoModels.some(model => model.id === selection) : homeModels.has(selection);
+  const validSelection = studio ? selection === "auto" || studioVideoModels.some(model => model.id === selection) : homeModels.has(selection);
   if (!validSelection) return reply(400, "model");
   if (!admin && (!studio || (selection !== "auto" && selection !== magiModel))) return reply(403, "paid");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
