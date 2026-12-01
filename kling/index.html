@@ -58,6 +58,19 @@
           <button id="submit" type="submit" lang="en" aria-describedby="credit-estimate" disabled>Generate</button>
           <button id="previs" class="previs-secondary" type="button" lang="en" title="A free, rough camera-motion preview of your photo. No credits used." disabled>Preview with Previs</button>
         </div>
+        <section id="previs-camera" class="previs-camera" lang="en" aria-labelledby="previs-camera-title" hidden>
+          <h2 id="previs-camera-title">Camera Presets</h2>
+          <div class="previs-presets" role="group" aria-label="Camera presets"></div>
+          <div class="previs-path">
+            <svg class="previs-map" viewBox="0 0 180 100" aria-hidden="true" focusable="false"></svg>
+            <div class="previs-track">
+              <h3>Camera Path</h3>
+              <div class="previs-keyframes" role="group" aria-label="Camera positions by time"></div>
+              <p class="previs-position hint" role="status"></p>
+            </div>
+          </div>
+          <p class="hint">Presets add a camera direction to your prompt. The 10s path is shown in the 2s preview as a single-photo 3D mockup; unseen angles are not reconstructed.</p>
+        </section>
         <section class="hint previs-guide" lang="en" aria-labelledby="previs-guide-title">
           <h2 id="previs-guide-title">How to use Previs</h2>
           <ol>

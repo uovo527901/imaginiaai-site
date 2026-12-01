@@ -2,6 +2,7 @@ import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-langu
 import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
 import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVideoModels } from "./models.mjs";
 import { recordPrevis } from "./previs.mjs";
+import { setupPrevisControls } from "./previs-controls.mjs";
 
 const studioText = copyCatalog(`
 무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
@@ -51,6 +52,7 @@ const previsStatus = byId("previs-status");
 const previsVideo = byId("previs-video");
 const previsConfirmation = byId("previs-confirmation");
 const previsGenerate = byId("previs-generate");
+const selectedPrevisPreset = setupPrevisControls(byId("previs-camera"), prompt);
 const frames = new Map(magiRatios.map(ratio => [ratio, ratio.split(":").map(Number)]));
 const requestedModel = new URLSearchParams(window.location.search).get("model");
 let selection = studioVideoModels.some(option => option.id === requestedModel) ? requestedModel : "auto";
@@ -341,14 +343,16 @@ async function runPrevis() {
 
     const option = selectedOption();
     const initialRatio = option ? selectedRatio(option) : ratios.querySelector(":checked").value;
+    const preset = selectedPrevisPreset();
     const clip = await Promise.race([
       new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true })),
       (async () => {
         await preview.decode().catch(() => { throw new Error("Could not read the uploaded photo."); });
         const ratio = option?.id === magiModel && initialRatio === "original" ? await originalMagiRatio() : initialRatio;
-        return recordPrevis(preview, frames.get(ratio), text, previsTake, request.signal);
+        return recordPrevis(preview, frames.get(ratio), text, previsTake, request.signal, preset);
       })(),
     ]);
+    if (previsRequest !== request) return;
     previsTake++;
     previsVideo.src = previsUrl = URL.createObjectURL(clip);
     previsVideo.hidden = previsConfirmation.hidden = false;

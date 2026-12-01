@@ -82,6 +82,28 @@ small, .hint { font-size: .8rem; color: var(--muted); font-weight: 400; }
 .previs-guide { margin-block: .75rem; }
 .previs-guide h2 { margin: 0; font: inherit; font-weight: 650; }
 .previs-guide ol { margin: .25rem 0 0; padding-inline-start: 1.35rem; }
+.previs-camera { margin-block: .85rem; padding: .85rem; border: 1px solid var(--line); border-radius: .55rem; background: #0e1621; }
+.previs-camera h2, .previs-camera h3 { margin: 0; color: #ffbc96; font: .76rem/1.5 ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.previs-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; margin-top: .55rem; }
+.previs-presets button { min-height: 2.5rem; padding: .4rem .2rem; border-color: var(--line); background: #161f2b; color: inherit; font-size: .8rem; }
+.previs-presets button:hover:not(:disabled) { border-color: var(--accent); background: #1d2530; }
+.previs-presets button[aria-pressed="true"] { border-color: var(--accent); background: #2d2019; color: #ffbc96; }
+.previs-path { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(9rem, 2fr); align-items: center; gap: .75rem; margin-top: .75rem; padding: .65rem; border: 1px solid var(--line); border-radius: .4rem; background: #080d14; }
+.previs-map { display: block; width: 100%; max-width: 12rem; margin-inline: auto; overflow: visible; }
+.previs-map .orbit-guide { fill: none; stroke: var(--line); stroke-dasharray: 3 4; }
+.previs-map .camera-trajectory { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.previs-map .camera-heading { stroke: var(--muted); stroke-dasharray: 2 3; }
+.previs-map .camera-subject { fill: var(--muted); }
+.previs-map .camera-waypoint { fill: #080d14; stroke: var(--accent); stroke-width: 1.5; }
+.previs-map .camera-waypoint-active { fill: #ffbc96; stroke: #080d14; stroke-width: 1.5; }
+.previs-keyframes { position: relative; height: 2.45rem; margin: .2rem 1rem 0; }
+.previs-keyframes::before { content: ""; position: absolute; inset: .65rem 0 auto; height: 1px; background: var(--line); }
+.previs-keyframes button { position: absolute; inset-inline-start: var(--offset); transform: translateX(-50%); display: grid; justify-items: center; gap: .3rem; min-width: 2rem; min-height: 2.35rem; padding: .35rem 0 .15rem; border: 0; background: transparent; color: var(--muted); font: .75rem/1.25 ui-monospace, monospace; }
+.previs-keyframes button::before { content: ""; width: .65rem; height: .65rem; border: 1px solid var(--accent); border-radius: 50%; background: #080d14; }
+.previs-keyframes button:hover:not(:disabled), .previs-keyframes button[aria-pressed="true"] { background: transparent; color: #ffbc96; }
+.previs-keyframes button[aria-pressed="true"]::before { background: var(--accent); }
+.previs-position { margin: 0; min-height: 1.2em; }
+@media (max-width: 26rem) { .previs-path { grid-template-columns: 1fr; gap: .25rem; } .previs-map { max-width: 9rem; } }
 textarea, select, input[type="url"], input[type="text"], input[type="number"], input[type="file"] { width: 100%; color: inherit; background: #0e1621; border: 1px solid var(--line); border-radius: .4rem; padding: .7rem; }
 textarea { resize: vertical; }
 .settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin: 1.25rem 0; }
