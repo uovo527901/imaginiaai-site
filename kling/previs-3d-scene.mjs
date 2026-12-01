@@ -1,0 +1,263 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
+
+export const shotWidth = 640;
+export const shotHeight = 360;
+const shotAspect = shotWidth / shotHeight;
+const wallPosition = new THREE.Vector3(2.25, 1.25, .9);
+const wallSize = new THREE.Vector3(.22, 2.5, 5.6);
+const wallBounds = new THREE.Box3().setFromCenterAndSize(wallPosition, wallSize).expandByScalar(.2);
+const stageTarget = new THREE.Vector3(0, .35, .5);
+const aimOffset = new THREE.Vector3(0, 1.08, 0);
+const guideLayer = 1;
+
+function box(parent, size, position, color) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshLambertMaterial({ color }));
+  mesh.position.set(...position);
+  parent.add(mesh);
+  return mesh;
+}
+
+function makeRenderer(canvas, options) {
+  return new THREE.WebGLRenderer({ canvas, antialias: true, ...options });
+}
+
+export function createPrevisScene(stageCanvas, shotCanvas) {
+  const stageRenderer = makeRenderer(stageCanvas);
+  stageRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  let shotRenderer;
+  try {
+    shotRenderer = makeRenderer(shotCanvas, { preserveDrawingBuffer: true });
+  } catch (error) {
+    stageRenderer.dispose();
+    stageRenderer.forceContextLoss();
+    throw error;
+  }
+  shotRenderer.setSize(shotWidth, shotHeight, false);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x111720);
+  scene.add(new THREE.HemisphereLight(0xf0f4fa, 0x777c86, 2.1));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+  keyLight.position.set(-3, 7, 4);
+  scene.add(keyLight);
+  const floor = box(scene, [12, .08, 12], [0, -.06, .5], 0x242a32);
+  floor.material.color.multiplyScalar(.65);
+  const grid = new THREE.GridHelper(12, 24, 0x454f5d, 0x313843);
+  grid.position.z = .5;
+  scene.add(grid);
+  box(scene, wallSize.toArray(), wallPosition.toArray(), 0x656a70);
+
+  const subject = new THREE.Group();
+  scene.add(subject);
+  const head = box(subject, [.36, .38, .34], [0, 1.63, 0], 0xa5a7aa);
+  box(subject, [.5, .61, .28], [0, 1.11, 0], 0x85888d);
+  for (const side of [-1, 1]) {
+    box(subject, [.14, .56, .2], [side * .34, 1.08, 0], 0x85888d);
+    box(subject, [.2, .78, .24], [side * .135, .4, 0], 0x74777c);
+  }
+  const faceBounds = [];
+  for (const horizontal of [-.18, .18]) {
+    for (const vertical of [-.19, .19]) {
+      for (const depth of [-.17, .17]) {
+        faceBounds.push(new THREE.Vector3(horizontal, vertical, depth).add(head.position));
+      }
+    }
+  }
+
+  const rig = new THREE.Group();
+  scene.add(rig);
+  box(rig, [.35, .24, .34], [0, 0, 0], 0x8a8d92);
+  box(rig, [.2, .16, .17], [0, 0, -.23], 0x777b81);
+  box(rig, [.12, .08, .14], [0, .16, .04], 0xa9acb0);
+  const heading = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -.32), new THREE.Vector3(0, 0, -.9)]),
+    new THREE.LineDashedMaterial({ color: 0xa9b5c4, dashSize: .09, gapSize: .06 }),
+  );
+  heading.computeLineDistances();
+  rig.add(heading);
+  rig.traverse(object => object.layers.set(guideLayer));
+
+  const stage = new THREE.OrthographicCamera(-6, 6, 5, -5, .1, 50);
+  stage.layers.enable(guideLayer);
+  const shot = new THREE.PerspectiveCamera(43, shotAspect, .1, 35);
+  const aim = new THREE.PerspectiveCamera();
+  const target = new THREE.Vector3();
+  const point = new THREE.Vector3();
+  const facing = new THREE.Quaternion();
+  const ray = new THREE.Ray();
+  const mouseRay = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const intersection = new THREE.Vector3();
+  const offset = new THREE.Vector3();
+  const headCorner = new THREE.Vector3();
+
+  function aimAtSubject(frame) {
+    aim.position.copy(frame.position);
+    aim.lookAt(target.copy(subject.position).add(aimOffset));
+    frame.rotation.copy(aim.quaternion);
+  }
+
+  const frames = [[-1.35, 1.35, 4.4], [-.25, 1.4, 4.05], [.95, 1.45, 3.7]].map(position => {
+    const frame = { position: new THREE.Vector3(...position), rotation: new THREE.Quaternion() };
+    aimAtSubject(frame);
+    return frame;
+  });
+
+  function guide(object) {
+    object.layers.set(guideLayer);
+    scene.add(object);
+    return object;
+  }
+
+  const pathLines = frames.slice(1).map(() => {
+    const line = guide(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineBasicMaterial({ color: 0xf2a079 }),
+    ));
+    line.frustumCulled = false;
+    return line;
+  });
+  const markers = frames.map(() => guide(new THREE.Mesh(
+    new THREE.SphereGeometry(.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf2a079, depthTest: false }),
+  )));
+  const selection = guide(new THREE.BoxHelper(rig, 0xffb48a));
+
+  function setStageView(topDown) {
+    stage.position.set(...(topDown ? [stageTarget.x, 12, stageTarget.z] : [-6.7, 6, 9]));
+    stage.up.set(...(topDown ? [0, 0, -1] : [0, 1, 0]));
+    stage.lookAt(stageTarget);
+    stage.updateMatrixWorld();
+  }
+  setStageView(false);
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = stageCanvas;
+    if (!width || !height) return;
+    const aspect = width / height;
+    const vertical = Math.max(5.35, 5.4 / aspect);
+    stage.left = -vertical * aspect;
+    stage.right = vertical * aspect;
+    stage.top = vertical;
+    stage.bottom = -vertical;
+    stage.updateProjectionMatrix();
+    stageRenderer.setSize(width, height, false);
+  }
+
+  function poseAt(time) {
+    const section = Math.min(Math.floor(time), frames.length - 2);
+    const blend = time - section;
+    const start = frames[section];
+    const end = frames[section + 1];
+    shot.position.copy(point.lerpVectors(start.position, end.position, blend));
+    shot.quaternion.copy(facing.slerpQuaternions(start.rotation, end.rotation, blend));
+    shot.updateMatrixWorld();
+  }
+
+  function cropsFace() {
+    return faceBounds.some(corner => {
+      headCorner.copy(corner).add(subject.position).project(shot);
+      return Math.abs(headCorner.x) >= 1 || Math.abs(headCorner.y) >= 1 || Math.abs(headCorner.z) >= 1;
+    });
+  }
+
+  function hitsWall(start, end) {
+    if (wallBounds.containsPoint(start) || wallBounds.containsPoint(end)) return true;
+    ray.origin.copy(start);
+    ray.direction.subVectors(end, start);
+    const length = ray.direction.length();
+    if (!length) return false;
+    ray.direction.divideScalar(length);
+    return !!ray.intersectBox(wallBounds, intersection) && intersection.distanceToSquared(start) <= length * length;
+  }
+
+  function checkPath(selectedFrame) {
+    let wall = false;
+    for (const [index, line] of pathLines.entries()) {
+      const start = frames[index].position;
+      const end = frames[index + 1].position;
+      const blocked = hitsWall(start, end);
+      const positions = line.geometry.attributes.position;
+      positions.setXYZ(0, start.x, start.y, start.z);
+      positions.setXYZ(1, end.x, end.y, end.z);
+      positions.needsUpdate = true;
+      line.material.color.setHex(blocked ? 0xff5c6c : 0xf2a079);
+      wall ||= blocked;
+    }
+    for (const [index, marker] of markers.entries()) {
+      marker.position.copy(frames[index].position);
+      marker.visible = index !== selectedFrame;
+    }
+    for (let sample = 0; sample <= 120; sample++) {
+      poseAt(sample / 60);
+      if (cropsFace()) return { face: true, wall };
+    }
+    return { face: false, wall };
+  }
+
+  function render(time, selectedObject) {
+    poseAt(time);
+    rig.position.copy(shot.position);
+    rig.quaternion.copy(shot.quaternion);
+    selection.visible = !!selectedObject;
+    if (selection.visible) selection.setFromObject(selectedObject === "camera" ? rig : subject);
+    stageRenderer.render(scene, stage);
+    shotRenderer.render(scene, shot);
+    return cropsFace() || wallBounds.containsPoint(shot.position);
+  }
+
+  function pointRay(event) {
+    const bounds = stageCanvas.getBoundingClientRect();
+    pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (event.clientY - bounds.top) / bounds.height * 2);
+    mouseRay.setFromCamera(pointer, stage);
+  }
+
+  function objectPosition(object, frameIndex) {
+    return object === "camera" ? frames[frameIndex].position : subject.position;
+  }
+
+  function moveTo(position, horizontal, depth) {
+    position.x = THREE.MathUtils.clamp(horizontal, -4.5, 4.5);
+    position.z = THREE.MathUtils.clamp(depth, -4, 5);
+  }
+
+  return {
+    resize, render, checkPath, setStageView,
+    aimAt: frameIndex => aimAtSubject(frames[frameIndex]),
+    height: frameIndex => frames[frameIndex].position.y,
+    setHeight: (frameIndex, height) => { frames[frameIndex].position.y = height; },
+    nudge(object, frameIndex, horizontal, depth) {
+      const position = objectPosition(object, frameIndex);
+      moveTo(position, position.x + horizontal, position.z + depth);
+    },
+    startDrag(event, frameIndex) {
+      pointRay(event);
+      mouseRay.layers.enable(guideLayer);
+      const hit = mouseRay.intersectObjects([...subject.children, ...rig.children.filter(child => child.isMesh)])[0];
+      let object = hit ? (hit.object.parent === rig ? "camera" : "subject") : undefined;
+      if (!object) {
+        let nearest = 22;
+        for (const candidate of ["camera", "subject"]) {
+          point.copy(objectPosition(candidate, frameIndex));
+          if (candidate === "subject") point.add(aimOffset);
+          point.project(stage);
+          const distance = Math.hypot((pointer.x - point.x) * stageCanvas.clientWidth / 2, (pointer.y - point.y) * stageCanvas.clientHeight / 2);
+          if (distance >= nearest) continue;
+          nearest = distance;
+          object = candidate;
+        }
+      }
+      if (!object) return;
+      const position = objectPosition(object, frameIndex);
+      dragPlane.constant = -position.y;
+      if (!mouseRay.ray.intersectPlane(dragPlane, intersection)) return;
+      offset.subVectors(position, intersection);
+      return object;
+    },
+    drag(event, object, frameIndex) {
+      pointRay(event);
+      if (!mouseRay.ray.intersectPlane(dragPlane, intersection)) return;
+      moveTo(objectPosition(object, frameIndex), intersection.x + offset.x, intersection.z + offset.z);
+    },
+  };
+}
