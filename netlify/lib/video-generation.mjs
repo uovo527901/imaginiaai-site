@@ -7,7 +7,7 @@ import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiR
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest } from "./magi-video.mjs";
 
 const queue = "https://queue.fal.run";
-const models = new Map([
+const homeModels = new Map([
   ["seedance-2.5", {
     app: "bytedance/seedance-2.5",
     endpoint: "flash/image-to-video",
@@ -19,8 +19,8 @@ const models = new Map([
     endpoint: "image-to-video",
     payload: image => ({ start_image_url: image, duration: 5, resolution: "1080p", hdr: false, generate_audio: false }),
   }],
-  ...academyToolModels,
 ]);
+const models = new Map([...homeModels, ...academyToolModels]);
 const limit = 3;
 const maxImageBytes = 2 * 1024 * 1024;
 const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -73,19 +73,20 @@ function studioModels(admin, falToken, magiToken) {
   return videoModels.filter(({ id }) => id === magiModel ? !!magiToken : admin && !!falToken).map(({ id }) => id);
 }
 
-async function startJob(sql, args, admin, keys, day, scope) {
-  const selection = args.model ?? "auto";
+async function startJob(sql, args, { admin, keys, studio, day, scope }) {
+  const selection = args.model ?? (studio ? "auto" : undefined);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
   const duration = args.duration ?? defaultVideoDuration;
   const ratio = args.ratio ?? "16:9";
-  if (selection !== "auto" && !videoModels.some(model => model.id === selection)) return reply(400, "model");
-  if (!admin && selection !== "auto" && selection !== magiModel) return reply(403, "paid");
+  const validSelection = studio ? selection === "auto" || videoModels.some(model => model.id === selection) : homeModels.has(selection);
+  if (!validSelection) return reply(400, "model");
+  if (!admin && (!studio || (selection !== "auto" && selection !== magiModel))) return reply(403, "paid");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!validImage(args.image)) return reply(400, "image");
   if (!magiDurations.includes(duration) || (selection !== "auto" && selection !== magiModel && duration !== defaultVideoDuration)) {
     return reply(400, "duration");
   }
-  const modelId = chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, duration, prompt);
+  const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, duration, prompt) : keys.fal && selection;
   if (!modelId) return reply(503, "provider");
   if (args.expectedModel !== undefined && args.expectedModel !== modelId) return reply(409, "selection");
   const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${prompt}`;
@@ -206,12 +207,15 @@ async function jobStatus(sql, jobId, keys, origin) {
 
 export async function videoAction(action, args, cookie, sqlOverride, origin, ip) {
   const checkingAccess = action === "video.access";
-  const studio = action === "video.generate" || (checkingAccess && args.studio === true);
+  const generatingVideo = action === "video.generate";
+  const studio = (checkingAccess || generatingVideo) && args.studio === true;
+  const home = checkingAccess && !studio && args.home === true;
   const admin = hasAdminSession(cookie);
   const keys = { fal: falKey(), magi: magiKey() };
   const availableModels = studio ? studioModels(admin, keys.fal, keys.magi) : undefined;
-  const available = studio ? availableModels.length > 0 : !!keys.fal;
-  const access = { admin, available, ...(studio && { models: availableModels }) };
+  const paidOnly = home && !admin;
+  const available = studio ? availableModels.length > 0 : !!keys.fal && !paidOnly;
+  const access = { admin, available, ...(studio && { models: availableModels }), ...(paidOnly && { code: "paid" }) };
   if (checkingAccess && (!available || admin)) return reply(200, access);
   if (action === "video.tool.generate" && !available) return reply(503, "provider");
   try {
@@ -220,7 +224,7 @@ export async function videoAction(action, args, cookie, sqlOverride, origin, ip)
     const day = dateFormat.format(new Date());
     if (!admin && !ip) return checkingAccess ? reply(200, { ...access, available: false, code: "quota" }) : reply(503, "quota");
     const scope = admin ? null : createHash("sha256").update(`${day}:${studio ? "video-studio:" : ""}${ip}`).digest("hex");
-    if (action === "video.generate") return await startJob(sql, args, admin, keys, day, scope);
+    if (generatingVideo) return await startJob(sql, args, { admin, keys, studio, day, scope });
     if (action === "video.tool.generate") {
       const tool = await prepareToolGeneration(args, origin);
       if (tool.error) return reply(400, tool.error);
@@ -232,7 +236,7 @@ export async function videoAction(action, args, cookie, sqlOverride, origin, ip)
   } catch (error) {
     console.error("[video]", action, error instanceof Error ? error.constructor.name : "Error");
     if (checkingAccess) return reply(200, { ...access, available: false, code: "quota" });
-    if (!admin && (action === "video.generate" || action === "video.tool.generate") &&
+    if (!admin && (generatingVideo || action === "video.tool.generate") &&
       (error?.name === "MissingDatabaseConnectionError" || error?.code === "42P01")) return reply(503, "quota");
     return reply(502, action === "video.status" ? "status" : "submit");
   }
