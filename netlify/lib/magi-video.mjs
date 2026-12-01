@@ -17,15 +17,30 @@ export function magiKey() {
   return (globalThis.Netlify?.env?.get("MAGI2_API_KEY") ?? process.env.MAGI2_API_KEY)?.trim();
 }
 
-export function magiPayload(image, prompt, { duration, ratio } = magiSettings) {
+export function magiPayload(image, prompt, { duration, ratio } = magiSettings, reference) {
   return {
     model: magiModel,
     content: [
       { type: "text", text: prompt },
-      { type: "image_url", role: "first_frame", image_url: { url: image } },
+      { type: "image_url", role: reference ? "reference_image" : "first_frame", image_url: { url: image } },
+      ...(reference ? [{ type: "video_url", role: "reference_video", video_url: { url: reference } }] : []),
     ],
     ...magiSettings, duration, ratio, enhance_prompt: false,
   };
+}
+
+export async function uploadMagiReference(key, bytes) {
+  const form = new FormData();
+  form.append("file", new Blob([bytes], { type: "video/mp4" }), "previs.mp4");
+  const response = await fetch("https://api.sand.ai/v1/assets", {
+    method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form,
+    redirect: "error", signal: AbortSignal.timeout(5_000),
+  });
+  if (!response.ok) throw new Error("Reference upload failed");
+  const { id } = JSON.parse(await response.text(), (name, value, context) =>
+    name === "id" && typeof value === "number" ? context.source : value);
+  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) throw new Error("Invalid reference asset ID");
+  return `asset://${id}`;
 }
 
 function magiError(data, key) {

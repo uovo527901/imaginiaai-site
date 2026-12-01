@@ -4,7 +4,8 @@ import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
 import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoModels } from "../../kling/models.mjs";
-import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest } from "./magi-video.mjs";
+import { previsMp4Limit } from "../../kling/previs-export.mjs";
+import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest, uploadMagiReference } from "./magi-video.mjs";
 import { englishVideoPrompt } from "./video-prompt.mjs";
 
 const queue = "https://queue.fal.run";
@@ -22,6 +23,11 @@ const homeModels = new Map([
   }],
 ]);
 const models = new Map([...homeModels, ...academyToolModels]);
+const referenceEndpoints = new Map([
+  ["seedance-2.5", "flash/reference-to-video"],
+  ["kling-4", "reference-to-video"],
+]);
+class PrevisReferenceError extends Error {}
 const limit = 3;
 const maxImageBytes = 2 * 1024 * 1024;
 const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -45,6 +51,14 @@ function validImage(image) {
   if (match[1] === "jpeg") return bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]));
   if (match[1] === "png") return bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+}
+
+function previsBytes(reference) {
+  if (typeof reference !== "string" || reference.length > Math.ceil(previsMp4Limit / 3) * 4 + 22) return null;
+  const match = /^data:video\/mp4;base64,([A-Za-z0-9+/]+={0,2})$/.exec(reference);
+  if (!match || match[1].length % 4) return null;
+  const bytes = Buffer.from(match[1], "base64");
+  return bytes.length > 32 && bytes.length <= previsMp4Limit && bytes.toString("ascii", 4, 8) === "ftyp" ? bytes : null;
 }
 
 async function fal(path, key, options = {}, signal = AbortSignal.timeout(10_000)) {
@@ -95,12 +109,29 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const ratio = args.ratio ?? option?.settings.ratio;
   if (option && !option.durations.includes(duration)) return reply(400, "duration");
   if (option && !(modelId === magiModel ? magiRatios : studioRatios).includes(ratio)) return reply(400, "ratio");
+  const reference = studio ? args.previs : undefined;
+  const referenceBytes = reference === undefined ? null : previsBytes(reference);
+  if (reference !== undefined && !referenceBytes) return reply(400, "reference", "The Previs MP4 is invalid. Record the preview again before generating.");
   return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
     const text = studio ? await englishVideoPrompt(prompt) : prompt;
     if (!text) return null;
     const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}`;
+    if (referenceBytes) {
+      const motion = "Use the reference video only for its camera path. Match the direction, framing changes, and relative timing throughout the full shot. Do not copy the reference video's mockup, grid, or background. Use the input photo for the subject and scene.";
+      if (modelId === magiModel) {
+        const asset = await uploadMagiReference(keys.magi, referenceBytes).catch(() => { throw new PrevisReferenceError(); });
+        return magiPayload(args.image, `${safePrompt} ${motion}`, { duration, ratio }, asset);
+      }
+      const aspect_ratio = ratio === "original" ? "auto" : ratio;
+      if (modelId === "seedance-2.5") {
+        const { image_url, ...settings } = models.get(modelId).payload(args.image, duration);
+        return { ...settings, aspect_ratio, task: "reference", image_urls: [image_url], video_urls: [reference], prompt: `${safePrompt} Use @Image1 as the starting composition. Use @Video1 as the camera-motion reference. ${motion}` };
+      }
+      return { start_image_url: args.image, video_urls: [reference], prompt: `${safePrompt} Use @Video1 as the camera-motion reference. ${motion}`,
+        aspect_ratio, duration, resolution: option.settings.resolution, hdr: false, keep_audio: true };
+    }
     return modelId === magiModel ? magiPayload(args.image, safePrompt, { duration, ratio }) : { ...models.get(modelId).payload(args.image, duration), prompt: safePrompt };
-  });
+  }, null, referenceBytes ? referenceEndpoints.get(modelId) : undefined);
 }
 
 async function reserveJob(sql, id, modelId, day, scope, backgroundId) {
@@ -118,7 +149,7 @@ async function reserveJob(sql, id, modelId, day, scope, backgroundId) {
   return false;
 }
 
-async function submitJob(sql, modelId, key, day, scope, preparePayload, backgroundId = null) {
+async function submitJob(sql, modelId, key, day, scope, preparePayload, backgroundId = null, referenceEndpoint) {
   const id = randomUUID();
   if (!(await reserveJob(sql, id, modelId, day, scope, backgroundId))) return reply(429, "limit");
 
@@ -127,6 +158,7 @@ async function submitJob(sql, modelId, key, day, scope, preparePayload, backgrou
     payload = await preparePayload();
   } catch (error) {
     await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
+    if (error instanceof PrevisReferenceError) return reply(502, "reference", "Magi-2 could not accept the Previs reference. No video was generated.");
     throw error;
   }
   if (!payload) {
@@ -134,8 +166,9 @@ async function submitJob(sql, modelId, key, day, scope, preparePayload, backgrou
     return reply(502, "translation", "Could not translate the prompt into English. No video request was sent. Try again.");
   }
   const model = models.get(modelId);
+  const endpoint = referenceEndpoint ?? model?.endpoint;
   const { status, data, detail } = modelId === magiModel ? await magiRequest(key, { payload }) : await fal(
-    model.endpoint ? `${model.app}/${model.endpoint}` : model.app, key, {
+    endpoint ? `${model.app}/${endpoint}` : model.app, key, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(model.startTimeout && { "X-Fal-Request-Start-Timeout": String(model.startTimeout) }) },
       body: JSON.stringify(payload),
@@ -144,6 +177,9 @@ async function submitJob(sql, modelId, key, day, scope, preparePayload, backgrou
   if (typeof providerId !== "string" || !providerPattern.test(providerId)) {
     console.warn("[video] submission failed", modelId, status);
     if (status >= 400 && status < 500) await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
+    if (referenceEndpoint && [400, 415, 422].includes(status)) {
+      return reply(502, "reference", "The selected model did not accept the Previs reference. No video was generated.");
+    }
     return reply(502, [401, 402, 403].includes(status) ? "provider" : "submit", modelId === magiModel
       ? detail || "Sand AI did not return a valid generation task ID." : undefined);
   }

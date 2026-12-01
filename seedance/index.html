@@ -103,9 +103,11 @@
       <div id="previs-confirmation" hidden>
         <p id="previs-question" tabindex="-1">Make it like this?</p>
         <div class="studio-actions">
-          <button id="previs-generate" type="button" disabled>Generate Full Video</button>
+          <button id="previs-generate" type="submit" form="studio" disabled>Generate Full Video</button>
+          <button id="previs-export" class="previs-secondary" type="button" disabled>Export Previs as MP4</button>
           <button id="previs-retry" class="previs-secondary" type="button">Try Previs Again</button>
         </div>
+        <p class="hint">Generate Full Video uses this clip as a camera-motion reference. The final movement may not match exactly.</p>
       </div>
     </section>
   </main>

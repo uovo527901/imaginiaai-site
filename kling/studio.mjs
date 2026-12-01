@@ -3,6 +3,7 @@ import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueS
 import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVideoModels } from "./models.mjs";
 import { recordPrevis } from "./previs.mjs";
 import { setupPrevisControls } from "./previs-controls.mjs";
+import { encodePrevisMp4 } from "./previs-export.mjs";
 
 const studioText = copyCatalog(`
 무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
@@ -52,6 +53,7 @@ const previsStatus = byId("previs-status");
 const previsVideo = byId("previs-video");
 const previsConfirmation = byId("previs-confirmation");
 const previsGenerate = byId("previs-generate");
+const previsExport = byId("previs-export");
 const selectedPrevisPreset = setupPrevisControls(byId("previs-camera"), prompt);
 const frames = new Map(magiRatios.map(ratio => [ratio, ratio.split(":").map(Number)]));
 const requestedModel = new URLSearchParams(window.location.search).get("model");
@@ -69,6 +71,7 @@ let previewUrl;
 let accessRequest = 0;
 let previsRequest;
 let previsUrl;
+let previsClip;
 let previsTake = 0;
 
 function selectedOption() {
@@ -201,7 +204,8 @@ function updateControls() {
   inputs.disabled = busy;
   submit.disabled = busy || !selectedPhoto || !canGenerate(option);
   previsButton.disabled = busy || !selectedPhoto || !!previsRequest;
-  previsGenerate.disabled = !previsUrl || submit.disabled;
+  previsGenerate.disabled = !previsClip || previsClip.exporting || submit.disabled;
+  previsExport.disabled = !previsClip || previsClip.exporting || busy;
   byId("admin-link").hidden = !needsLogin;
   byId("connection").textContent = translate(needsLogin ? paidMessage : unavailable ? "현재 이용 불가" : accessMessage(access), { count: access?.remaining });
   retryAccess.hidden = needsLogin || !(unavailable || access?.error || access?.available === false);
@@ -300,6 +304,8 @@ async function originalMagiRatio() {
 }
 
 function discardPrevisVideo() {
+  previsClip?.controller.abort();
+  previsClip = undefined;
   if (previsUrl) {
     previsVideo.pause();
     previsVideo.removeAttribute("src");
@@ -325,6 +331,43 @@ function reportPrevis(message, error = false) {
   previsStatus.textContent = message;
   previsStatus.toggleAttribute("data-error", error);
   previsStatus.hidden = !message;
+}
+
+function previsMp4(state, profile) {
+  if (!state.encodes.has(profile)) {
+    state.encodes.set(profile, encodePrevisMp4(state.clip, profile, state.controller.signal).catch(error => {
+      state.encodes.delete(profile);
+      throw error;
+    }));
+  }
+  return state.encodes.get(profile);
+}
+
+async function exportPrevis() {
+  const state = previsClip;
+  if (!state || state.exporting || busy) return;
+  state.exporting = true;
+  updateControls();
+  reportPrevis("Preparing your Previs MP4…");
+  try {
+    const mp4 = await previsMp4(state, "standard");
+    if (previsClip !== state) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(mp4);
+    link.download = "previs.mp4";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    reportPrevis("");
+  } catch {
+    if (previsClip === state) reportPrevis("Could not export the Previs MP4. Please try again.", true);
+  } finally {
+    if (previsClip === state) {
+      state.exporting = false;
+      updateControls();
+    }
+  }
 }
 
 async function runPrevis() {
@@ -354,6 +397,7 @@ async function runPrevis() {
     ]);
     if (previsRequest !== request) return;
     previsTake++;
+    previsClip = { clip, controller: new AbortController(), encodes: new Map() };
     previsVideo.src = previsUrl = URL.createObjectURL(clip);
     previsVideo.hidden = previsConfirmation.hidden = false;
     if (document.activeElement === previsStatus) byId("previs-question").focus({ preventScroll: true });
@@ -413,16 +457,29 @@ async function showVideo() {
   report("영상이 완성되었습니다.");
 }
 
-async function run(create) {
+async function run(create, referenceClip) {
   if (busy) return;
   busy = true;
-  clearPrevis();
+  if (!referenceClip) clearPrevis();
   updateControls();
   try {
     if (create) {
       const option = selectedOption();
       if (!option) return;
       const modelId = option.id;
+      let reference;
+      if (referenceClip) {
+        reportPrevis("Preparing the camera-motion reference…");
+        const profile = modelId === "seedance-2.5" ? "seedance" : modelId === "kling-4" ? "kling" : "standard";
+        try {
+          reference = await previsMp4(referenceClip, profile);
+        } catch {
+          if (previsClip === referenceClip) reportPrevis("Could not prepare the Previs reference. Try again, or use Generate to continue without it.", true);
+          return;
+        }
+        if (previsClip !== referenceClip) return;
+        clearPrevis();
+      }
       jobId = undefined;
       jobModel = modelId;
       started = Date.now();
@@ -434,7 +491,7 @@ async function run(create) {
       const ratio = isMagi && requestedRatio === "original" ? await originalMagiRatio() : requestedRatio;
       jobFrame = frames.get(ratio);
       const frame = !isMagi && jobFrame ? await framePhoto(original, jobFrame) : original;
-      jobId = await queueStudioVideo({ ...settings, ratio }, frame, text, report);
+      jobId = await queueStudioVideo({ ...settings, ratio }, frame, text, report, reference);
       clearVideo();
       void refreshAccess();
     }
@@ -455,14 +512,14 @@ async function run(create) {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  if (selectedPhoto && canGenerate(selectedOption())) void run(true);
+  if (selectedPhoto && canGenerate(selectedOption())) void run(true, event.submitter === previsGenerate ? previsClip : undefined);
 });
 photo.addEventListener("change", syncPhoto);
 prompt.addEventListener("input", clearPrevis);
 ratios.addEventListener("change", clearPrevis);
 previsButton.addEventListener("click", runPrevis);
 byId("previs-retry").addEventListener("click", runPrevis);
-previsGenerate.addEventListener("click", () => form.requestSubmit(submit));
+previsExport.addEventListener("click", exportPrevis);
 previsVideo.addEventListener("error", () => {
   if (!previsUrl) return;
   discardPrevisVideo();
