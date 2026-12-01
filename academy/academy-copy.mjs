@@ -215,7 +215,10 @@ Certificate of Completion|Certificate of Completion|修了証|结业证书|Certi
 관리자 로그인을 확인하지 못했어요. 다시 시도해 주세요.|Couldn’t verify admin sign-in. Please try again.|管理者ログインを確認できませんでした。もう一度お試しください。|无法验证管理员登录，请重试。|Impossible de vérifier la connexion administrateur. Réessayez.
 영상 파일|Video file|動画ファイル|视频文件|Fichier vidéo
 MP4 (H.264) 또는 WebM · 최대 500MB · 가로 16:9 / 세로 9:16|MP4 (H.264) or WebM · Up to 500 MB · Landscape 16:9 / Portrait 9:16|MP4 (H.264) または WebM · 最大 500 MB · 横 16:9 / 縦 9:16|MP4 (H.264) 或 WebM · 最大 500 MB · 横屏 16:9 / 竖屏 9:16|MP4 (H.264) ou WebM · 500 Mo max. · Paysage 16:9 / Portrait 9:16
-시간 (분)|Duration (min)|時間（分）|时长（分钟）|Durée (min)
+재생 시간|Duration|再生時間|时长|Durée
+{number}초|{number} sec|{number}秒|{number} 秒|{number} s
+선택됨|Selected|選択済み|已选中|Sélectionné
+현재 시간: {duration}|Current duration: {duration}|現在の再生時間：{duration}|当前时长：{duration}|Durée actuelle : {duration}
 카테고리|Category|カテゴリー|分类|Catégorie
 업로드 진행률|Upload progress|アップロードの進捗|上传进度|Progression du téléversement
 영상을 확인하는 중…|Checking video…|動画を確認中…|正在检查视频…|Vérification de la vidéo…

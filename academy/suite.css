@@ -160,8 +160,13 @@ img { display: block; max-width: 100%; }
 .video-dialog::backdrop { background: #09070ccc; }
 .video-dialog h2 { font-size: 1.35rem; }
 .video-dialog form { display: grid; gap: .65rem; margin-top: .75rem; }
-.video-dialog label, .video-form-row { display: grid; gap: .35rem; font-size: .86rem; font-weight: 750; }
-.video-form-row { grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr); gap: .65rem; }
+.video-dialog label, .video-duration { display: grid; gap: .35rem; font-size: .86rem; font-weight: 750; }
+.video-duration { min-width: 0; margin: 0; padding: 0; border: 0; }
+.video-duration legend { margin-bottom: .35rem; padding: 0; }
+.video-duration-options { display: flex; flex-wrap: wrap; gap: .35rem; }
+.video-duration-options .video-action { min-height: 2.25rem; border-radius: 999px; padding-inline: .65rem; }
+.video-duration-options .video-action[aria-pressed="true"] { background: #235bc9; border-color: #78a6ff; color: #fff; }
+.video-duration-selected { margin-inline-start: .35rem; font-size: .72rem; }
 .video-dialog input, .video-dialog textarea, .video-dialog select { min-width: 0; width: 100%; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--base); color: var(--text); font: inherit; font-weight: 550; }
 .video-dialog small, .video-status { color: var(--muted); font-size: .8rem; font-weight: 500; }
 .video-dialog progress { width: 100%; accent-color: var(--accent); }

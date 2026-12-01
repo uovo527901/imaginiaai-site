@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { getDatabase } from '@netlify/database';
 import { isKoreanCardCopy, prepareCardCopy } from '../../academy/card-copy.mjs';
+import { cardDurationPresets, cardDurationSeconds } from '../../academy/card-duration.mjs';
 import { academyCards, inspirationCategories, inspirationPages, inspirationPageSize } from '../../academy/cards.mjs';
 import { maxPosterBytes, maxVideoBytes, mediaStoreName, videoChunkBytes, videoIdPattern, videoTypes } from '../../academy/video-config.mjs';
 import { translatePendingCardCopy } from '../lib/academy-card-translation.mjs';
@@ -40,14 +41,16 @@ function validHeader(bytes, type) {
 async function savedCard(cardId) {
   if (!builtInCards.has(cardId) && (typeof cardId !== 'string' || !cardId.startsWith('inspiration-') ||
     !videoIdPattern.test(cardId.slice('inspiration-'.length)))) return null;
-  const [card] = await getDatabase().sql`SELECT card_id AS id, copy_key AS "copyKey", translations, minutes, category,
+  const [card] = await getDatabase().sql`SELECT card_id AS id, copy_key AS "copyKey", translations,
+    COALESCE(duration_seconds, minutes * 60) AS "durationSeconds", category,
     video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"
     FROM academy_card_videos JOIN academy_card_copy USING (copy_key) WHERE card_id = ${cardId}`;
   return card;
 }
 
 function readCards() {
-  return getDatabase().sql`SELECT card_id AS id, copy_key AS "copyKey", translations, minutes, category,
+  return getDatabase().sql`SELECT card_id AS id, copy_key AS "copyKey", translations,
+    COALESCE(duration_seconds, minutes * 60) AS "durationSeconds", category,
     video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"
     FROM academy_card_videos JOIN academy_card_copy USING (copy_key)`;
 }
@@ -107,9 +110,9 @@ async function uploadPart(request, params) {
   return json({ ok: true });
 }
 
-const insertCard = 'INSERT INTO academy_card_videos (card_id, minutes, category, video_id, ratio) VALUES ($1, $2, $3, $4, $5)';
+const insertCard = 'INSERT INTO academy_card_videos (card_id, duration_seconds, category, video_id, ratio) VALUES ($1, $2, $3, $4, $5)';
 const updateCard = `${insertCard}
-    ON CONFLICT (card_id) DO UPDATE SET minutes = EXCLUDED.minutes, category = EXCLUDED.category,
+    ON CONFLICT (card_id) DO UPDATE SET duration_seconds = EXCLUDED.duration_seconds, category = EXCLUDED.category,
       video_id = COALESCE(EXCLUDED.video_id, academy_card_videos.video_id),
       ratio = CASE WHEN EXCLUDED.video_id IS NULL THEN COALESCE(academy_card_videos.ratio, EXCLUDED.ratio) ELSE EXCLUDED.ratio END`;
 
@@ -119,25 +122,26 @@ const insertInspiration = `WITH latest AS (
       SELECT slot, LEAST($7::integer, ((slot + $8::integer - 1) / $8::integer) * $8::integer + 1) AS first_slot
       FROM latest
     )
-      INSERT INTO academy_card_videos (card_id, minutes, category, video_id, ratio, inspiration_slot)
+      INSERT INTO academy_card_videos (card_id, duration_seconds, category, video_id, ratio, inspiration_slot)
       SELECT $1, $2, $3, $4, $5, CASE WHEN next_slot < first_slot + $8::integer THEN next_slot ELSE slot + 1 END
       FROM target CROSS JOIN LATERAL (
         SELECT COALESCE(MAX(inspiration_slot) + 1, first_slot) AS next_slot FROM academy_card_videos
         WHERE inspiration_slot >= first_slot AND inspiration_slot < first_slot + $8::integer
       ) AS page ON CONFLICT (card_id) DO NOTHING`;
 
-function cardWrite({ cardId, minutes, category, uploadId, ratio, translations, requestedSlot, onlyIfMissing, previousCopy }) {
+function cardWrite({ cardId, durationSeconds, category, uploadId, ratio, translations, requestedSlot, onlyIfMissing, previousCopy }) {
   if (previousCopy) {
     return { text: `UPDATE academy_card_copy SET translations = $2::jsonb, retry_after = NULL
       WHERE copy_key = $1 AND translations = $3::jsonb`,
     values: [previousCopy.copyKey, JSON.stringify(translations), JSON.stringify(previousCopy.translations)] };
   }
-  const values = [cardId, minutes, category, uploadId ?? null, ratio, JSON.stringify(translations)];
+  const values = [cardId, durationSeconds, category, uploadId ?? null, ratio, JSON.stringify(translations)];
   if (requestedSlot) values.push(requestedSlot, inspirationPageSize);
   const statement = requestedSlot ? insertInspiration : onlyIfMissing ? `${insertCard} ON CONFLICT (card_id) DO NOTHING` : updateCard;
   return { values, text: `WITH saved AS (
     ${statement}
-    RETURNING card_id AS id, copy_key AS "copyKey", minutes, category, video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"
+    RETURNING card_id AS id, copy_key AS "copyKey", COALESCE(duration_seconds, minutes * 60) AS "durationSeconds",
+      category, video_id AS "videoId", ratio, inspiration_slot AS "inspirationSlot"
   ), copy AS (
     INSERT INTO academy_card_copy (copy_key, translations)
     SELECT "copyKey", $6::jsonb FROM saved WHERE true
@@ -145,7 +149,7 @@ function cardWrite({ cardId, minutes, category, uploadId, ratio, translations, r
     RETURNING copy_key AS "copyKey", translations
   ) SELECT saved.*, copy.translations FROM saved JOIN copy USING ("copyKey")
   UNION ALL
-  SELECT card_id, copy_key, minutes, category, video_id, ratio, inspiration_slot, translations
+  SELECT card_id, copy_key, COALESCE(duration_seconds, minutes * 60), category, video_id, ratio, inspiration_slot, translations
   FROM academy_card_videos JOIN academy_card_copy USING (copy_key)
   WHERE card_id = $1 AND NOT EXISTS (SELECT 1 FROM saved)` };
 }
@@ -181,14 +185,13 @@ async function writeCards(prepared) {
   }
 }
 
-async function prepareCard({ cardId, title, description, minutes, category, uploadId, inspirationPage }, findExisting) {
+async function prepareCard({ cardId, title, description, durationSeconds, category, uploadId, inspirationPage }, findExisting) {
   const cleanTitle = typeof title === 'string' ? title.trim() : '';
   const cleanDescription = typeof description === 'string' ? description.trim() : '';
   const creating = inspirationPage != null;
   const requestedSlot = Number.isSafeInteger(inspirationPage) ? (inspirationPage - inspirationPages.length - 1) * inspirationPageSize + 1 : 0;
   if (!categories.has(category) || !cleanTitle || !cleanDescription || cleanTitle.length > 120 || cleanDescription.length > 1000 ||
     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/u.test(cleanTitle + cleanDescription) ||
-    !Number.isInteger(minutes) || minutes < 1 || minutes > 1440 ||
     (uploadId != null && (typeof uploadId !== 'string' || !videoIdPattern.test(uploadId))) ||
     (creating && (!uploadId || cardId !== `inspiration-${uploadId}` ||
       requestedSlot < 1 || requestedSlot > 2_147_483_647 - inspirationPageSize))) {
@@ -198,6 +201,10 @@ async function prepareCard({ cardId, title, description, minutes, category, uplo
   const builtIn = builtInCards.get(cardId) ?? {};
   if (creating && existing) return { existing };
   if (!creating && !builtInCards.has(cardId) && !existing) throw new CardSaveError('invalid-card');
+  const currentDuration = existing?.durationSeconds ?? cardDurationSeconds(builtIn);
+  if ((!cardDurationPresets.includes(durationSeconds) && durationSeconds !== currentDuration) || (uploadId && durationSeconds === null)) {
+    throw new CardSaveError('invalid-card');
+  }
   if (![cleanTitle, cleanDescription].every(isKoreanCardCopy)) throw new CardSaveError('korean-copy-required');
 
   let ratio = existing?.ratio ?? builtIn.ratio ?? null;
@@ -215,7 +222,7 @@ async function prepareCard({ cardId, title, description, minutes, category, uplo
   }
 
   const translations = prepareCardCopy(builtIn, existing?.translations, { title: cleanTitle, description: cleanDescription });
-  return { cardId, minutes, category, uploadId, ratio, requestedSlot, translations, publish };
+  return { cardId, durationSeconds, category, uploadId, ratio, requestedSlot, translations, publish };
 }
 
 async function saveCards(edits, coverAll = false) {
@@ -239,7 +246,7 @@ async function saveCards(edits, coverAll = false) {
     }
     for (const card of builtInCards.values()) {
       if (existingCards.has(card.id) || edited.has(card.id)) continue;
-      writes.push({ cardId: card.id, minutes: card.minutes ?? null, category: card.category ?? 'marketing',
+      writes.push({ cardId: card.id, durationSeconds: cardDurationSeconds(card), category: card.category ?? 'marketing',
         ratio: card.ratio ?? null, translations: prepareCardCopy(card), onlyIfMissing: true });
     }
   }

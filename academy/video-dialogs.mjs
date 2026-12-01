@@ -1,5 +1,6 @@
 import { academyCards, inspirationCategories } from './cards.mjs';
 import { isKoreanCardCopy } from './card-copy.mjs';
+import { cardDurationPresets, cardDurationSeconds, formatCardDuration } from './card-duration.mjs';
 import { maxPosterBytes, maxVideoBytes, mediaPath, videoChunkBytes, videoTypes } from './video-config.mjs';
 
 const api = '/.netlify/functions/academy-videos';
@@ -130,7 +131,10 @@ export function createAcademyAdminDialog(translate, opener, verifySession, onClo
 export function createAcademyVideoDialogs(translate, { canEdit, getDraft, onStage, onSave, onUnauthorized }) {
   const editor = document.getElementById('academy-video-editor');
   const form = editor.querySelector('form');
-  const { file, title, minutes, description, category } = form.elements;
+  const { file, title, description, category } = form.elements;
+  const durationField = form.querySelector('.video-duration');
+  const durationOptions = durationField.querySelector('.video-duration-options');
+  const currentDuration = durationField.querySelector('.video-current-duration');
   const fileField = file.closest('label');
   const editorTitle = editor.querySelector('h2');
   const status = editor.querySelector('[role="status"]');
@@ -145,9 +149,37 @@ export function createAcademyVideoDialogs(translate, { canEdit, getDraft, onStag
   let activeCard;
   let inspirationPage;
   let stagedUpload;
+  let durationSeconds;
   let busy = false;
   let upload;
 
+  const durationButtons = cardDurationPresets.map((seconds) => {
+    const button = document.createElement('button');
+    const label = seconds < 60 ? translate('{number}초', { number: seconds }) : translate('{number}분', { number: seconds / 60 });
+    const selected = document.createElement('span');
+    button.type = 'button';
+    button.className = 'video-action';
+    selected.className = 'video-duration-selected';
+    selected.setAttribute('aria-hidden', 'true');
+    selected.textContent = translate('선택됨');
+    button.append(label, selected);
+    button.addEventListener('click', () => selectDuration(seconds));
+    durationOptions.append(button);
+    return { seconds, button, selected };
+  });
+
+  function selectDuration(seconds) {
+    durationSeconds = seconds;
+    for (const option of durationButtons) {
+      const selected = option.seconds === seconds;
+      option.button.setAttribute('aria-pressed', String(selected));
+      option.selected.hidden = !selected;
+    }
+    currentDuration.hidden = seconds == null || cardDurationPresets.includes(seconds);
+    currentDuration.textContent = currentDuration.hidden ? '' : translate('현재 시간: {duration}', { duration: formatCardDuration(seconds) });
+  }
+
+  const controls = [file, title, durationField, description, category, save, stage, cancel];
   for (const item of inspirationCategories) category.add(new Option(translate(item.title), item.id));
   cancel.addEventListener('click', () => editor.close());
   editor.addEventListener('cancel', (event) => { if (busy) event.preventDefault(); });
@@ -179,7 +211,7 @@ export function createAcademyVideoDialogs(translate, { canEdit, getDraft, onStag
     const staging = event.submitter === stage;
     const selected = fileField.hidden ? null : file.files[0];
     const payload = {
-      cardId: activeCard.id, title: title.value, minutes: minutes.valueAsNumber,
+      cardId: activeCard.id, title: title.value, durationSeconds,
       description: description.value, category: category.value,
     };
     if (inspirationPage) payload.inspirationPage = inspirationPage;
@@ -193,7 +225,7 @@ export function createAcademyVideoDialogs(translate, { canEdit, getDraft, onStag
       return;
     }
     busy = true;
-    for (const field of [file, title, minutes, description, category, save, stage, cancel]) field.disabled = true;
+    for (const field of controls) field.disabled = true;
     error.textContent = '';
     try {
       if (selected) {
@@ -235,7 +267,7 @@ export function createAcademyVideoDialogs(translate, { canEdit, getDraft, onStag
       if (problem.message === 'admin-required') onUnauthorized();
     } finally {
       busy = false;
-      for (const field of [file, title, minutes, description, category, save, stage, cancel]) field.disabled = false;
+      for (const field of controls) field.disabled = false;
       progress.hidden = true;
       status.textContent = '';
     }
@@ -255,7 +287,7 @@ export function createAcademyVideoDialogs(translate, { canEdit, getDraft, onStag
       file.required = uploading && !stagedUpload;
       title.value = draft?.title ?? card.sourceCopy?.title ?? '';
       description.value = draft?.description ?? card.sourceCopy?.description ?? '';
-      minutes.value = draft?.minutes ?? card.minutes ?? 10;
+      selectDuration(draft?.durationSeconds ?? cardDurationSeconds(card) ?? (uploading ? 10 : null));
       category.value = draft?.category ?? card.category ?? 'marketing';
       error.textContent = '';
       editor.showModal();
