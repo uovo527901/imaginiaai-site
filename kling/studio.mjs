@@ -36,6 +36,7 @@ const creditEstimate = byId("credit-estimate");
 const promptHelp = byId("prompt-help");
 const photo = byId("photo");
 const preview = byId("photo-preview");
+const photoHelp = byId("photo-help");
 const photoError = byId("photo-error");
 const retryAccess = byId("retry-access");
 const output = byId("output");
@@ -61,6 +62,7 @@ let started;
 let busy = false;
 let resultUrl;
 let resultModel;
+let selectedPhoto;
 let previewUrl;
 let accessRequest = 0;
 let previsRequest;
@@ -195,8 +197,8 @@ function updateControls() {
   updatePreviewModel(option);
   byId("model-select").disabled = busy;
   inputs.disabled = busy;
-  submit.disabled = busy || !canGenerate(option);
-  previsButton.disabled = busy || !!previsRequest;
+  submit.disabled = busy || !selectedPhoto || !canGenerate(option);
+  previsButton.disabled = busy || !selectedPhoto || !!previsRequest;
   previsGenerate.disabled = !previsUrl || submit.disabled;
   byId("admin-link").hidden = !needsLogin;
   byId("connection").textContent = translate(needsLogin ? paidMessage : unavailable ? "현재 이용 불가" : accessMessage(access), { count: access?.remaining });
@@ -221,23 +223,39 @@ function clearPreview() {
   preview.removeAttribute("src");
 }
 
-function rejectPhoto() {
+async function syncPhoto() {
+  clearPrevis();
   clearPreview();
-  photo.value = "";
-  photoError.textContent = translate(videoErrorMessage({ code: "image" }));
-  photoError.hidden = false;
-}
-
-photo.addEventListener("change", () => {
-  clearPreview();
+  selectedPhoto = undefined;
   photoError.hidden = true;
-  const selected = photo.files[0];
-  if (!selected) return;
-  if (!isStudioPhoto(selected)) return rejectPhoto();
-  preview.src = previewUrl = URL.createObjectURL(selected);
-});
-preview.addEventListener("load", () => { if (previewUrl) preview.hidden = false; });
-preview.addEventListener("error", () => { if (previewUrl) rejectPhoto(); });
+  photoError.textContent = "";
+  const file = photo.files[0];
+  photoHelp.hidden = !!file;
+  photo.setAttribute("aria-describedby", file ? "photo-error" : "photo-help");
+  updateControls();
+  if (!file) return;
+  if (!isStudioPhoto(file)) {
+    photoError.textContent = translate(videoErrorMessage({ code: "image" }));
+    photoError.hidden = false;
+    return;
+  }
+
+  const url = previewUrl = URL.createObjectURL(file);
+  preview.src = url;
+  try {
+    await preview.decode();
+  } catch {
+    if (previewUrl !== url) return;
+    clearPreview();
+    photoError.textContent = "Could not read the selected photo.";
+    photoError.hidden = false;
+    return;
+  }
+  if (previewUrl !== url) return;
+  selectedPhoto = file;
+  preview.hidden = false;
+  updateControls();
+}
 
 async function framePhoto(original, [across, down]) {
   try {
@@ -298,7 +316,7 @@ function clearPrevis() {
   discardPrevisVideo();
   previsResult.hidden = true;
   generationResult.hidden = false;
-  previsButton.disabled = busy;
+  previsButton.disabled = busy || !selectedPhoto;
 }
 
 function reportPrevis(message, error = false) {
@@ -308,7 +326,7 @@ function reportPrevis(message, error = false) {
 }
 
 async function runPrevis() {
-  if (busy || previsRequest) return;
+  if (busy || previsRequest || !selectedPhoto) return;
   const request = previsRequest = new AbortController();
   const timeout = setTimeout(() => request.abort(new Error("The preview took too long. Please try again.")), 9_000);
   discardPrevisVideo();
@@ -319,7 +337,6 @@ async function runPrevis() {
   updateControls();
   try {
     const text = prompt.value.trim();
-    if (!isStudioPhoto(photo.files[0])) throw new Error("Upload a JPEG, PNG, or WebP photo up to 2 MB first.");
     if (!text || text.length > 1500) throw new Error("Enter a prompt between 1 and 1,500 characters first.");
 
     const option = selectedOption();
@@ -408,7 +425,7 @@ async function run(create) {
       const isMagi = modelId === magiModel;
       const settings = { model: selection, expectedModel: modelId, ...(selection !== "auto" && { duration: selectedDuration(option) }) };
       const text = prompt.value;
-      const original = photo.files[0];
+      const original = selectedPhoto;
       const requestedRatio = selectedRatio(option);
       const ratio = isMagi && requestedRatio === "original" ? await originalMagiRatio() : requestedRatio;
       jobFrame = frames.get(ratio);
@@ -434,9 +451,9 @@ async function run(create) {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  if (canGenerate(selectedOption())) void run(true);
+  if (selectedPhoto && canGenerate(selectedOption())) void run(true);
 });
-photo.addEventListener("change", clearPrevis);
+photo.addEventListener("change", syncPhoto);
 prompt.addEventListener("input", clearPrevis);
 ratios.addEventListener("change", clearPrevis);
 previsButton.addEventListener("click", runPrevis);
@@ -452,4 +469,5 @@ retryAccess.addEventListener("click", refreshAccess);
 check.addEventListener("click", () => { if (jobId) void run(false); });
 watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
 setSelection(selection);
+if (photo.files.length) void syncPhoto();
 void refreshAccess();

@@ -34,9 +34,7 @@
         </div>
         <label for="photo">사진 1장</label>
         <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help photo-error">
-        <p id="photo-help" class="hint">2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.</p>
         <p id="photo-error" class="hint" role="alert" hidden></p>
-        <img id="photo-preview" alt="선택한 사진 미리보기" hidden>
         <label for="prompt">프롬프트</label>
         <textarea id="prompt" rows="4" required aria-describedby="prompt-limit prompt-help"></textarea>
         <p id="prompt-limit" class="hint">프롬프트를 1~1,500자로 입력해 주세요.</p>
@@ -60,6 +58,8 @@
           <button id="submit" type="submit" lang="en" aria-describedby="credit-estimate" disabled>Generate</button>
           <button id="previs" class="previs-secondary" type="button" lang="en" title="A free, rough camera-motion preview of your photo. No credits used." disabled>Preview with Previs</button>
         </div>
+        <p id="photo-help" class="hint" lang="en">Upload a JPEG, PNG, or WebP photo up to 2 MB first.</p>
+        <img id="photo-preview" alt="선택한 사진 미리보기" hidden>
       </fieldset>
       <div class="access">
         <p id="connection" class="connection" role="status">스튜디오에 연결하는 중…</p>
