@@ -1,10 +1,16 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
 import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, magiSettings, studioVideoModels } from "./models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVideoModels } from "./models.mjs";
 
 const studioText = copyCatalog(`
 무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
 무료 3회 가능, 1 크레딧|3 free attempts, 1 credit|無料で3回まで、1クレジット|可免费使用 3 次，1 积分|3 essais gratuits, 1 crédit
+선택됨|Selected|選択済み|已选择|Sélectionné
+지금 선택한 모델: {model}|Currently selected model: {model}|選択中のモデル: {model}|当前所选模型：{model}|Modèle sélectionné : {model}
+오디오 켜짐|Audio on|音声あり|音频开启|Audio activé
+오디오 꺼짐|Audio off|音声なし|音频关闭|Audio désactivé
+이 모델에서 지원하는 영상 길이를 선택해 주세요.|Choose a supported duration for this model.|このモデルに対応する動画の長さを選んでください。|请选择此模型支持的视频时长。|Choisissez une durée prise en charge par ce modèle.
+얼굴 유지 프롬프트 자동 적용|Face-preservation instruction added automatically|顔を維持する指示を自動追加|自动添加保留面部特征的提示|Consigne de préservation du visage ajoutée automatiquement
 `, "ko", videoText);
 
 const byId = id => document.getElementById(id);
@@ -16,7 +22,13 @@ document.title = `${translate("영상 스튜디오")} · toastai`;
 const models = byId("models");
 const form = byId("studio");
 const inputs = byId("inputs");
+const durations = byId("duration-setting");
+const durationOptions = byId("duration-options");
 const ratios = byId("ratio-select");
+const magiRatioHelp = byId("magi-ratio-help");
+const modelSummary = byId("model-summary");
+const selectedModel = byId("selected-model");
+const selectedSettings = byId("selected-settings");
 const prompt = byId("prompt");
 const autoModel = byId("auto-model");
 const creditEstimate = byId("credit-estimate");
@@ -29,12 +41,9 @@ const output = byId("output");
 const previewModel = byId("preview-model");
 const status = byId("status");
 const check = byId("check");
-const frames = new Map([
-  ["16:9", [16, 9]],
-  ["9:16", [9, 16]],
-  ["1:1", [1, 1]],
-]);
-let selection = new URLSearchParams(window.location.search).get("model") === magiModel ? magiModel : "auto";
+const frames = new Map(magiRatios.map(ratio => [ratio, ratio.split(":").map(Number)]));
+const requestedModel = new URLSearchParams(window.location.search).get("model");
+let selection = studioVideoModels.some(option => option.id === requestedModel) ? requestedModel : "auto";
 let access;
 let jobId;
 let jobFrame;
@@ -57,13 +66,56 @@ function updatePreviewModel(option = selectedOption()) {
   previewModel.textContent = resultModel ? translate(resultModel.title) : selectionText;
 }
 
-function setSelection(value) {
+function selectedRatio(option) {
+  return selection === "auto" && option.id === magiModel ? option.settings.ratio : ratios.querySelector(":checked").value;
+}
+
+function selectedDuration(option) {
+  return selection === "auto" ? option.settings.duration : Number(durationOptions.querySelector(":checked").value);
+}
+
+function presetText(option) {
+  const { resolution, generate_audio: audio } = option.settings;
+  const ratio = selectedRatio(option);
+  return [ratio === "original" ? translate("원본 비율") : ratio, resolution, `${selectedDuration(option)}s`, translate(audio ? "오디오 켜짐" : "오디오 꺼짐")].join(" · ");
+}
+
+function renderDurations(option) {
+  durationOptions.replaceChildren(...(option?.durations ?? []).map(duration => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    const value = document.createElement("span");
+    const selectedLabel = document.createElement("span");
+    input.type = "radio";
+    input.name = "duration";
+    input.value = duration;
+    input.checked = duration === option.settings.duration;
+    value.textContent = translate("{count}초", { count: duration });
+    selectedLabel.className = "duration-selected";
+    selectedLabel.setAttribute("aria-hidden", "true");
+    selectedLabel.textContent = translate("선택됨");
+    label.append(input, value, selectedLabel);
+    return label;
+  }));
+}
+
+function setSelection(value, moveToForm = false) {
   selection = value;
+  const option = studioVideoModels.find(model => model.id === value);
+  const ratio = option?.settings.ratio ?? "original";
+  ratios.querySelector(`[value="${ratio}"]`).checked = true;
+  renderDurations(option);
   updateControls();
+  if (moveToForm) {
+    selectedModel.focus({ preventScroll: true });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    modelSummary.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth", block: "start" });
+  }
 }
 
 autoModel.addEventListener("click", () => setSelection("auto"));
 prompt.addEventListener("input", updateControls);
+durations.addEventListener("change", updateControls);
 ratios.addEventListener("change", updateControls);
 
 const modelButtons = studioVideoModels.map(option => {
@@ -73,6 +125,8 @@ const modelButtons = studioVideoModels.map(option => {
   const description = document.createElement("small");
   const cost = document.createElement("span");
   const availability = document.createElement("small");
+  const checkmark = document.createElement("span");
+  const selectedLabel = document.createElement("span");
   button.type = "button";
   button.className = "model";
   title.textContent = `${option.icon} ${translate(option.title)}`;
@@ -82,10 +136,16 @@ const modelButtons = studioVideoModels.map(option => {
   cost.className = "model-cost";
   cost.textContent = translate("{count} 크레딧", { count: option.credits });
   availability.textContent = translate(option.id === magiModel ? "무료 3회 가능" : "유료 전용");
-  button.append(title, name, description, cost, availability);
-  button.addEventListener("click", () => setSelection(option.id));
+  checkmark.className = "model-check";
+  checkmark.setAttribute("aria-hidden", "true");
+  checkmark.textContent = "✓";
+  selectedLabel.className = "model-selected";
+  selectedLabel.setAttribute("aria-hidden", "true");
+  selectedLabel.textContent = translate("선택됨");
+  button.append(title, name, description, cost, availability, checkmark, selectedLabel);
+  button.addEventListener("click", () => setSelection(option.id, true));
   models.append(button);
-  return { option, button };
+  return { option, button, checkmark, selectedLabel };
 });
 
 const canGenerate = option => !!option && canGenerateVideo(access) && access.models.includes(option.id);
@@ -97,12 +157,23 @@ function updateControls() {
   const paidMessage = "이 모델은 유료 전용입니다.";
   const needsLogin = paid && access?.admin === false;
   const unavailable = !!option && access?.available && !access.models.includes(option.id);
+  const manualSelection = selection !== "auto" && option;
   autoModel.setAttribute("aria-pressed", String(selection === "auto"));
-  for (const { option: model, button } of modelButtons) {
-    button.setAttribute("aria-pressed", String(selection === model.id));
+  for (const { option: model, button, checkmark, selectedLabel } of modelButtons) {
+    const selected = selection === model.id;
+    button.setAttribute("aria-pressed", String(selected));
+    checkmark.hidden = selectedLabel.hidden = !selected;
   }
-  ratios.hidden = isMagi;
-  promptHelp.lastChild.data = ` · ${isMagi ? `${magiSettings.ratio} · ${magiSettings.resolution} · ${magiSettings.duration}s · Audio on` : translate("5초 · 무음 · 얼굴 유지 프롬프트 자동 적용")}`;
+  modelSummary.hidden = !manualSelection;
+  durations.hidden = !manualSelection;
+  if (manualSelection) {
+    selectedModel.textContent = translate("지금 선택한 모델: {model}", { model: option.name });
+    selectedSettings.textContent = presetText(option);
+  }
+  ratios.hidden = isMagi && !manualSelection;
+  magiRatioHelp.hidden = !isMagi || selectedRatio(option) !== "original";
+  const help = manualSelection ? translate("얼굴 유지 프롬프트 자동 적용") : isMagi ? presetText(option) : translate("5초 · 무음 · 얼굴 유지 프롬프트 자동 적용");
+  promptHelp.lastChild.data = ` · ${help}`;
   const estimate = isMagi ? translate("무료 3회 가능, 1 크레딧") : paid
     ? [!needsLogin && translate(paidMessage), translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits })].filter(Boolean).join(" ")
     : "";
@@ -178,6 +249,21 @@ async function framePhoto(original, [across, down]) {
   throw Object.assign(new Error("image"), { code: "image" });
 }
 
+async function originalMagiRatio() {
+  await preview.decode().catch(() => { throw Object.assign(new Error("image"), { code: "image" }); });
+  const photoRatio = preview.naturalWidth / preview.naturalHeight;
+  let closest = magiRatios[0];
+  let distance = Infinity;
+  for (const [ratio, [across, down]] of frames) {
+    const difference = Math.abs(Math.log(photoRatio / (across / down)));
+    if (difference < distance) {
+      closest = ratio;
+      distance = difference;
+    }
+  }
+  return closest;
+}
+
 function report(message, error = false) {
   status.textContent = translate(message);
   status.toggleAttribute("data-error", error);
@@ -228,16 +314,18 @@ async function run(create) {
   updateControls();
   try {
     if (create) {
-      const modelId = selectedOption()?.id;
-      if (!modelId) return;
+      const option = selectedOption();
+      if (!option) return;
+      const modelId = option.id;
       jobId = undefined;
       jobModel = modelId;
       started = Date.now();
       const isMagi = modelId === magiModel;
-      const settings = { model: selection, expectedModel: modelId, duration: selection === magiModel ? magiSettings.duration : defaultVideoDuration };
+      const settings = { model: selection, expectedModel: modelId, ...(selection !== "auto" && { duration: selectedDuration(option) }) };
       const text = prompt.value;
       const original = photo.files[0];
-      const ratio = isMagi ? magiSettings.ratio : ratios.querySelector(":checked").value;
+      const requestedRatio = selectedRatio(option);
+      const ratio = isMagi && requestedRatio === "original" ? await originalMagiRatio() : requestedRatio;
       jobFrame = frames.get(ratio);
       const frame = !isMagi && jobFrame ? await framePhoto(original, jobFrame) : original;
       jobId = await queueStudioVideo({ ...settings, ratio }, frame, text, report);
@@ -248,6 +336,7 @@ async function run(create) {
   } catch (error) {
     if (error.code === "submit") jobId = undefined;
     if (error.code === "limit") report("");
+    else if (error.code === "duration") report("이 모델에서 지원하는 영상 길이를 선택해 주세요.", true);
     else if (jobModel === magiModel && (error.detail || error.code === "submit" || error.code === "status")) {
       report(`Magi-2 server error: ${error.detail || "The Studio did not receive a valid generation response."}`, true);
     } else report(error.detail || videoErrorMessage(error), true);
@@ -265,5 +354,5 @@ form.addEventListener("submit", event => {
 retryAccess.addEventListener("click", refreshAccess);
 check.addEventListener("click", () => { if (jobId) void run(false); });
 watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
-updateControls();
+setSelection(selection);
 void refreshAccess();
