@@ -37,7 +37,7 @@ const frames = new Map([
   ["9:16", [9, 16]],
   ["1:1", [1, 1]],
 ]);
-let selection = "auto";
+let selection = new URLSearchParams(window.location.search).get("model") === magiModel ? magiModel : "auto";
 let access;
 let jobId;
 let jobFrame;
