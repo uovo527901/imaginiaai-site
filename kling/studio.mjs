@@ -1,6 +1,7 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
 import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
 import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVideoModels } from "./models.mjs";
+import { recordPrevis } from "./previs.mjs";
 
 const studioText = copyCatalog(`
 무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
@@ -41,6 +42,14 @@ const output = byId("output");
 const previewModel = byId("preview-model");
 const status = byId("status");
 const check = byId("check");
+const submit = byId("submit");
+const generationResult = output.closest(".result");
+const previsButton = byId("previs");
+const previsResult = byId("previs-result");
+const previsStatus = byId("previs-status");
+const previsVideo = byId("previs-video");
+const previsConfirmation = byId("previs-confirmation");
+const previsGenerate = byId("previs-generate");
 const frames = new Map(magiRatios.map(ratio => [ratio, ratio.split(":").map(Number)]));
 const requestedModel = new URLSearchParams(window.location.search).get("model");
 let selection = studioVideoModels.some(option => option.id === requestedModel) ? requestedModel : "auto";
@@ -54,6 +63,9 @@ let resultUrl;
 let resultModel;
 let previewUrl;
 let accessRequest = 0;
+let previsRequest;
+let previsUrl;
+let previsTake = 0;
 
 function selectedOption() {
   const modelId = selection === "auto" ? chooseVideoModel(selection, access, defaultVideoDuration, prompt.value) : selection;
@@ -100,6 +112,7 @@ function renderDurations(option) {
 }
 
 function setSelection(value, moveToForm = false) {
+  clearPrevis();
   selection = value;
   const option = studioVideoModels.find(model => model.id === value);
   const ratio = option?.settings.ratio ?? "original";
@@ -182,7 +195,9 @@ function updateControls() {
   updatePreviewModel(option);
   byId("model-select").disabled = busy;
   inputs.disabled = busy;
-  byId("submit").disabled = busy || !canGenerate(option);
+  submit.disabled = busy || !canGenerate(option);
+  previsButton.disabled = busy || !!previsRequest;
+  previsGenerate.disabled = !previsUrl || submit.disabled;
   byId("admin-link").hidden = !needsLogin;
   byId("connection").textContent = translate(needsLogin ? paidMessage : unavailable ? "현재 이용 불가" : accessMessage(access), { count: access?.remaining });
   retryAccess.hidden = needsLogin || !(unavailable || access?.error || access?.available === false);
@@ -264,6 +279,75 @@ async function originalMagiRatio() {
   return closest;
 }
 
+function discardPrevisVideo() {
+  if (previsUrl) {
+    previsVideo.pause();
+    previsVideo.removeAttribute("src");
+    previsVideo.load();
+    URL.revokeObjectURL(previsUrl);
+    previsUrl = undefined;
+  }
+  previsVideo.hidden = previsConfirmation.hidden = true;
+}
+
+function clearPrevis() {
+  if (previsResult.hidden) return;
+  previsRequest?.abort();
+  previsRequest = undefined;
+  previsTake = 0;
+  discardPrevisVideo();
+  previsResult.hidden = true;
+  generationResult.hidden = false;
+  previsButton.disabled = busy;
+}
+
+function reportPrevis(message, error = false) {
+  previsStatus.textContent = message;
+  previsStatus.toggleAttribute("data-error", error);
+  previsStatus.hidden = !message;
+}
+
+async function runPrevis() {
+  if (busy || previsRequest) return;
+  const request = previsRequest = new AbortController();
+  const timeout = setTimeout(() => request.abort(new Error("The preview took too long. Please try again.")), 9_000);
+  discardPrevisVideo();
+  generationResult.hidden = true;
+  previsResult.hidden = false;
+  reportPrevis("Creating a free camera-motion preview…");
+  previsStatus.focus();
+  updateControls();
+  try {
+    const text = prompt.value.trim();
+    if (!isStudioPhoto(photo.files[0])) throw new Error("Upload a JPEG, PNG, or WebP photo up to 2 MB first.");
+    if (!text || text.length > 1500) throw new Error("Enter a prompt between 1 and 1,500 characters first.");
+
+    const option = selectedOption();
+    const initialRatio = option ? selectedRatio(option) : ratios.querySelector(":checked").value;
+    const clip = await Promise.race([
+      new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true })),
+      (async () => {
+        await preview.decode().catch(() => { throw new Error("Could not read the uploaded photo."); });
+        const ratio = option?.id === magiModel && initialRatio === "original" ? await originalMagiRatio() : initialRatio;
+        return recordPrevis(preview, frames.get(ratio), text, previsTake, request.signal);
+      })(),
+    ]);
+    previsTake++;
+    previsVideo.src = previsUrl = URL.createObjectURL(clip);
+    previsVideo.hidden = previsConfirmation.hidden = false;
+    if (document.activeElement === previsStatus) byId("previs-question").focus({ preventScroll: true });
+    reportPrevis("");
+  } catch (error) {
+    if (previsRequest === request) reportPrevis(error.message || "Could not make a preview. Please try again.", true);
+  } finally {
+    clearTimeout(timeout);
+    if (previsRequest === request) {
+      previsRequest = undefined;
+      updateControls();
+    }
+  }
+}
+
 function report(message, error = false) {
   status.textContent = translate(message);
   status.toggleAttribute("data-error", error);
@@ -311,6 +395,7 @@ async function showVideo() {
 async function run(create) {
   if (busy) return;
   busy = true;
+  clearPrevis();
   updateControls();
   try {
     if (create) {
@@ -350,6 +435,18 @@ async function run(create) {
 form.addEventListener("submit", event => {
   event.preventDefault();
   if (canGenerate(selectedOption())) void run(true);
+});
+photo.addEventListener("change", clearPrevis);
+prompt.addEventListener("input", clearPrevis);
+ratios.addEventListener("change", clearPrevis);
+previsButton.addEventListener("click", runPrevis);
+byId("previs-retry").addEventListener("click", runPrevis);
+previsGenerate.addEventListener("click", () => form.requestSubmit(submit));
+previsVideo.addEventListener("error", () => {
+  if (!previsUrl) return;
+  discardPrevisVideo();
+  reportPrevis("Could not play the preview in this browser. Please try again.", true);
+  updateControls();
 });
 retryAccess.addEventListener("click", refreshAccess);
 check.addEventListener("click", () => { if (jobId) void run(false); });
