@@ -1,10 +1,15 @@
-import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { accessMessage, accessNeedsLogin, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiRatios, videoModels } from "../video-models.mjs";
+import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
+import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiRatios, studioVideoModels } from "./models.mjs";
+
+const studioText = copyCatalog(`
+무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
+무료 3회 가능, 1 크레딧|3 free attempts, 1 credit|無料で3回まで、1クレジット|可免费使用 3 次，1 积分|3 essais gratuits, 1 crédit
+`, "ko", videoText);
 
 const byId = id => document.getElementById(id);
 const language = readSiteLanguage();
-const translate = (message, values) => videoText(language, message, values);
+const translate = (message, values) => studioText(language, message, values);
 localizeStaticPage(language, translate);
 document.title = `${translate("영상 스튜디오")} · toastai`;
 
@@ -16,7 +21,6 @@ const duration = byId("duration");
 const durationSetting = byId("duration-setting");
 const prompt = byId("prompt");
 const autoModel = byId("auto-model");
-const manualModel = byId("manual-model");
 const creditEstimate = byId("credit-estimate");
 const promptHelp = byId("prompt-help");
 const magiRatioHelp = byId("magi-ratio-help");
@@ -50,8 +54,8 @@ function requestedDuration() {
 }
 
 function selectedOption() {
-  const modelId = chooseVideoModel(selection, access, requestedDuration(), prompt.value);
-  return videoModels.find(option => option.id === modelId);
+  const modelId = selection === "auto" ? chooseVideoModel(selection, access, requestedDuration(), prompt.value) : selection;
+  return studioVideoModels.find(option => option.id === modelId);
 }
 
 function updatePreviewModel(option = selectedOption()) {
@@ -69,12 +73,11 @@ for (const seconds of magiDurations) duration.add(new Option(translate("{count}�
 duration.value = defaultVideoDuration;
 
 autoModel.addEventListener("click", () => setSelection("auto"));
-manualModel.addEventListener("click", () => setSelection(selectedOption()?.id ?? magiModel));
 duration.addEventListener("change", updateControls);
 prompt.addEventListener("input", updateControls);
 ratios.addEventListener("change", updateControls);
 
-const modelButtons = videoModels.map(option => {
+const modelButtons = studioVideoModels.map(option => {
   const button = document.createElement("button");
   const title = document.createElement("strong");
   const name = document.createElement("small");
@@ -89,42 +92,42 @@ const modelButtons = videoModels.map(option => {
   description.textContent = translate(option.description);
   cost.className = "model-cost";
   cost.textContent = translate("{count} 크레딧", { count: option.credits });
+  availability.textContent = translate(option.id === magiModel ? "무료 3회 가능" : "유료 전용");
   button.append(title, name, description, cost, availability);
   button.addEventListener("click", () => setSelection(option.id));
   models.append(button);
-  return { option, button, availability };
+  return { option, button };
 });
 
-const canGenerate = option => !!option && canGenerateVideo(access);
+const canGenerate = option => !!option && canGenerateVideo(access) && access.models.includes(option.id);
 
 function updateControls() {
-  if (selection !== "auto" && access?.available && !access.models.includes(selection)) selection = "auto";
   if (selection === "auto" && access?.available && !access.models.includes(magiModel)) duration.value = defaultVideoDuration;
   const option = selectedOption();
   const isMagi = option?.id === magiModel;
+  const paid = !!option && !isMagi;
+  const paidMessage = "이 모델은 유료 전용입니다.";
+  const needsLogin = paid && access?.admin === false;
+  const unavailable = !!option && access?.available && !access.models.includes(option.id);
   autoModel.setAttribute("aria-pressed", String(selection === "auto"));
-  manualModel.setAttribute("aria-pressed", String(selection !== "auto"));
-  models.hidden = selection === "auto";
-  for (const { option: model, button, availability } of modelButtons) {
-    const locked = access?.admin === false && model.id !== magiModel;
-    button.disabled = !access?.models?.includes(model.id);
+  for (const { option: model, button } of modelButtons) {
     button.setAttribute("aria-pressed", String(selection === model.id));
-    availability.textContent = locked ? translate("유료 전용") : button.disabled && access ? translate("현재 이용 불가") : "";
   }
-  durationSetting.hidden = !(access?.models?.includes(magiModel) && (selection === "auto" || selection === magiModel));
+  durationSetting.hidden = !isMagi && !(selection === "auto" && access?.models?.includes(magiModel));
   magiRatioHelp.hidden = !isMagi || ratios.querySelector(":checked").value !== "original";
   promptHelp.lastChild.data = ` · ${translate(isMagi ? "1080p · 25fps · 무음 · 얼굴 유지 프롬프트 자동 적용" : "5초 · 무음 · 얼굴 유지 프롬프트 자동 적용")}`;
-  const estimate = option ? [translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits }),
-    isMagi && !access.admin && access.remaining > 0 ? translate("무료 생성 횟수로 이용할 수 있어요.") : ""].filter(Boolean).join(" ") : "";
+  const estimate = isMagi ? translate("무료 3회 가능, 1 크레딧") : paid
+    ? [!needsLogin && translate(paidMessage), translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits })].filter(Boolean).join(" ")
+    : "";
   if (creditEstimate.textContent !== estimate) creditEstimate.textContent = estimate;
   creditEstimate.hidden = !estimate;
   updatePreviewModel(option);
   byId("model-select").disabled = busy;
   inputs.disabled = busy;
   byId("submit").disabled = busy || !canGenerate(option);
-  byId("admin-link").hidden = !accessNeedsLogin(access);
-  byId("connection").textContent = translate(accessMessage(access), { count: access?.remaining });
-  retryAccess.hidden = !(access?.error || access?.available === false);
+  byId("admin-link").hidden = !needsLogin;
+  byId("connection").textContent = translate(needsLogin ? paidMessage : unavailable ? "현재 이용 불가" : accessMessage(access), { count: access?.remaining });
+  retryAccess.hidden = needsLogin || !(unavailable || access?.error || access?.available === false);
   check.hidden = busy || !jobId;
 }
 
@@ -247,7 +250,7 @@ async function showVideo() {
   }
   download.textContent = translate("영상 내려받기");
   output.append(player, download);
-  resultModel = videoModels.find(option => option.id === result.model);
+  resultModel = studioVideoModels.find(option => option.id === result.model);
   updatePreviewModel();
   jobId = undefined;
   report("영상이 완성되었습니다.");

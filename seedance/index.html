@@ -15,18 +15,17 @@
   </header>
   <main>
     <div class="intro">
-      <p class="eyebrow" lang="en">toastai / Image to video</p>
+      <p class="eyebrow" lang="en">toastai / Image to Video AI</p>
       <h1>영상 스튜디오<span>.</span></h1>
       <p>사진 한 장을 올리고 원하는 움직임을 적어 주세요.</p>
     </div>
     <form id="studio" class="workbench studio">
       <fieldset id="model-select">
         <legend>모델 선택</legend>
-        <div class="model-modes" role="group" aria-label="모델 선택">
+        <div class="model-modes">
           <button id="auto-model" type="button" aria-pressed="true">자동</button>
-          <button id="manual-model" type="button" aria-pressed="false" aria-controls="models">직접 선택</button>
         </div>
-        <div id="models" hidden></div>
+        <div id="models"></div>
       </fieldset>
       <fieldset id="inputs" class="controls">
         <label for="photo">사진 1장</label>

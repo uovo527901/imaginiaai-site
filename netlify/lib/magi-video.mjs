@@ -1,4 +1,4 @@
-import { magiModel } from "../../video-models.mjs";
+import { magiModel } from "../../kling/models.mjs";
 
 const tasks = "https://api.sand.ai/compatible/ark/api/v3/contents/generations/tasks";
 export const magiFps = 25;
@@ -14,9 +14,7 @@ export function magiOutputUrl(data) {
 }
 
 export function magiKey() {
-  return ["MAGI2_API_KEY", "SAND_API_KEY"]
-    .map(name => (globalThis.Netlify?.env?.get(name) ?? process.env[name])?.trim())
-    .find(Boolean);
+  return (globalThis.Netlify?.env?.get("MAGI2_API_KEY") ?? process.env.MAGI2_API_KEY)?.trim();
 }
 
 export function magiPayload(image, prompt, duration, ratio) {
