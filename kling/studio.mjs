@@ -4,6 +4,7 @@ import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVi
 import { recordPrevis } from "./previs.mjs";
 import { setupPrevisControls } from "./previs-controls.mjs";
 import { encodePrevisMp4 } from "./previs-export.mjs";
+import { mountBlenderUploads } from "./blender-uploads.mjs";
 
 const studioText = copyCatalog(`
 무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
@@ -54,7 +55,19 @@ const previsVideo = byId("previs-video");
 const previsConfirmation = byId("previs-confirmation");
 const previsGenerate = byId("previs-generate");
 const previsExport = byId("previs-export");
-const selectedPrevisPreset = setupPrevisControls(byId("previs-camera"), prompt);
+const cameraControls = setupPrevisControls(byId("previs-camera"), prompt, () => {
+  clearPrevis();
+  blenderUploads.report();
+  updateControls();
+});
+const blenderUploads = mountBlenderUploads(byId("blender-upload"), {
+  setCamera(preset) {
+    if (preset || cameraControls.blenderGuide()) clearPrevis();
+    cameraControls.setBlenderCamera(preset);
+  },
+  hasCamera: cameraControls.blenderGuide,
+  onChange: updateControls,
+});
 const frames = new Map(magiRatios.map(ratio => [ratio, ratio.split(":").map(Number)]));
 const requestedModel = new URLSearchParams(window.location.search).get("model");
 let selection = studioVideoModels.some(option => option.id === requestedModel) ? requestedModel : "auto";
@@ -203,6 +216,7 @@ function updateControls() {
   byId("model-select").disabled = busy;
   inputs.disabled = busy;
   submit.disabled = busy || !selectedPhoto || !canGenerate(option);
+  blenderUploads.update(!submit.disabled);
   previsButton.disabled = busy || !selectedPhoto || !!previsRequest;
   previsGenerate.disabled = !previsClip || previsClip.exporting || submit.disabled;
   previsExport.disabled = !previsClip || previsClip.exporting || busy;
@@ -386,7 +400,7 @@ async function runPrevis() {
 
     const option = selectedOption();
     const initialRatio = option ? selectedRatio(option) : ratios.querySelector(":checked").value;
-    const preset = selectedPrevisPreset();
+    const preset = cameraControls.selected();
     const clip = await Promise.race([
       new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true })),
       (async () => {
@@ -457,7 +471,7 @@ async function showVideo() {
   report("영상이 완성되었습니다.");
 }
 
-async function run(create, referenceClip) {
+async function run(create, referenceClip, blenderReference) {
   if (busy) return;
   busy = true;
   if (!referenceClip) clearPrevis();
@@ -467,10 +481,22 @@ async function run(create, referenceClip) {
       const option = selectedOption();
       if (!option) return;
       const modelId = option.id;
+      const profile = modelId === "seedance-2.5" ? "seedance" : modelId === "kling-4" ? "kling" : "standard";
       let reference;
-      if (referenceClip) {
+      if (blenderReference) {
+        const { clip, camera } = blenderReference;
+        blenderUploads.report(clip ? "Preparing the Blender Previs MP4…" : "Using Blender Camera as the motion guide.");
+        if (clip) {
+          try {
+            reference = await encodePrevisMp4(clip, profile, new AbortController().signal, true);
+          } catch {
+            blenderUploads.report("Could not prepare the Blender Previs MP4. Try a new export, or use Generate in the photo card.", true);
+            return;
+          }
+          blenderUploads.report(camera ? "Using the Blender Previs MP4 and Blender Camera as motion references." : "Using the Blender Previs MP4 as the camera-motion reference.");
+        }
+      } else if (referenceClip) {
         reportPrevis("Preparing the camera-motion reference…");
-        const profile = modelId === "seedance-2.5" ? "seedance" : modelId === "kling-4" ? "kling" : "standard";
         try {
           reference = await previsMp4(referenceClip, profile);
         } catch {
@@ -484,7 +510,11 @@ async function run(create, referenceClip) {
       jobModel = modelId;
       started = Date.now();
       const isMagi = modelId === magiModel;
-      const settings = { model: selection, expectedModel: modelId, ...(selection !== "auto" && { duration: selectedDuration(option) }) };
+      const settings = {
+        model: selection, expectedModel: modelId,
+        ...(selection !== "auto" && { duration: selectedDuration(option) }),
+        ...(blenderReference?.camera && { blenderCamera: blenderReference.camera }),
+      };
       const text = prompt.value;
       const original = selectedPhoto;
       const requestedRatio = selectedRatio(option);
@@ -497,6 +527,7 @@ async function run(create, referenceClip) {
     }
     await showVideo();
   } catch (error) {
+    if (blenderReference && !jobId) blenderUploads.report("The Blender generation request did not start. See Generated Results for details.", true);
     if (error.code === "submit") jobId = undefined;
     if (error.code === "limit") report("");
     else if (error.code === "duration") report("이 모델에서 지원하는 영상 길이를 선택해 주세요.", true);
@@ -512,7 +543,15 @@ async function run(create, referenceClip) {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  if (selectedPhoto && canGenerate(selectedOption())) void run(true, event.submitter === previsGenerate ? previsClip : undefined);
+  if (busy || !selectedPhoto || !canGenerate(selectedOption())) return;
+  if (event.submitter === blenderUploads.button) {
+    const clip = blenderUploads.clip();
+    const camera = cameraControls.blenderGuide();
+    if (clip || camera) void run(true, undefined, { clip, camera });
+  } else {
+    blenderUploads.report();
+    void run(true, event.submitter === previsGenerate ? previsClip : undefined);
+  }
 });
 photo.addEventListener("change", syncPhoto);
 prompt.addEventListener("input", clearPrevis);

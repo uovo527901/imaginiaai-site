@@ -165,6 +165,18 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 #output .framed-video { width: min(100%, calc(70vh * var(--frame-ratio))); aspect-ratio: var(--frame-ratio); object-fit: contain; background: #080d14; }
 .result a { display: inline-block; margin-top: .7rem; }
 .result figure { margin: 0 0 1rem; }
+.blender-card { display: grid; align-content: start; gap: .65rem; }
+.blender-card h2, .blender-card .hint { margin: 0; }
+.blender-card details[open] { flex-basis: 100%; }
+.blender-card summary { padding-block: .55rem; }
+.blender-card code { overflow-wrap: anywhere; }
+.blender-files { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.blender-files li { border: 1px solid var(--line); border-radius: .4rem; padding: .55rem .7rem; overflow-wrap: anywhere; }
+.blender-file-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .65rem; }
+.blender-file-head button { padding: .35rem .65rem; font-size: .8rem; }
+.blender-files video { display: block; max-width: 100%; max-height: 22rem; margin-top: .55rem; border-radius: .35rem; background: #080d14; }
+.blender-card [data-error] { color: #ffb499; }
+.previs-presets .blender-camera-preset { grid-column: 1 / -1; }
 footer { width: min(100% - 2.5rem, 70rem); margin: auto; padding: 1.25rem 0; color: var(--muted); border-top: 1px solid var(--line); font-size: .85rem; }
 footer span { color: var(--accent); }
 @media (max-width: 36rem) {

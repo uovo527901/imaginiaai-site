@@ -5,6 +5,7 @@ import { academyToolModels, prepareToolGeneration } from "./academy-tool-generat
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
 import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoModels } from "../../kling/models.mjs";
 import { previsMp4Limit } from "../../kling/previs-export.mjs";
+import { cameraKeyframes, cameraPresets } from "../../kling/previs-camera.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest, uploadMagiReference } from "./magi-video.mjs";
 import { englishVideoPrompt } from "./video-prompt.mjs";
 
@@ -28,6 +29,15 @@ const referenceEndpoints = new Map([
   ["kling-4", "reference-to-video"],
 ]);
 class PrevisReferenceError extends Error {}
+
+function cameraGuide(camera) {
+  const valid = vectors => Array.isArray(vectors) && vectors.length === cameraKeyframes.length && vectors.every(vector =>
+    Array.isArray(vector) && vector.length === 3 && vector.every(axis => Number.isFinite(axis) && Math.abs(axis) <= 1));
+  if (!valid(camera?.positions) || (camera.directions !== undefined && !valid(camera.directions))) return null;
+  const coordinates = vector => vector.map(axis => +axis.toFixed(3)).join(", ");
+  const markers = cameraKeyframes.map((time, index) => `${time}s: (${coordinates(camera.positions[index])})${camera.directions ? ` facing (${coordinates(camera.directions[index])})` : ""}`);
+  return `Follow this approximate Blender camera motion, scaling its 10s timeline to the full shot. The waypoints are relative camera positions in (right, up, backward) axes. Interpolate smoothly between: ${markers.join("; ")}.`;
+}
 const limit = 3;
 const maxImageBytes = 2 * 1024 * 1024;
 const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -112,10 +122,14 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const reference = studio ? args.previs : undefined;
   const referenceBytes = reference === undefined ? null : previsBytes(reference);
   if (reference !== undefined && !referenceBytes) return reply(400, "reference", "The Previs MP4 is invalid. Record the preview again before generating.");
+  const blenderCamera = studio ? args.blenderCamera : undefined;
+  const blenderMotion = blenderCamera === undefined ? null : cameraGuide(blenderCamera);
+  if (blenderCamera !== undefined && !blenderMotion) return reply(400, "reference", "The Blender camera path is invalid. Upload it again before generating.");
   return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
-    const text = studio ? await englishVideoPrompt(prompt) : prompt;
+    const scenePrompt = blenderMotion ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
+    const text = studio ? await englishVideoPrompt(scenePrompt || "Animate the input photo.") : prompt;
     if (!text) return null;
-    const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}`;
+    const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${blenderMotion ? ` ${blenderMotion}` : ""}`;
     if (referenceBytes) {
       const motion = "Use the reference video only for its camera path. Match the direction, framing changes, and relative timing throughout the full shot. Do not copy the reference video's mockup, grid, or background. Use the input photo for the subject and scene.";
       if (modelId === magiModel) {
