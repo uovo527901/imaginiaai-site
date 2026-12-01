@@ -35,12 +35,14 @@ function drawPath(diagram, preset, selectedIndex) {
   );
 }
 
-export function setupPrevisControls(panel, prompt) {
+export function setupPrevisControls(panel, prompt, onBlenderChange) {
   const presets = panel.querySelector(".previs-presets");
   const timeline = panel.querySelector(".previs-keyframes");
   const diagram = panel.querySelector(".previs-map");
   const position = panel.querySelector(".previs-position");
   let selected = cameraPresets.find(preset => prompt.value.split("\n").includes(preset.instruction));
+  let blender;
+  let useBlender = false;
   let keyframe = 0;
 
   const makeButton = (text, activate) => {
@@ -52,7 +54,16 @@ export function setupPrevisControls(panel, prompt) {
   };
 
   const presetButtons = cameraPresets.map(preset => makeButton(preset.label, () => {
-    if (selected === preset) return;
+    const wasBlender = useBlender;
+    useBlender = false;
+    if (selected === preset) {
+      if (wasBlender) {
+        keyframe = 0;
+        render();
+        onBlenderChange();
+      }
+      return;
+    }
     const lines = prompt.value.split("\n");
     const previous = selected ? lines.lastIndexOf(selected.instruction) : -1;
     if (previous !== -1) lines.splice(previous, 1);
@@ -65,7 +76,16 @@ export function setupPrevisControls(panel, prompt) {
     prompt.value = lines.join("\n");
     prompt.dispatchEvent(new Event("input", { bubbles: true }));
     render();
+    if (wasBlender) onBlenderChange();
   }));
+  const blenderButton = makeButton("Blender Camera", () => {
+    if (useBlender) return;
+    useBlender = true;
+    keyframe = 0;
+    render();
+    onBlenderChange();
+  });
+  blenderButton.className = "blender-camera-preset";
   const timeButtons = cameraKeyframes.map((seconds, index) => {
     const button = makeButton(`${seconds}s`, () => {
       keyframe = index;
@@ -76,28 +96,40 @@ export function setupPrevisControls(panel, prompt) {
   });
 
   function render() {
+    const preset = useBlender ? blender : selected;
     for (const [index, button] of presetButtons.entries()) {
-      button.setAttribute("aria-pressed", String(selected === cameraPresets[index]));
+      button.setAttribute("aria-pressed", String(preset === cameraPresets[index]));
     }
+    blenderButton.hidden = !blender;
+    blenderButton.setAttribute("aria-pressed", String(useBlender));
     for (const [index, button] of timeButtons.entries()) {
       const time = `${cameraKeyframes[index]}s`;
-      button.disabled = !selected;
-      button.setAttribute("aria-pressed", String(!!selected && keyframe === index));
-      button.setAttribute("aria-label", selected ? `${time}: ${selected.positions[index]}` : time);
+      button.disabled = !preset;
+      button.setAttribute("aria-pressed", String(!!preset && keyframe === index));
+      button.setAttribute("aria-label", preset ? `${time}: ${preset.positions[index]}` : time);
     }
-    position.textContent = selected ? `${cameraKeyframes[keyframe]}s · ${selected.positions[keyframe]}` : "Choose a preset to plot the camera path.";
-    drawPath(diagram, selected, keyframe);
+    position.textContent = preset ? `${cameraKeyframes[keyframe]}s · ${preset.positions[keyframe]}` : "Choose a preset to plot the camera path.";
+    drawPath(diagram, preset, keyframe);
   }
 
   prompt.addEventListener("input", () => {
     if (!selected || prompt.value.split("\n").includes(selected.instruction)) return;
     selected = undefined;
-    keyframe = 0;
+    if (!useBlender) keyframe = 0;
     render();
   });
-  presets.append(...presetButtons);
+  presets.append(...presetButtons, blenderButton);
   timeline.append(...timeButtons);
   render();
   panel.hidden = false;
-  return () => selected;
+  return {
+    selected: () => useBlender ? blender : selected,
+    blenderGuide: () => useBlender ? blender.guide : undefined,
+    setBlenderCamera(preset) {
+      blender = preset;
+      if (useBlender || preset) keyframe = 0;
+      useBlender = !!preset;
+      render();
+    },
+  };
 }

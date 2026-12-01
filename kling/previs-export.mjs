@@ -1,7 +1,9 @@
 export const previsMp4Limit = 768 * 1024;
+export const blenderMp4InputLimit = 4 * 1024 * 1024;
+export const blenderMp4PixelLimit = 3840 * 2160;
 
-export async function encodePrevisMp4(clip, profile, signal) {
-  const response = await fetch(`/api/previs-mp4?profile=${profile}`, {
+export async function encodePrevisMp4(clip, profile, signal, blender = false) {
+  const response = await fetch(`/api/previs-mp4?profile=${profile}${blender ? "&blender=1" : ""}`, {
     method: "POST",
     body: clip,
     signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
