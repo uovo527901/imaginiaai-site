@@ -1,6 +1,6 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
 import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiRatios, studioVideoModels } from "./models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, magiSettings, studioVideoModels } from "./models.mjs";
 
 const studioText = copyCatalog(`
 무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
@@ -17,13 +17,10 @@ const models = byId("models");
 const form = byId("studio");
 const inputs = byId("inputs");
 const ratios = byId("ratio-select");
-const duration = byId("duration");
-const durationSetting = byId("duration-setting");
 const prompt = byId("prompt");
 const autoModel = byId("auto-model");
 const creditEstimate = byId("credit-estimate");
 const promptHelp = byId("prompt-help");
-const magiRatioHelp = byId("magi-ratio-help");
 const photo = byId("photo");
 const preview = byId("photo-preview");
 const photoError = byId("photo-error");
@@ -49,12 +46,8 @@ let resultModel;
 let previewUrl;
 let accessRequest = 0;
 
-function requestedDuration() {
-  return selection === "auto" || selection === magiModel ? Number(duration.value) : defaultVideoDuration;
-}
-
 function selectedOption() {
-  const modelId = selection === "auto" ? chooseVideoModel(selection, access, requestedDuration(), prompt.value) : selection;
+  const modelId = selection === "auto" ? chooseVideoModel(selection, access, defaultVideoDuration, prompt.value) : selection;
   return studioVideoModels.find(option => option.id === modelId);
 }
 
@@ -69,11 +62,7 @@ function setSelection(value) {
   updateControls();
 }
 
-for (const seconds of magiDurations) duration.add(new Option(translate("{count}초", { count: seconds }), seconds));
-duration.value = defaultVideoDuration;
-
 autoModel.addEventListener("click", () => setSelection("auto"));
-duration.addEventListener("change", updateControls);
 prompt.addEventListener("input", updateControls);
 ratios.addEventListener("change", updateControls);
 
@@ -102,7 +91,6 @@ const modelButtons = studioVideoModels.map(option => {
 const canGenerate = option => !!option && canGenerateVideo(access) && access.models.includes(option.id);
 
 function updateControls() {
-  if (selection === "auto" && access?.available && !access.models.includes(magiModel)) duration.value = defaultVideoDuration;
   const option = selectedOption();
   const isMagi = option?.id === magiModel;
   const paid = !!option && !isMagi;
@@ -113,9 +101,8 @@ function updateControls() {
   for (const { option: model, button } of modelButtons) {
     button.setAttribute("aria-pressed", String(selection === model.id));
   }
-  durationSetting.hidden = !isMagi && !(selection === "auto" && access?.models?.includes(magiModel));
-  magiRatioHelp.hidden = !isMagi || ratios.querySelector(":checked").value !== "original";
-  promptHelp.lastChild.data = ` · ${translate(isMagi ? "1080p · 25fps · 무음 · 얼굴 유지 프롬프트 자동 적용" : "5초 · 무음 · 얼굴 유지 프롬프트 자동 적용")}`;
+  ratios.hidden = isMagi;
+  promptHelp.lastChild.data = ` · ${isMagi ? `${magiSettings.ratio} · ${magiSettings.resolution} · ${magiSettings.duration}s · Audio on` : translate("5초 · 무음 · 얼굴 유지 프롬프트 자동 적용")}`;
   const estimate = isMagi ? translate("무료 3회 가능, 1 크레딧") : paid
     ? [!needsLogin && translate(paidMessage), translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits })].filter(Boolean).join(" ")
     : "";
@@ -191,27 +178,6 @@ async function framePhoto(original, [across, down]) {
   throw Object.assign(new Error("image"), { code: "image" });
 }
 
-async function magiFrame(ratio) {
-  if (ratio !== "original") return ratio;
-  try {
-    await preview.decode();
-  } catch {
-    throw Object.assign(new Error("image"), { code: "image" });
-  }
-  const actual = preview.naturalWidth / preview.naturalHeight;
-  let closest = "16:9";
-  let difference = Infinity;
-  for (const candidate of magiRatios) {
-    const [width, height] = candidate.split(":").map(Number);
-    const distance = Math.abs(Math.log(actual / (width / height)));
-    if (distance < difference) {
-      closest = candidate;
-      difference = distance;
-    }
-  }
-  return closest;
-}
-
 function report(message, error = false) {
   status.textContent = translate(message);
   status.toggleAttribute("data-error", error);
@@ -233,8 +199,8 @@ async function showVideo() {
   const player = document.createElement("video");
   player.controls = true;
   player.autoplay = true;
-  player.muted = true;
-  player.defaultMuted = true;
+  player.muted = result.model !== magiModel;
+  player.defaultMuted = player.muted;
   player.playsInline = true;
   if (jobFrame) {
     player.classList.add("framed-video");
@@ -267,14 +233,13 @@ async function run(create) {
       jobId = undefined;
       jobModel = modelId;
       started = Date.now();
-      const settings = { model: selection, expectedModel: modelId, duration: requestedDuration() };
+      const isMagi = modelId === magiModel;
+      const settings = { model: selection, expectedModel: modelId, duration: selection === magiModel ? magiSettings.duration : defaultVideoDuration };
       const text = prompt.value;
       const original = photo.files[0];
-      const selectedRatio = ratios.querySelector(":checked").value;
-      const ratio = modelId === magiModel && isStudioPhoto(original) ? await magiFrame(selectedRatio) : selectedRatio;
-      jobFrame = modelId === magiModel && magiRatios.includes(ratio) ? ratio.split(":").map(Number) : frames.get(ratio);
-      if (jobFrame) report("사진을 준비하는 중…");
-      const frame = jobFrame ? await framePhoto(original, jobFrame) : original;
+      const ratio = isMagi ? magiSettings.ratio : ratios.querySelector(":checked").value;
+      jobFrame = frames.get(ratio);
+      const frame = !isMagi && jobFrame ? await framePhoto(original, jobFrame) : original;
       jobId = await queueStudioVideo({ ...settings, ratio }, frame, text, report);
       clearVideo();
       void refreshAccess();
@@ -283,7 +248,9 @@ async function run(create) {
   } catch (error) {
     if (error.code === "submit") jobId = undefined;
     if (error.code === "limit") report("");
-    else report(videoErrorMessage(error), true);
+    else if (jobModel === magiModel && (error.detail || error.code === "submit" || error.code === "status")) {
+      report(`Magi-2 server error: ${error.detail || "The Studio did not receive a valid generation response."}`, true);
+    } else report(error.detail || videoErrorMessage(error), true);
   } finally {
     busy = false;
     updateControls();

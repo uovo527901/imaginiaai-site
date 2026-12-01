@@ -35,7 +35,8 @@ async function downloadVideo(url, path) {
 export async function normalizeMagiVideo(input, output) {
   await exec(ffmpeg, [
     "-nostdin", "-v", "error", "-protocol_whitelist", "file", "-f", "mov", "-enable_drefs", "0", "-i", input,
-    "-map", "0:v:0", "-an", "-vf", `fps=${magiFps}`, "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+    "-map", "0:v:0", "-map", "0:a:0?", "-c:a", "aac", "-b:a", "192k",
+    "-vf", `fps=${magiFps}`, "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
     "-pix_fmt", "yuv420p", "-threads", "2", "-movflags", "+faststart", output,
   ], { timeout: 180_000, maxBuffer: 128_000 });
 }

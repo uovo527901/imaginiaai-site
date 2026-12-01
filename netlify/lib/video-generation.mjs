@@ -3,8 +3,9 @@ import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiRatios, studioVideoModels } from "../../kling/models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, studioVideoModels } from "../../kling/models.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest } from "./magi-video.mjs";
+import { englishVideoPrompt } from "./video-prompt.mjs";
 
 const queue = "https://queue.fal.run";
 const homeModels = new Map([
@@ -31,8 +32,8 @@ export function falKey() {
   return (globalThis.Netlify?.env?.get("FAL_KEY") ?? process.env.FAL_KEY)?.trim();
 }
 
-function reply(status, data) {
-  return { status, body: status < 400 ? { ok: true, data } : { ok: false, code: data } };
+function reply(status, data, detail) {
+  return { status, body: status < 400 ? { ok: true, data } : { ok: false, code: data, ...(detail && { detail }) } };
 }
 
 function validImage(image) {
@@ -77,24 +78,25 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const selection = args.model ?? (studio ? "auto" : undefined);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
   const duration = args.duration ?? defaultVideoDuration;
-  const ratio = args.ratio ?? "16:9";
   const validSelection = studio ? selection === "auto" || studioVideoModels.some(model => model.id === selection) : homeModels.has(selection);
   if (!validSelection) return reply(400, "model");
   if (!admin && (!studio || (selection !== "auto" && selection !== magiModel))) return reply(403, "paid");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!validImage(args.image)) return reply(400, "image");
-  if (!magiDurations.includes(duration) || (selection !== "auto" && selection !== magiModel && duration !== defaultVideoDuration)) {
+  if ((selection === "auto" && (!Number.isInteger(duration) || duration < 4 || duration > 30)) ||
+      (selection !== "auto" && selection !== magiModel && duration !== defaultVideoDuration)) {
     return reply(400, "duration");
   }
   const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, duration, prompt) : keys.fal && selection;
-  if (!modelId) return reply(503, "provider");
+  if (!modelId) return reply(503, "provider", studio && (selection === magiModel || args.expectedModel === magiModel) && !keys.magi
+    ? "The Sand AI API key is not configured for this deployment." : undefined);
   if (args.expectedModel !== undefined && args.expectedModel !== modelId) return reply(409, "selection");
-  const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${prompt}`;
-  if (modelId === magiModel) {
-    if (!magiRatios.includes(ratio)) return reply(400, "ratio");
-    return submitJob(sql, modelId, magiPayload(args.image, safePrompt, duration, ratio), keys.magi, day, scope);
-  }
-  return submitJob(sql, modelId, { ...models.get(modelId).payload(args.image), prompt: safePrompt }, keys.fal, day, scope);
+  return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
+    const text = studio ? await englishVideoPrompt(prompt) : prompt;
+    if (!text) return null;
+    const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}`;
+    return modelId === magiModel ? magiPayload(args.image, safePrompt) : { ...models.get(modelId).payload(args.image), prompt: safePrompt };
+  });
 }
 
 async function reserveJob(sql, id, modelId, day, scope, backgroundId) {
@@ -112,18 +114,23 @@ async function reserveJob(sql, id, modelId, day, scope, backgroundId) {
   return false;
 }
 
-async function submitJob(sql, modelId, payload, key, day, scope, publish, backgroundId = null) {
+async function submitJob(sql, modelId, key, day, scope, preparePayload, backgroundId = null) {
   const id = randomUUID();
   if (!(await reserveJob(sql, id, modelId, day, scope, backgroundId))) return reply(429, "limit");
 
+  let payload;
   try {
-    if (publish) await publish();
+    payload = await preparePayload();
   } catch (error) {
     await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
     throw error;
   }
+  if (!payload) {
+    await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
+    return reply(502, "translation", "Could not translate the prompt into English. No video request was sent. Try again.");
+  }
   const model = models.get(modelId);
-  const { status, data } = modelId === magiModel ? await magiRequest(key, { payload }) : await fal(
+  const { status, data, detail } = modelId === magiModel ? await magiRequest(key, { payload }) : await fal(
     model.endpoint ? `${model.app}/${model.endpoint}` : model.app, key, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(model.startTimeout && { "X-Fal-Request-Start-Timeout": String(model.startTimeout) }) },
@@ -133,7 +140,8 @@ async function submitJob(sql, modelId, payload, key, day, scope, publish, backgr
   if (typeof providerId !== "string" || !providerPattern.test(providerId)) {
     console.warn("[video] submission failed", modelId, status);
     if (status >= 400 && status < 500) await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
-    return reply(502, [401, 402, 403].includes(status) ? "provider" : "submit");
+    return reply(502, [401, 402, 403].includes(status) ? "provider" : "submit", modelId === magiModel
+      ? detail || "Sand AI did not return a valid generation task ID." : undefined);
   }
   await sql`UPDATE imaginia_video_jobs SET provider_id = ${providerId} WHERE id = ${id}`;
   return reply(202, { jobId: id });
@@ -165,29 +173,39 @@ async function magiJobStatus(job, jobId, key, origin) {
     const url = new URL(`${toolMediaPath}${job.result_id}/result.mp4`, origin).href;
     return reply(200, { status: "completed", url, model: magiModel, fps: magiFps });
   }
-  if (job.composition_failed || job.result_id) return reply(200, { status: "failed" });
+  if (job.composition_failed || job.result_id) {
+    return reply(200, { status: "failed", detail: "Sand AI generated the video, but the Studio could not prepare it for playback." });
+  }
   if (job.composition_started_at && Date.now() - new Date(job.composition_started_at).getTime() < 5 * 60_000) {
     return reply(200, { status: "processing" });
   }
-  if (!providerPattern.test(job.provider_id)) return reply(404, "job");
-  const { status, data } = await magiRequest(key, { id: job.provider_id });
-  if ([401, 402, 403].includes(status)) return reply(502, "provider");
-  if (status === 404 || ["failed", "expired", "cancelled"].includes(data?.status)) return reply(200, { status: "failed" });
+  if (!providerPattern.test(job.provider_id)) return reply(404, "job", "The Studio did not store a valid Sand AI task ID.");
+  const { status, data, detail } = await magiRequest(key, { id: job.provider_id });
+  if ([401, 402, 403].includes(status)) return reply(502, "provider", detail);
+  if (status >= 400 && status < 500 && status !== 429) return reply(200, { status: "failed", detail });
+  if (["failed", "expired", "cancelled", "canceled"].includes(data?.status)) {
+    return reply(200, { status: "failed", detail: detail || `Sand AI reported the task as ${data.status} without an error message.` });
+  }
   if (data?.status === "queued") return reply(200, { status: "queued" });
   if (data?.status === "running") return reply(200, { status: "processing" });
-  if (data?.status !== "succeeded") return reply(502, "status");
+  if (data?.status !== "succeeded") return reply(502, "status", detail || "Sand AI did not return a recognized task status.");
   const url = magiOutputUrl(data);
-  if (!url) return reply(200, { status: "failed" });
+  if (!url) return reply(200, { status: "failed", detail: "Sand AI reported success without a valid video URL." });
   if (data.framespersecond === magiFps) return reply(200, { status: "completed", url, model: magiModel, fps: magiFps });
 
-  const encode = await fetch(new URL("/.netlify/functions/magi-normalize", origin), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jobId }),
-    redirect: "error",
-    signal: AbortSignal.timeout(4_000),
-  });
-  return encode.ok ? reply(200, { status: "processing" }) : reply(502, "status");
+  try {
+    const encode = await fetch(new URL("/.netlify/functions/magi-normalize", origin), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jobId }),
+      redirect: "error",
+      signal: AbortSignal.timeout(4_000),
+    });
+    if (encode.ok) return reply(200, { status: "processing" });
+    return reply(502, "status", `The Studio could not start preparing the video for playback (HTTP ${encode.status}).`);
+  } catch {
+    return reply(502, "status", "The Studio could not reach the video playback preparation service.");
+  }
 }
 
 async function jobStatus(sql, jobId, keys, origin) {
@@ -201,7 +219,8 @@ async function jobStatus(sql, jobId, keys, origin) {
     }
     return reply(200, { status: job.composition_failed || job.result_id ? "failed" : "processing" });
   }
-  if (job.model === magiModel) return keys.magi ? magiJobStatus(job, jobId, keys.magi, origin) : reply(503, "provider");
+  if (job.model === magiModel) return keys.magi ? magiJobStatus(job, jobId, keys.magi, origin)
+    : reply(503, "provider", "The Sand AI API key is not configured for this deployment.");
   return keys.fal ? falJobStatus(job.model, job.provider_id, keys.fal) : reply(503, "provider");
 }
 
@@ -228,7 +247,10 @@ export async function videoAction(action, args, cookie, sqlOverride, origin, ip)
     if (action === "video.tool.generate") {
       const tool = await prepareToolGeneration(args, origin);
       if (tool.error) return reply(400, tool.error);
-      return await submitJob(sql, args.tool, tool.payload, keys.fal, day, scope, tool.publish, tool.backgroundId);
+      return await submitJob(sql, args.tool, keys.fal, day, scope, async () => {
+        await tool.publish?.();
+        return tool.payload;
+      }, tool.backgroundId);
     }
     const [row] = await sql`SELECT COUNT(*)::int AS used FROM imaginia_video_jobs
       WHERE quota_day = ${day}::date AND quota_scope = ${scope}`;

@@ -99,30 +99,35 @@ const errors = {
   duration: "영상 길이는 4~30초 중에서 선택해 주세요.",
   ratio: "지원되는 영상 비율을 선택해 주세요.",
   selection: "선택 가능한 모델이 변경되었습니다. 사용료를 확인하고 다시 눌러 주세요.",
+  translation: "Could not translate the prompt into English. No video request was sent. Try again.",
 };
 
 export function videoErrorMessage(error) {
   return Object.hasOwn(errors, error?.code) ? errors[error.code] : errors.submit;
 }
 
-function fail(code) {
-  return Object.assign(new Error(code), { code });
+function fail(code, detail) {
+  return Object.assign(new Error(code), { code, ...(typeof detail === "string" && detail && { detail }) });
 }
 
 async function action(name, args = {}) {
   const fallback = name === "video.status" ? "status" : name === "video.access" ? "access" : "submit";
+  const studioSubmission = name === "video.generate" && args.studio === true;
   try {
     const response = await fetch("/actions", {
       method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: name, args }),
-      signal: AbortSignal.timeout(18_000),
+      signal: AbortSignal.timeout(studioSubmission ? 25_000 : 18_000),
     });
     const body = await response.json().catch(() => null);
-    if (!response.ok || !body?.ok) throw fail(body?.code || fallback);
+    if (!response.ok || !body?.ok) {
+      throw fail(body?.code || fallback, body?.detail || (!body?.code && `The Studio returned an unexpected response (HTTP ${response.status}).`));
+    }
     return body.data;
   } catch (error) {
-    throw fail(typeof error?.code === "string" && Object.hasOwn(errors, error.code) ? error.code : fallback);
+    if (typeof error?.code === "string" && Object.hasOwn(errors, error.code)) throw error;
+    throw fail(fallback, error?.name === "TimeoutError" ? "The request to the Studio timed out." : "The Studio could not complete the request.");
   }
 }
 
@@ -198,7 +203,7 @@ export async function waitForVideo(jobId, report, started = Date.now(), { timeou
       await pause(4000);
       continue;
     }
-    if (result.status === "failed") throw fail("submit");
+    if (result.status === "failed") throw fail("submit", result.detail);
     if (result.status === "completed") {
       if (result.model !== "kling-4") return result;
       report("무음 영상을 준비하는 중…");
@@ -215,7 +220,7 @@ export async function waitForVideo(jobId, report, started = Date.now(), { timeou
     if (next !== message) report(message = next);
     await pause(intervalMs);
   }
-  throw fail("status");
+  throw fail("status", "The video is taking longer than expected. Check its status to continue waiting without starting a new job.");
 }
 
 export function stripMp4Audio(buffer) {
