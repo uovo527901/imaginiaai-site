@@ -518,6 +518,33 @@ photo.addEventListener("change", syncPhoto);
 prompt.addEventListener("input", clearPrevis);
 ratios.addEventListener("change", clearPrevis);
 previsButton.addEventListener("click", runPrevis);
+const previs3dToggle = byId("previs-3d-toggle");
+const previs3dPanel = byId("previs-3d");
+let previs3d;
+let loadingPrevis3d = false;
+previs3dToggle.addEventListener("click", async () => {
+  previs3dPanel.hidden = !previs3dPanel.hidden;
+  previs3dToggle.setAttribute("aria-expanded", String(!previs3dPanel.hidden));
+  if (previs3dPanel.hidden) {
+    previs3d?.pause();
+    return;
+  }
+  if (previs3d) {
+    previs3d.refresh();
+    return;
+  }
+  if (loadingPrevis3d) return;
+  loadingPrevis3d = true;
+  previs3dPanel.innerHTML = '<p role="status">Loading 3D Previs…</p>';
+  try {
+    const { mountPrevis3d } = await import("./previs-3d.mjs");
+    previs3d = mountPrevis3d(previs3dPanel);
+  } catch {
+    previs3dPanel.innerHTML = '<p role="alert">Could not open 3D Previs. Check your connection and make sure WebGL 2 is enabled, then reload the Studio.</p>';
+  } finally {
+    loadingPrevis3d = false;
+  }
+});
 byId("previs-retry").addEventListener("click", runPrevis);
 previsExport.addEventListener("click", exportPrevis);
 previsVideo.addEventListener("error", () => {
