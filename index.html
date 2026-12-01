@@ -3305,7 +3305,7 @@ import { galleryLanguages, galleryTranslations, galleryTextFields, galleryWorkTe
 import { applySiteLanguage, formatSavedDate, heroTitles, homeCopy, homeMessage, homeText } from "./homepage-copy.mjs";
 import { readSiteLanguage, siteLanguageUrl } from "./site-language.mjs";
 import "./auth.js";
-import { accessMessage, accessNeedsLogin, canGenerateVideo, imageTypes, loadVideoAccess, maxImageBytes, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "./video-studio.mjs";
+import { accessMessage, accessNeedsLogin, canGenerateVideo, imageTypes, loadHomeVideoAccess, maxImageBytes, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "./video-studio.mjs";
 
 const homeNavbarLabels = {
   ko: { menu: "주 메뉴", gallery: "갤러리", academy: "Academy / 배우기", admin: "관리자", active: "켜짐", language: "언어", login: "로그인", logout: "로그아웃" },
@@ -3574,7 +3574,7 @@ function openNavbarLogin(){
 }
 async function refreshHomeVideoAccess(){
   const request=++videoAccessRequest.current;
-  const access=await loadVideoAccess();
+  const access=await loadHomeVideoAccess();
   if(request===videoAccessRequest.current)setVideoAccess(access);
 }
 const watchHomeVideoAccess=videoAccess?.admin===true||videoAccess?.remaining===0;

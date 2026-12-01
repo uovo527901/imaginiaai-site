@@ -1,5 +1,5 @@
 import { localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { accessMessage, accessNeedsLogin, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
+import { accessMessage, accessNeedsLogin, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
 import { chooseVideoModel, defaultVideoDuration, magiDurations, magiModel, magiRatios, videoModels } from "../video-models.mjs";
 
 const byId = id => document.getElementById(id);
@@ -223,7 +223,8 @@ function clearVideo() {
 }
 
 async function showVideo() {
-  const result = await waitForVideo(jobId, report, started, jobModel);
+  const polling = jobModel === magiModel ? { timeoutMs: 20 * 60_000, intervalMs: 10_000 } : undefined;
+  const result = await waitForVideo(jobId, report, started, polling);
   clearVideo();
   resultUrl = result.url;
   const player = document.createElement("video");
@@ -271,7 +272,7 @@ async function run(create) {
       jobFrame = modelId === magiModel && magiRatios.includes(ratio) ? ratio.split(":").map(Number) : frames.get(ratio);
       if (jobFrame) report("사진을 준비하는 중…");
       const frame = jobFrame ? await framePhoto(original, jobFrame) : original;
-      jobId = await queueVideo({ ...settings, ratio }, frame, text, report);
+      jobId = await queueStudioVideo({ ...settings, ratio }, frame, text, report);
       clearVideo();
       void refreshAccess();
     }

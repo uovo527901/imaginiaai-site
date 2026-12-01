@@ -1,6 +1,9 @@
 import { copyCatalog } from "./site-language.mjs";
-import { magiModel } from "./video-models.mjs";
 
+export const videoModels = [
+  { id: "seedance-2.5", name: "Seedance 2.5" },
+  { id: "kling-4", name: "Kling 4" },
+];
 export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxImageBytes = 2 * 1024 * 1024;
 
@@ -69,6 +72,7 @@ export function accessMessage(access) {
   if (!access) return "스튜디오에 연결하는 중…";
   if (access.error) return "생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.";
   if (access.code === "quota") return "오늘 남은 생성 횟수를 확인하지 못했습니다. 다시 연결해 주세요.";
+  if (access.code === "paid") return "이 모델은 유료 전용입니다.";
   if (!access.available) return "영상 생성 서버 설정을 확인해 주세요.";
   if (access.admin) return "관리자 · 일일 생성 제한 없음";
   if (access.remaining === 0) return "오늘 3회를 모두 사용했습니다. 내일 다시 시도해 주세요.";
@@ -122,13 +126,16 @@ async function action(name, args = {}) {
   }
 }
 
-export const loadVideoAccess = (studio = false) => action("video.access", { studio })
+const requestVideoAccess = args => action("video.access", args)
   .then(access => typeof access?.admin === "boolean" &&
-    (!studio || Array.isArray(access.models)) &&
+    (!args.studio || Array.isArray(access.models)) &&
     (access.available === false || (access.available === true &&
       (access.admin || (Number.isInteger(access.remaining) && access.remaining >= 0))))
     ? access : { error: true })
   .catch(() => ({ error: true }));
+
+export const loadVideoAccess = (studio = false) => requestVideoAccess({ studio });
+export const loadHomeVideoAccess = () => requestVideoAccess({ home: true });
 
 export function watchVideoAccess(refresh, shouldPoll) {
   const onVisible = () => { if (!document.hidden) void refresh(); };
@@ -147,7 +154,15 @@ export function watchVideoAccess(refresh, shouldPoll) {
 
 export const isStudioPhoto = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxImageBytes;
 
-export async function queueVideo(settings, photo, prompt, report) {
+export function queueVideo(model, photo, prompt, report) {
+  return queueVideoJob({ model }, photo, prompt, report);
+}
+
+export function queueStudioVideo(settings, photo, prompt, report) {
+  return queueVideoJob({ ...settings, studio: true }, photo, prompt, report);
+}
+
+async function queueVideoJob(settings, photo, prompt, report) {
   const text = prompt.trim();
   if (!isStudioPhoto(photo)) throw fail("image");
   if (!text || text.length > 1500) throw fail("prompt");
@@ -166,8 +181,8 @@ const processing = "영상을 생성하는 중…";
 const slow = "1분이 지났지만 아직 처리 중입니다. 완료되면 자동으로 재생됩니다.";
 const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
-export async function waitForVideo(jobId, report, started = Date.now(), modelId) {
-  const deadline = Date.now() + (modelId === magiModel ? 20 : 8) * 60_000;
+export async function waitForVideo(jobId, report, started = Date.now(), { timeoutMs = 8 * 60_000, intervalMs = 2500 } = {}) {
+  const deadline = Date.now() + timeoutMs;
   let message = queued;
   let failedChecks = 0;
   report(message);
@@ -198,7 +213,7 @@ export async function waitForVideo(jobId, report, started = Date.now(), modelId)
     }
     const next = message === slow ? slow : result.status === "processing" ? processing : queued;
     if (next !== message) report(message = next);
-    await pause(modelId === magiModel ? 10_000 : 2500);
+    await pause(intervalMs);
   }
   throw fail("status");
 }
