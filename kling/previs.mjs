@@ -1,3 +1,5 @@
+import { drawPresetCamera } from "./previs-camera.mjs";
+
 const duration = 2_000;
 const frameRate = 15;
 const takes = ["push", "left", "pull", "right"];
@@ -16,7 +18,7 @@ function cameraFrame(move, progress) {
   return { zoom: 1 + .15 * (move === "push" ? progress : 1 - progress), horizontal: .5 };
 }
 
-export function recordPrevis(image, frame, prompt, take, signal) {
+export function recordPrevis(image, frame, prompt, take, signal, preset) {
   if (signal.aborted) throw signal.reason;
   const { naturalWidth, naturalHeight } = image;
   const [across, down] = frame ?? [naturalWidth, naturalHeight];
@@ -42,7 +44,7 @@ export function recordPrevis(image, frame, prompt, take, signal) {
   still.height = canvas.height;
   still.getContext("2d", { alpha: false }).drawImage(image, centerX, centerY, cropWidth, cropHeight, 0, 0, still.width, still.height);
   const move = chooseCameraMove(prompt, take);
-  const draw = progress => {
+  const draw = preset ? drawPresetCamera(context, still, preset) : progress => {
     const eased = progress * progress * (3 - 2 * progress);
     const { zoom, horizontal } = cameraFrame(move, eased);
     const width = still.width / zoom;
@@ -77,7 +79,9 @@ export function recordPrevis(image, frame, prompt, take, signal) {
       signal.addEventListener("abort", cancel, { once: true });
       recorder.start();
       const started = performance.now();
-      frames = setInterval(() => draw(Math.min((performance.now() - started) / duration, 1)), 1000 / frameRate);
+      const interval = 1000 / frameRate;
+      const motionDuration = preset ? duration - interval : duration;
+      frames = setInterval(() => draw(Math.min((performance.now() - started) / motionDuration, 1)), interval);
       end = setTimeout(() => {
         clearInterval(frames);
         if (recorder.state !== "inactive") recorder.stop();

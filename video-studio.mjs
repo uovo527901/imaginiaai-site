@@ -100,6 +100,7 @@ const errors = {
   ratio: "지원되는 영상 비율을 선택해 주세요.",
   selection: "선택 가능한 모델이 변경되었습니다. 사용료를 확인하고 다시 눌러 주세요.",
   translation: "Could not translate the prompt into English. No video request was sent. Try again.",
+  reference: "The Previs MP4 could not be used as a reference. No video was generated.",
 };
 
 export function videoErrorMessage(error) {
@@ -163,22 +164,27 @@ export function queueVideo(model, photo, prompt, report) {
   return queueVideoJob({ model }, photo, prompt, report);
 }
 
-export function queueStudioVideo(settings, photo, prompt, report) {
-  return queueVideoJob({ ...settings, studio: true }, photo, prompt, report);
+export function queueStudioVideo(settings, photo, prompt, report, reference) {
+  return queueVideoJob({ ...settings, studio: true }, photo, prompt, report, reference);
 }
 
-async function queueVideoJob(settings, photo, prompt, report) {
+function mediaDataUrl(blob, code) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(fail(code));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function queueVideoJob(settings, photo, prompt, report, reference) {
   const text = prompt.trim();
   if (!isStudioPhoto(photo)) throw fail("image");
   if (!text || text.length > 1500) throw fail("prompt");
   report("사진을 준비하는 중…");
-  const image = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(fail("image"));
-    reader.readAsDataURL(photo);
-  });
-  return (await action("video.generate", { ...settings, image, prompt: text })).jobId;
+  const image = await mediaDataUrl(photo, "image");
+  const previs = reference && await mediaDataUrl(reference, "reference");
+  return (await action("video.generate", { ...settings, image, prompt: text, ...(previs && { previs }) })).jobId;
 }
 
 const queued = "영상 생성 대기 중…";
