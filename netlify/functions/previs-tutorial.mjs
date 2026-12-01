@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { maxTutorialBytes, tutorialPath } from "../../kling/previs-tutorial.mjs";
+import { maxTutorialBytes } from "../../kling/previs-tutorial.mjs";
 import { hasAdminSession } from "./gallery.mjs";
 
 const videoKey = "tutorial.mp4";
@@ -71,4 +71,4 @@ export default async function previsTutorial(request) {
   }
 }
 
-export const config = { path: tutorialPath };
+export const config = { path: "/api/previs-tutorial" };

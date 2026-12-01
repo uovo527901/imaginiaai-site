@@ -8,6 +8,18 @@ function setupTutorial(section) {
   const status = section.querySelector("[data-tutorial-status]");
   const button = admin.querySelector("button");
   const input = admin.querySelector("input");
+  let refreshId = 0;
+
+  function showStepsOnly() {
+    admin.hidden = true;
+    availability.hidden = true;
+    status.textContent = "";
+    video.hidden = true;
+    if (video.hasAttribute("src")) {
+      video.removeAttribute("src");
+      video.load();
+    }
+  }
 
   function showVideo() {
     video.src = `${tutorialPath}?video&v=${Date.now()}`;
@@ -16,6 +28,7 @@ function setupTutorial(section) {
   }
 
   video.addEventListener("error", () => {
+    if (admin.hidden) return;
     video.hidden = true;
     availability.hidden = false;
     availability.textContent = "The tutorial video could not play. You can still follow the steps below.";
@@ -25,7 +38,7 @@ function setupTutorial(section) {
   input.addEventListener("change", async () => {
     const [file] = input.files;
     input.value = "";
-    if (!file) return;
+    if (!file || admin.hidden) return;
     if (file.type !== "video/mp4" && !/\.mp4$/i.test(file.name)) {
       status.textContent = "Choose an MP4 video.";
       return;
@@ -36,6 +49,7 @@ function setupTutorial(section) {
     }
 
     button.disabled = true;
+    ++refreshId;
     status.textContent = "Uploading tutorial video…";
     try {
       const response = await fetch(tutorialPath, {
@@ -44,7 +58,7 @@ function setupTutorial(section) {
         body: file,
       });
       if (response.status === 401) {
-        status.textContent = "Your admin session has expired. Sign in again and reload this page.";
+        showStepsOnly();
       } else if (response.status === 422) {
         status.textContent = "This file is not a valid MP4. Try exporting it again as H.264 MP4.";
       } else if (!response.ok) {
@@ -60,17 +74,36 @@ function setupTutorial(section) {
     }
   });
 
-  fetch(tutorialPath)
-    .then(async response => {
+  async function refreshTutorial() {
+    if (button.disabled) return;
+    const requestId = ++refreshId;
+    try {
+      const response = await fetch(tutorialPath, { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) throw new Error("Tutorial unavailable");
       const { hasVideo, isAdmin } = await response.json();
-      admin.hidden = isAdmin !== true;
-      if (hasVideo) showVideo();
-      else availability.textContent = "No tutorial video has been published yet. Follow the steps below.";
-    })
-    .catch(() => {
-      availability.textContent = "The tutorial video is unavailable. You can still follow the steps below.";
-    });
+      if (requestId !== refreshId) return;
+      if (isAdmin !== true) {
+        showStepsOnly();
+        return;
+      }
+      admin.hidden = false;
+      if (!video.hasAttribute("src")) {
+        if (hasVideo) showVideo();
+        else {
+          availability.hidden = false;
+          availability.textContent = "No tutorial video has been published yet. Follow the steps below.";
+        }
+      }
+    } catch {
+      if (requestId === refreshId) showStepsOnly();
+    }
+  }
+
+  void refreshTutorial();
+  window.addEventListener("focus", refreshTutorial);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) void refreshTutorial();
+  });
 }
 
 if (typeof document !== "undefined") {
