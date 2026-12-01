@@ -79,6 +79,9 @@ h2 { margin: 0 0 .35rem; font: normal 1.9rem/1.15 Georgia, serif; }
 .controls #submit { margin-top: 1.25rem; }
 small, .hint { font-size: .8rem; color: var(--muted); font-weight: 400; }
 .hint { margin: .4rem 0 0; line-height: 1.5; }
+.previs-guide { margin-block: .75rem; }
+.previs-guide h2 { margin: 0; font: inherit; font-weight: 650; }
+.previs-guide ol { margin: .25rem 0 0; padding-inline-start: 1.35rem; }
 textarea, select, input[type="url"], input[type="text"], input[type="number"], input[type="file"] { width: 100%; color: inherit; background: #0e1621; border: 1px solid var(--line); border-radius: .4rem; padding: .7rem; }
 textarea { resize: vertical; }
 .settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin: 1.25rem 0; }
