@@ -3143,6 +3143,18 @@ a{
     flex: none;
   }
 
+  .home-navbar-new {
+    display: inline-block;
+    margin-inline-start: 0.375rem;
+    padding: 0.125rem 0.3rem;
+    border-radius: 0.25rem;
+    background: #2e201c;
+    color: #ffbc96;
+    font-size: 0.625rem;
+    font-weight: 750;
+    line-height: 1;
+  }
+
   .home-navbar-actions {
     justify-self: end;
   }
@@ -3623,9 +3635,9 @@ function Ml(){Tn(null),gz(!0)}function Vl(){if(Pv)return;gz(!1)}function ft(){Pl
     u("nav",{className:"home-navbar-menu text-[#9AAFC8]","aria-label":navbarLabels.menu,children:[
       t("a",{hidden:true,className:"hover:text-white",href:"#mode-nav",children:translate("스튜디오")}),
       t("a",{hidden:true,className:"hover:text-white",href:"#mode-nav",children:translate("모드")}),
-      t("a",{className:"hover:text-white",href:siteLanguageUrl("/kling/",navbarLanguage),lang:"en",children:"Kling Studio"}),
+      u("a",{className:"hover:text-white",href:siteLanguageUrl("/kling/",navbarLanguage),lang:"en",children:["Kling Studio",t("span",{className:"home-navbar-new",children:"NEW"})]}),
       t("a",{className:"hover:text-white",href:siteLanguageUrl("/kling/?model=magi-2#model-select",navbarLanguage),lang:"en",children:"Magi-2"}),
-      t("a",{className:"hover:text-white",href:siteLanguageUrl("/seedance/",navbarLanguage),lang:"en",children:"Seedance 2.5"}),
+      u("a",{className:"hover:text-white",href:siteLanguageUrl("/seedance/",navbarLanguage),lang:"en",children:["Seedance 2.5",t("span",{className:"home-navbar-new",children:"NEW"})]}),
       t("a",{className:"hover:text-white",href:"#gallery",children:navbarLabels.gallery}),
       t("a",{hidden:true,className:"hover:text-white",href:"#pricing",children:translate("요금제")}),
       t("a",{hidden:true,className:"hover:text-white",href:"#how",children:translate("사용법")}),

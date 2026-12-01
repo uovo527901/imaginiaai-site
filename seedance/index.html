@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/kling/studio.css">
   <script type="module" src="/kling/studio.mjs"></script>
   <script type="module" src="/kling/previs-tutorial.mjs"></script>
+  <script type="module" src="/kling/previs-promo.mjs"></script>
 </head>
 <body>
   <header class="bar">
@@ -15,6 +16,11 @@
     <a href="/" class="back">홈페이지로 돌아가기</a>
   </header>
   <main>
+    <aside class="previs-promo" lang="en" aria-label="3D Previs announcement">
+      <p><strong>NEW: 3D Previs</strong> - Block your camera first, then generate 10s video! Free 2s preview.</p>
+      <a class="previs-promo-link" href="#previs-tutorial">Watch Tutorial</a>
+      <button class="previs-promo-close" type="button" aria-label="Dismiss 3D Previs announcement">×</button>
+    </aside>
     <div class="intro">
       <p class="eyebrow" lang="en">toastai / Image to Video AI</p>
       <h1>영상 스튜디오<span>.</span></h1>
@@ -74,7 +80,7 @@
           </div>
           <p class="hint">Presets add a camera direction to your prompt. The 10s path is shown in the 2s preview as a single-photo 3D mockup; unseen angles are not reconstructed.</p>
         </section>
-        <section id="previs-tutorial" class="previs-tutorial" lang="en" aria-labelledby="previs-tutorial-title">
+        <section id="previs-tutorial" class="previs-tutorial" lang="en" aria-labelledby="previs-tutorial-title" tabindex="-1">
           <h2 id="previs-tutorial-title">Watch: How to Block and Generate in 30s</h2>
           <video aria-label="Previs tutorial" controls playsinline preload="metadata" hidden></video>
           <p class="hint" data-tutorial-availability hidden></p>
