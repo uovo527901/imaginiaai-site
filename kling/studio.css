@@ -48,6 +48,9 @@ legend span { margin-left: .45rem; color: var(--muted); }
 #duration-setting legend { color: #a9ceff; }
 .credit-estimate { margin: 1.25rem 0 .45rem; color: #ffbc96; font-size: .875rem; line-height: 1.5; }
 .studio .controls #submit { margin-top: 0; }
+.studio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.previs-secondary { color: inherit; background: #0e1621; border-color: var(--line); }
+.previs-secondary:hover:not(:disabled) { background: #1d2530; border-color: var(--accent); }
 .model:has(:checked) { border-color: var(--accent); background: #201818; }
 .model strong, .model small { display: block; }
 .model small { margin-top: .12rem; }
