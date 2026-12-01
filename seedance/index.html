@@ -28,6 +28,10 @@
         <div id="models"></div>
       </fieldset>
       <fieldset id="inputs" class="controls">
+        <div id="model-summary" hidden>
+          <h2 id="selected-model" tabindex="-1"></h2>
+          <p id="selected-settings"></p>
+        </div>
         <label for="photo">사진 1장</label>
         <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-help photo-error">
         <p id="photo-help" class="hint">2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.</p>
@@ -37,10 +41,10 @@
         <textarea id="prompt" rows="4" required aria-describedby="prompt-limit prompt-help"></textarea>
         <p id="prompt-limit" class="hint">프롬프트를 1~1,500자로 입력해 주세요.</p>
         <p id="prompt-help" class="hint"><code>keep face exactly the same</code> · 5초 · 무음 · 얼굴 유지 프롬프트 자동 적용</p>
-        <div id="duration-setting" hidden>
-          <label for="duration">영상 길이</label>
-          <select id="duration"></select>
-        </div>
+        <fieldset id="duration-setting" hidden>
+          <legend>영상 길이</legend>
+          <div id="duration-options" class="duration-options"></div>
+        </fieldset>
         <fieldset id="ratio-select">
           <legend>영상 비율</legend>
           <div class="ratio-options">

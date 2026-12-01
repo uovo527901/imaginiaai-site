@@ -1,11 +1,16 @@
 export const magiModel = "magi-2";
 export const defaultVideoDuration = 5;
 export const magiSettings = { duration: 10, ratio: "16:9", resolution: "1080p", generate_audio: true };
+export const studioRatios = ["16:9", "9:16", "1:1", "original"];
+export const magiRatios = ["16:9", "9:16", "1:1", "21:9", "4:3", "3:4"];
+
+const silentSettings = { duration: defaultVideoDuration, ratio: "original", generate_audio: false };
+const silentDurations = [5, 10];
 
 export const studioVideoModels = [
-  { id: "seedance-2.5", name: "Seedance 2.5", title: "고화질", icon: "✨", description: "얼굴 중요할 때, 광고용", credits: 3 },
-  { id: "kling-4", name: "Kling 4", title: "영화 스타일", icon: "🎬", description: "영화처럼 드라마틱하게", credits: 2 },
-  { id: magiModel, name: "Magi-2", title: "긴 영상 · 저렴", icon: "⏱️", description: "16:9 · 1080p · 10s · Audio on", credits: 1 },
+  { id: "seedance-2.5", name: "Seedance 2.5", title: "고화질", icon: "✨", description: "얼굴 중요할 때, 광고용", credits: 3, durations: silentDurations, settings: { ...silentSettings, resolution: "480p" } },
+  { id: "kling-4", name: "Kling 4", title: "영화 스타일", icon: "🎬", description: "영화처럼 드라마틱하게", credits: 2, durations: silentDurations, settings: { ...silentSettings, resolution: "1080p" } },
+  { id: magiModel, name: "Magi-2", title: "긴 영상 · 저렴", icon: "⏱️", description: "1080p · 5–30s · Audio on", credits: 1, durations: [5, 10, 15, 30], settings: magiSettings },
 ];
 
 export function chooseVideoModel(selection, access, duration, prompt) {

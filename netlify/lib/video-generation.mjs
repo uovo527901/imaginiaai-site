@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, studioVideoModels } from "../../kling/models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoModels } from "../../kling/models.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest } from "./magi-video.mjs";
 import { englishVideoPrompt } from "./video-prompt.mjs";
 
@@ -13,12 +13,12 @@ const homeModels = new Map([
     app: "bytedance/seedance-2.5",
     endpoint: "flash/image-to-video",
     startTimeout: 35,
-    payload: image => ({ image_url: image, duration: "5", generate_audio: false, resolution: "480p", codec: "H264", output_format: "mp4" }),
+    payload: (image, duration = defaultVideoDuration) => ({ image_url: image, duration: String(duration), generate_audio: false, resolution: "480p", codec: "H264", output_format: "mp4" }),
   }],
   ["kling-4", {
     app: "kling/v4",
     endpoint: "image-to-video",
-    payload: image => ({ start_image_url: image, duration: 5, resolution: "1080p", hdr: false, generate_audio: false }),
+    payload: (image, duration = defaultVideoDuration) => ({ start_image_url: image, duration, resolution: "1080p", hdr: false, generate_audio: false }),
   }],
 ]);
 const models = new Map([...homeModels, ...academyToolModels]);
@@ -77,25 +77,29 @@ function studioModels(admin, falToken, magiToken) {
 async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const selection = args.model ?? (studio ? "auto" : undefined);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
-  const duration = args.duration ?? defaultVideoDuration;
+  const requestedDuration = args.duration ?? defaultVideoDuration;
   const validSelection = studio ? selection === "auto" || studioVideoModels.some(model => model.id === selection) : homeModels.has(selection);
   if (!validSelection) return reply(400, "model");
   if (!admin && (!studio || (selection !== "auto" && selection !== magiModel))) return reply(403, "paid");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!validImage(args.image)) return reply(400, "image");
-  if ((selection === "auto" && (!Number.isInteger(duration) || duration < 4 || duration > 30)) ||
-      (selection !== "auto" && selection !== magiModel && duration !== defaultVideoDuration)) {
-    return reply(400, "duration");
-  }
-  const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, duration, prompt) : keys.fal && selection;
+  if ((!studio && requestedDuration !== defaultVideoDuration) ||
+      (selection === "auto" && (!Number.isInteger(requestedDuration) || requestedDuration < 4 || requestedDuration > 30))) return reply(400, "duration");
+  const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, requestedDuration, prompt) : keys.fal && selection;
   if (!modelId) return reply(503, "provider", studio && (selection === magiModel || args.expectedModel === magiModel) && !keys.magi
     ? "The Sand AI API key is not configured for this deployment." : undefined);
   if (args.expectedModel !== undefined && args.expectedModel !== modelId) return reply(409, "selection");
+  const option = studio ? studioVideoModels.find(model => model.id === modelId) : undefined;
+  const manualDuration = selection === "auto" ? undefined : args.duration;
+  const duration = option ? manualDuration ?? option.settings.duration : defaultVideoDuration;
+  const ratio = args.ratio ?? option?.settings.ratio;
+  if (option && !option.durations.includes(duration)) return reply(400, "duration");
+  if (option && !(modelId === magiModel ? magiRatios : studioRatios).includes(ratio)) return reply(400, "ratio");
   return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
     const text = studio ? await englishVideoPrompt(prompt) : prompt;
     if (!text) return null;
     const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}`;
-    return modelId === magiModel ? magiPayload(args.image, safePrompt) : { ...models.get(modelId).payload(args.image), prompt: safePrompt };
+    return modelId === magiModel ? magiPayload(args.image, safePrompt, { duration, ratio }) : { ...models.get(modelId).payload(args.image, duration), prompt: safePrompt };
   });
 }
 

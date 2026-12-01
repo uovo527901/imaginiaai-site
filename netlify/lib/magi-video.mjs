@@ -17,14 +17,14 @@ export function magiKey() {
   return (globalThis.Netlify?.env?.get("MAGI2_API_KEY") ?? process.env.MAGI2_API_KEY)?.trim();
 }
 
-export function magiPayload(image, prompt) {
+export function magiPayload(image, prompt, { duration, ratio } = magiSettings) {
   return {
     model: magiModel,
     content: [
       { type: "text", text: prompt },
       { type: "image_url", role: "first_frame", image_url: { url: image } },
     ],
-    ...magiSettings, enhance_prompt: false,
+    ...magiSettings, duration, ratio, enhance_prompt: false,
   };
 }
 
