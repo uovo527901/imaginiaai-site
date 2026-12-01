@@ -98,10 +98,12 @@
         <small id="video-file-hint">MP4 (H.264) 또는 WebM · 최대 500MB · 가로 16:9 / 세로 9:16</small>
       </label>
       <label>제목 <input name="title" lang="ko" maxlength="120" required></label>
-      <div class="video-form-row">
-        <label>시간 (분) <input name="minutes" type="number" min="1" max="1440" step="1" required></label>
-        <label>카테고리 <select name="category" required></select></label>
-      </div>
+      <fieldset class="video-duration">
+        <legend>재생 시간</legend>
+        <div class="video-duration-options"></div>
+        <small class="video-current-duration" hidden></small>
+      </fieldset>
+      <label>카테고리 <select name="category" required></select></label>
       <label>설명 <textarea name="description" lang="ko" rows="3" maxlength="1000" required></textarea></label>
       <small>제목과 설명은 한국어 원문으로 입력해 주세요.</small>
       <progress hidden aria-label="업로드 진행률"></progress>

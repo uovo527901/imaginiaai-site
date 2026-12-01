@@ -1,5 +1,6 @@
 import { academyText } from './academy-copy.mjs';
 import { cardCopyFields, readCardCopy } from './card-copy.mjs';
+import { cardDurationSeconds, formatCardDuration } from './card-duration.mjs';
 import { features, inspirationCategories, inspirationPages, inspirationPageForSlot, inspirationPageSize, quickLinks, tools } from './cards.mjs';
 import { guides } from './guides.mjs';
 import { academyVideoUrl, createAcademyAdminDialog, createAcademyVideoDialogs, getAcademyVideoState, saveAcademyCards } from './video-dialogs.mjs';
@@ -243,7 +244,7 @@ function renderHome() {
     const merge = (card) => {
       const saved = overrides.get(card.id);
       return { ...card, ...saved, ...readCardCopy(card, language, saved?.translations), ratio: saved?.ratio ?? card.ratio,
-        sourceCopy: readCardCopy(card, 'ko', saved?.translations) };
+        durationSeconds: cardDurationSeconds({ ...card, ...saved }), sourceCopy: readCardCopy(card, 'ko', saved?.translations) };
     };
     const featureCards = features.map(merge);
     const toolCards = tools.map(merge);
@@ -256,7 +257,7 @@ function renderHome() {
       const label = element('span', 'feature-label', card.label);
       label.lang = 'en';
       image.append(label);
-      if (card.minutes) image.append(element('span', 'inspiration-time', duration(card.minutes)));
+      if (card.durationSeconds != null) image.append(element('span', 'inspiration-time', formatCardDuration(card.durationSeconds)));
       trigger.append(image, cardBody(card, 'feature-body'));
       if (!card.videoId) trigger.append(icon('arrow', 'feature-arrow'));
       appendManagedCard(featureGrid, trigger, card, isAdmin, dialogs);
@@ -268,10 +269,10 @@ function renderHome() {
       const body = cardBody(card, card.videoId ? 'feature-body' : 'tool-body');
       if (card.videoId) {
         const image = videoThumbnail(card, 'feature-image', false);
-        image.append(element('span', 'inspiration-time', duration(card.minutes)));
+        image.append(element('span', 'inspiration-time', formatCardDuration(card.durationSeconds)));
         trigger.append(image, body);
       } else {
-        if (card.minutes) body.append(element('span', 'tool-duration', duration(card.minutes)));
+        if (card.durationSeconds != null) body.append(element('span', 'tool-duration', formatCardDuration(card.durationSeconds)));
         trigger.append(toolIcon(card), body);
       }
       trigger.append(icon('arrow', 'tool-arrow'));
@@ -437,7 +438,7 @@ function renderInspirations(basePages, addedCards, isAdmin, dialogs, categoryToS
       const trigger = lessonTrigger(card, 'inspiration-card', id, dialogs, currentPage);
       const image = videoThumbnail(card, `inspiration-image ${orientation}`);
       const time = element('span', 'inspiration-time');
-      time.append(icon('play'), duration(card.minutes));
+      time.append(icon('play'), formatCardDuration(card.durationSeconds));
       image.append(element('span', 'inspiration-ratio', card.ratio), time);
       trigger.append(image, cardBody(card, 'inspiration-body'));
       appendManagedCard(tile, trigger, card, isAdmin, dialogs, isSaving());
