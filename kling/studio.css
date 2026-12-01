@@ -11,6 +11,18 @@ button, select, summary { cursor: pointer; }
 .brand { display: flex; align-items: center; gap: .55rem; color: #fff; text-decoration: none; font-weight: 750; }
 .back { color: var(--muted); font-size: .85rem; text-align: right; }
 main { width: min(100% - 2.5rem, 70rem); margin: auto; }
+.previs-promo { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .75rem; margin-top: 1rem; padding: .65rem .75rem .65rem 1rem; border: 1px solid #704439; border-radius: .55rem; background: #221916; }
+.previs-promo p { margin: 0; font-size: .9rem; line-height: 1.5; }
+.previs-promo strong { color: #ffbc96; }
+.previs-promo-link { justify-self: start; padding: .5rem .75rem; border-radius: .35rem; background: var(--accent); color: #170d0a; font-size: .85rem; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.previs-promo-link:hover { background: #ff9a86; color: #170d0a; }
+.previs-promo .previs-promo-close { display: grid; width: 2.25rem; height: 2.25rem; place-items: center; padding: 0; background: transparent; color: #ffbc96; font-size: 1.3rem; line-height: 1; }
+.previs-promo .previs-promo-close:hover { background: #3b2922; }
+@media (max-width: 36rem) {
+  .previs-promo { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .5rem; }
+  .previs-promo-link { grid-area: 2 / 1; }
+  .previs-promo-close { grid-area: 1 / 2; }
+}
 .intro { padding: clamp(2.5rem, 6vw, 4.5rem) 0 2.5rem; border-bottom: 1px solid var(--line); }
 .eyebrow, legend { font: .76rem/1.5 ui-monospace, monospace; letter-spacing: .13em; text-transform: uppercase; color: var(--accent); }
 h1 { font: normal clamp(3.1rem, 8vw, 6.4rem)/.95 Georgia, serif; letter-spacing: -.055em; margin: .55rem 0 1rem; }
