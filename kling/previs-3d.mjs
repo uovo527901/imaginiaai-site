@@ -74,7 +74,7 @@ function mountStageView(panel) {
   const dialog = document.createElement("dialog");
   dialog.className = "previs-3d-dialog";
   dialog.setAttribute("aria-label", section.getAttribute("aria-label"));
-  dialog.innerHTML = '<header class="previs-3d-heading"><h2 lang="ko">무대 셋팅장</h2><button class="previs-secondary" type="button" lang="ko" autofocus>닫기</button></header>';
+  dialog.innerHTML = '<header class="previs-3d-heading"><h2>3D Previs</h2><button class="previs-secondary" type="button" lang="ko" autofocus>닫기</button></header>';
   const closeButton = dialog.querySelector("button");
   section.append(dialog);
 
@@ -91,7 +91,7 @@ function mountStageView(panel) {
   });
 }
 
-export function mountPrevis3d(panel, onApply) {
+export function mountPrevis3d(panel, beginApply, { standalone = false } = {}) {
   panel.innerHTML = `
     <div class="previs-3d-views">
       <figure class="previs-3d-stage">
@@ -139,6 +139,11 @@ export function mountPrevis3d(panel, onApply) {
         <label>X (°)<input type="number" step="any" data-rotation="x" disabled></label>
         <label>Y (°)<input type="number" step="any" data-rotation="y" disabled></label>
         <label>Z (°)<input type="number" step="any" data-rotation="z" disabled></label>
+        ${standalone ? `<div class="previs-3d-axis-scales" data-axis-scales hidden>
+          <label>X (%)<input type="number" min="25" max="300" step="1" data-axis-scale="x" disabled></label>
+          <label>Y (%)<input type="number" min="25" max="300" step="1" data-axis-scale="y" disabled></label>
+          <label>Z (%)<input type="number" min="25" max="300" step="1" data-axis-scale="z" disabled></label>
+        </div>` : ""}
       </div>
       <div class="previs-3d-row previs-3d-apply" lang="ko">
         <button type="button" data-apply>적용</button>
@@ -161,7 +166,7 @@ export function mountPrevis3d(panel, onApply) {
   const stage = find(".previs-3d-stage canvas");
   const shot = find(".previs-3d-shot canvas");
   const scene = createPrevisScene(stage, shot);
-  mountStageView(panel);
+  if (!standalone) mountStageView(panel);
   const controls = find(".previs-3d-controls");
   const top = find("[data-top]");
   const cameraHeight = find("[data-height]");
@@ -178,6 +183,9 @@ export function mountPrevis3d(panel, onApply) {
   const scaleControl = find("[data-scale-control]");
   const scaleInput = find("[data-scale]");
   const scaleValue = find("[data-scale-value]");
+  const axisScales = find("[data-axis-scales]");
+  const axisScaleInputs = [...transformGroup.querySelectorAll("[data-axis-scale]")];
+  const applyButton = find("[data-apply]");
   const applyStatus = find("[data-apply-status]");
   const moves = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15] };
   let selectedFrame = 0;
@@ -228,6 +236,12 @@ export function mountPrevis3d(panel, onApply) {
     else draw(viewTime);
   }
 
+  function updateScale(shape) {
+    const { x: width, y: height, z: depth } = shape.scale;
+    scaleInput.value = Math.round(width * 100);
+    scaleValue.textContent = width === height && width === depth ? scaleInput.value : "—";
+  }
+
   function selectObject(object) {
     selectedObject = object;
     for (const button of objectButtons) button.setAttribute("aria-pressed", String(button.dataset.object === object));
@@ -237,7 +251,12 @@ export function mountPrevis3d(panel, onApply) {
     transformGroup.setAttribute("aria-label", canScale ? "도형 크기 및 회전" : "사람 회전");
     scaleControl.hidden = !canScale;
     scaleInput.disabled = !canScale;
-    if (canScale) scaleValue.textContent = scaleInput.value = Math.round(object.scale.x * 100);
+    if (canScale) updateScale(object);
+    if (axisScales) axisScales.hidden = !canScale;
+    for (const input of axisScaleInputs) {
+      input.disabled = !canScale;
+      if (canScale) input.value = Math.round(object.scale[input.dataset.axisScale] * 100);
+    }
     for (const input of rotationInputs) {
       input.disabled = !angles;
       if (angles) input.value = angles[input.dataset.rotation];
@@ -293,9 +312,23 @@ export function mountPrevis3d(panel, onApply) {
     if (operation || !selectedObject.isMesh) return;
     finishDrag();
     scene.scaleShape(selectedObject, scaleInput.valueAsNumber);
-    scaleValue.textContent = scaleInput.value;
+    updateScale(selectedObject);
+    for (const input of axisScaleInputs) input.value = scaleInput.value;
     objectChanged();
   });
+  for (const input of axisScaleInputs) {
+    const axis = input.dataset.axisScale;
+    input.addEventListener("input", () => {
+      if (operation || !selectedObject.isMesh || !Number.isFinite(input.valueAsNumber)) return;
+      finishDrag();
+      scene.scaleShape(selectedObject, input.valueAsNumber, axis);
+      updateScale(selectedObject);
+      objectChanged();
+    });
+    input.addEventListener("blur", () => {
+      if (selectedObject.isMesh) input.value = Math.round(selectedObject.scale[axis] * 100);
+    });
+  }
   for (const input of rotationInputs) {
     const { rotation: axis } = input.dataset;
     input.addEventListener("input", () => {
@@ -390,7 +423,17 @@ export function mountPrevis3d(panel, onApply) {
 
   find("[data-play]").addEventListener("click", () => void runPath("play"));
   find("[data-export]").addEventListener("click", () => void runPath("export"));
-  find("[data-apply]").addEventListener("click", () => onApply(runPath("apply")));
+  if (!beginApply) {
+    applyButton.disabled = true;
+    applyStatus.innerHTML = '<a href="/kling/#previs-3d">스튜디오</a>에서 3D Previs를 열면 배치를 적용할 수 있습니다.';
+  } else {
+    applyButton.addEventListener("click", () => {
+      if (operation) return;
+      const send = beginApply();
+      if (send) send(runPath("apply"));
+      else reportApply("스튜디오에서 3D Previs를 다시 열어 주세요.", true);
+    });
+  }
   new ResizeObserver(refresh).observe(stage);
   scene.resize();
   update();

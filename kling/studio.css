@@ -215,8 +215,9 @@ footer span { color: var(--accent); }
 .previs-3d-heading, .previs-3d-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
 .previs-3d-heading { gap: .2rem .55rem; margin-bottom: .4rem; }
 .previs-3d-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .55rem; }
-.previs-3d-heading h2 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.45rem); }
-.previs-3d-heading :is(.previs-3d-label, h2) { font-family: 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', ui-sans-serif, system-ui, sans-serif; font-weight: 700; }
+.previs-3d-heading :is(h1, h2) { margin: 0; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.previs-3d-heading :is(.previs-3d-label, h1, h2) { font-family: 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', ui-sans-serif, system-ui, sans-serif; font-weight: 700; }
+.previs-3d-launch { text-decoration: none; }
 .previs-3d-open-view { display: none; }
 .previs-3d-dialog { inline-size: min(70rem, 100% - .75rem); max-block-size: calc(100% - .75rem); padding: .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #0e1621; color: inherit; overscroll-behavior: contain; }
 .previs-3d-dialog::backdrop { background: rgb(8 13 20 / .8); }
@@ -296,4 +297,16 @@ footer span { color: var(--accent); }
   .previs-3d-height span { float: none; }
   .previs-3d-dialog .previs-3d-views { max-inline-size: 16rem; }
   .previs-3d-dialog .previs-3d-notes { gap: .2rem; }
+}
+
+.previs-3d-page { --previs-page-padding: clamp(.5rem, 1.25vw, 1.25rem); width: 100%; padding: var(--previs-page-padding); }
+.previs-3d-page .previs-3d { min-block-size: calc(100svh - 2 * var(--previs-page-padding)); margin: 0; padding: var(--previs-page-padding); }
+.previs-3d-page [data-previs-content] { grid-template: "views" "controls" "notes" "status" / minmax(0, 1fr); gap: .65rem; }
+.previs-3d-page .previs-3d-views { grid-area: views; max-inline-size: none; }
+.previs-3d-page .previs-3d-controls { grid-area: controls; }
+.previs-3d-page .previs-3d-notes { grid-area: notes; }
+.previs-3d-page .previs-3d-status { grid-area: status; }
+.previs-3d-axis-scales { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+@media (max-width: 36rem) {
+  .previs-3d-page .previs-3d-views { grid-template-columns: minmax(0, 1fr); }
 }
