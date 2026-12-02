@@ -19,6 +19,8 @@ const studioText = copyCatalog(`
 이 모델에서 지원하는 영상 길이를 선택해 주세요.|Choose a supported duration for this model.|このモデルに対応する動画の長さを選んでください。|请选择此模型支持的视频时长。|Choisissez une durée prise en charge par ce modèle.
 얼굴 유지 프롬프트 자동 적용|Face-preservation instruction added automatically|顔を維持する指示を自動追加|自动添加保留面部特征的提示|Consigne de préservation du visage ajoutée automatiquement
 영어로 번역|Translate to English|英語に翻訳|翻译成英语|Traduire en anglais
+한국어 원문|Korean source text|韓国語の原文|韩语原文|Texte original coréen
+입력란에서 바꾸기|Replace in input field|入力欄で置き換え|在输入栏中替换|Remplacer dans le champ de saisie
 프롬프트를 번역하는 중…|Translating prompt…|プロンプトを翻訳しています…|正在翻译提示词…|Traduction du prompt…
 프롬프트 번역을 완료했습니다.|Prompt translated.|プロンプトを翻訳しました。|提示词已翻译。|Le prompt a été traduit.
 프롬프트를 번역하지 못했습니다. 원문은 그대로입니다. 다시 시도해 주세요.|Could not translate the prompt. Your text is unchanged. Try again.|プロンプトを翻訳できませんでした。入力内容は変更されていません。もう一度お試しください。|无法翻译提示词。原有内容未更改，请重试。|Impossible de traduire le prompt. Votre texte n’a pas été modifié. Réessayez.

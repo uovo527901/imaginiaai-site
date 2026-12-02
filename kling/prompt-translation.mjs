@@ -1,9 +1,72 @@
+function setupMobileDeepLEditor(prompt, translate, readSource) {
+  const mobile = navigator.userAgentData?.mobile === true || navigator.userAgentData?.platform === "Android" ||
+    /iPhone|iPad|iPod|\bAndroid\b/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!mobile) return;
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "previs-secondary";
+  toggle.textContent = "DeepL";
+  toggle.setAttribute("aria-controls", "prompt-deepl-editor");
+  toggle.setAttribute("aria-expanded", "false");
+
+  const panel = document.createElement("div");
+  panel.id = "prompt-deepl-editor";
+  panel.hidden = true;
+  panel.innerHTML = `
+    <label for="prompt-deepl-source"></label>
+    <textarea id="prompt-deepl-source" lang="ko" rows="4" maxlength="1500"></textarea>
+    <button class="previs-secondary" type="button"></button>
+  `;
+  const source = panel.querySelector("textarea");
+  const replace = panel.querySelector("button");
+  panel.querySelector("label").textContent = translate("한국어 원문");
+  replace.textContent = translate("입력란에서 바꾸기");
+  document.getElementById("prompt-translation").append(toggle, panel);
+
+  let displayedSource;
+  const updateReplace = () => { replace.disabled = !source.value.trim() || source.value.length > source.maxLength; };
+  const fill = () => {
+    source.value = displayedSource = readSource();
+    updateReplace();
+  };
+  const close = () => {
+    panel.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  };
+
+  toggle.addEventListener("click", () => {
+    if (!panel.hidden) return close();
+    fill();
+    panel.hidden = false;
+    toggle.setAttribute("aria-expanded", "true");
+    source.focus();
+  });
+  source.addEventListener("input", updateReplace);
+  replace.addEventListener("click", () => {
+    if (replace.disabled) return;
+    if (prompt.value !== source.value) {
+      prompt.value = source.value;
+      prompt.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    close();
+  });
+
+  return () => {
+    if (!panel.hidden && source.value === displayedSource) fill();
+  };
+}
+
 export function setupPromptTranslation(prompt, translate, onTranslation) {
   const button = document.getElementById("prompt-translate");
   const status = document.getElementById("prompt-translation-status");
 
   let pending;
   let lastTranslation;
+  let lastSource;
+  const syncEditor = setupMobileDeepLEditor(prompt, translate, () => prompt.value === lastTranslation ? lastSource : prompt.value);
   const report = message => { status.textContent = message ? translate(message) : ""; };
   const cancel = () => {
     if (!pending) return;
@@ -16,6 +79,7 @@ export function setupPromptTranslation(prompt, translate, onTranslation) {
   prompt.addEventListener("input", () => {
     cancel();
     lastTranslation = undefined;
+    syncEditor?.();
     report();
   });
   button.addEventListener("click", async () => {
@@ -54,6 +118,10 @@ export function setupPromptTranslation(prompt, translate, onTranslation) {
       if (!response.ok || typeof text !== "string" || !text.trim() || text.length > 1500) throw new Error("translation");
       prompt.value = text;
       lastTranslation = text;
+      if (syncEditor) {
+        lastSource = visible;
+        syncEditor();
+      }
       onTranslation();
       report("프롬프트 번역을 완료했습니다.");
     } catch {

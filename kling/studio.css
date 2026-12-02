@@ -113,6 +113,8 @@ h2 { margin: 0 0 .35rem; font: normal 1.9rem/1.15 Georgia, serif; }
 .controls label[for="prompt"] { margin-top: 1.3rem; }
 #prompt-translation { margin-block-start: .4rem; }
 #prompt-translation :is(select, button) { width: auto; max-width: 100%; min-height: 2.75rem; padding: .4rem .65rem; }
+#prompt-deepl-editor { flex: 0 0 100%; min-width: 0; padding: .65rem; border: 1px solid var(--line); border-radius: .4rem; }
+#prompt-deepl-editor button { margin-top: .4rem; }
 #prompt-translation-status:empty { margin: 0; }
 #prompt-voice { color: #ffbc96; border-color: var(--accent); }
 #prompt-voice[aria-pressed="true"] { background: #2d2019; }
