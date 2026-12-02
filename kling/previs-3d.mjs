@@ -112,7 +112,11 @@ export function mountPrevis3d(panel, onApply) {
         <button class="previs-secondary" type="button" data-add-object="shape" lang="ko">+ 도형 추가</button>
       </div>
       <div class="previs-3d-group previs-3d-transform" role="group" aria-label="도형 크기 및 회전" lang="ko" hidden>
-        <label data-scale-control hidden>크기 (%) <span data-scale-value aria-hidden="true"></span><input type="range" min="25" max="300" step="1" data-scale disabled></label>
+        <div class="previs-3d-group" role="group" aria-label="도형 크기 (%)" data-scale-controls hidden>
+          <label>X (%)<input type="number" min="25" max="300" step="1" data-scale="x" disabled></label>
+          <label>Y (%)<input type="number" min="25" max="300" step="1" data-scale="z" disabled></label>
+          <label>Z (%)<input type="number" min="25" max="300" step="1" data-scale="y" disabled></label>
+        </div>
         <label>X (°)<input type="number" step="any" data-rotation="x" disabled></label>
         <label>Y (°)<input type="number" step="any" data-rotation="y" disabled></label>
         <label>Z (°)<input type="number" step="any" data-rotation="z" disabled></label>
@@ -141,9 +145,8 @@ export function mountPrevis3d(panel, onApply) {
   const objectButtons = [...panel.querySelectorAll("[data-object]")];
   const transformGroup = find(".previs-3d-transform");
   const rotationInputs = [...transformGroup.querySelectorAll("[data-rotation]")];
-  const scaleControl = find("[data-scale-control]");
-  const scaleInput = find("[data-scale]");
-  const scaleValue = find("[data-scale-value]");
+  const scaleControls = find("[data-scale-controls]");
+  const scaleInputs = [...scaleControls.querySelectorAll("[data-scale]")];
   const applyStatus = find("[data-apply-status]");
   const moves = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15] };
   let selectedFrame = 0;
@@ -201,9 +204,11 @@ export function mountPrevis3d(panel, onApply) {
     const canScale = object.isMesh === true;
     transformGroup.hidden = !angles;
     transformGroup.setAttribute("aria-label", canScale ? "도형 크기 및 회전" : "사람 회전");
-    scaleControl.hidden = !canScale;
-    scaleInput.disabled = !canScale;
-    if (canScale) scaleValue.textContent = scaleInput.value = Math.round(object.scale.x * 100);
+    scaleControls.hidden = !canScale;
+    for (const input of scaleInputs) {
+      input.disabled = !canScale;
+      if (canScale) input.value = Math.round(object.scale[input.dataset.scale] * 100);
+    }
     for (const input of rotationInputs) {
       input.disabled = !angles;
       if (angles) input.value = angles[input.dataset.rotation];
@@ -255,13 +260,24 @@ export function mountPrevis3d(panel, onApply) {
     markStageEdited();
     draw(viewTime);
   });
-  scaleInput.addEventListener("input", () => {
-    if (operation || !selectedObject.isMesh) return;
-    finishDrag();
-    scene.scaleShape(selectedObject, scaleInput.valueAsNumber);
-    scaleValue.textContent = scaleInput.value;
-    objectChanged();
-  });
+  for (const input of scaleInputs) {
+    const { scale: axis } = input.dataset;
+    input.addEventListener("input", () => {
+      const percent = input.valueAsNumber;
+      if (operation || !selectedObject.isMesh || !Number.isFinite(percent)) return;
+      finishDrag();
+      scene.scaleShape(selectedObject, axis, percent);
+      objectChanged();
+    });
+    input.addEventListener("blur", () => {
+      if (selectedObject.isMesh) input.value = Math.round(selectedObject.scale[axis] * 100);
+    });
+    input.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      input.blur();
+    });
+  }
   for (const input of rotationInputs) {
     const { rotation: axis } = input.dataset;
     input.addEventListener("input", () => {
