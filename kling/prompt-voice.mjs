@@ -11,10 +11,18 @@ const recognitionErrors = {
 export function setupPromptVoice(prompt, translate) {
   const button = document.getElementById("prompt-voice");
   const status = document.getElementById("prompt-voice-status");
+  const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const mobile = appleMobile || navigator.userAgentData?.mobile === true ||
+    navigator.userAgentData?.platform === "Android" || /\bAndroid\b/i.test(navigator.userAgent);
   let session;
 
-  const report = (message = "") => { status.textContent = message ? translate(message) : ""; };
+  const report = (message = "") => {
+    const text = message ? translate(message) : "";
+    if (!mobile || status.textContent !== text) status.textContent = text;
+  };
   const finish = message => {
+    clearTimeout(session?.restart);
     session = undefined;
     button.disabled = false;
     button.setAttribute("aria-pressed", "false");
@@ -24,14 +32,92 @@ export function setupPromptVoice(prompt, translate) {
     if (!session) return;
     const { recognition } = session;
     finish(message);
-    recognition.abort();
+    recognition?.abort();
   };
+
+  const restartMobile = async current => {
+    const permission = await navigator.permissions?.query({ name: "microphone" }).catch(() => undefined);
+    if (session !== current) return;
+    if (document.hidden) {
+      finish();
+    } else if (permission?.state === "denied") {
+      finish(microphonePermission);
+    } else if (!appleMobile && permission?.state !== "granted") {
+      finish("자동으로 다시 듣려면 브라우저의 사이트 설정에서 마이크를 계속 허용해 주세요.");
+    } else {
+      startRecognition(current);
+    }
+  };
+
+  function startRecognition(current) {
+    const { SpeechRecognition, original, prefix } = current;
+    try {
+      const recognition = new SpeechRecognition();
+      let segment = "";
+      let silence = false;
+      current.recognition = recognition;
+      recognition.lang = "ko-KR";
+      recognition.interimResults = true;
+      recognition.continuous = true;
+
+      const active = () => session === current && current.recognition === recognition;
+      recognition.onstart = () => {
+        if (!active() || current.stopping) return;
+        current.listening = true;
+        report(mobile ? "녹음 중… 다시 누르면 멈춥니다." : "듣고 있어요… 다시 누르면 멈춥니다.");
+      };
+      recognition.onresult = event => {
+        if (!active()) return;
+        if (prompt.value !== current.value) {
+          cancel();
+          return;
+        }
+        segment = Array.from(event.results, result => result[0].transcript.trim()).filter(Boolean).join(" ");
+        const transcript = [current.previousTranscript, segment].filter(Boolean).join(" ");
+        const text = transcript ? `${prefix}${transcript}` : original;
+        current.value = text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, "");
+        if (prompt.value !== current.value) {
+          prompt.value = current.value;
+          prompt.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        if (text.length >= limit) cancel("프롬프트가 1,500자에 도달해 음성 입력을 멈췄습니다.");
+      };
+      recognition.onerror = ({ error }) => {
+        if (!active()) return;
+        if (mobile && error === "no-speech") {
+          silence = true;
+          return;
+        }
+        finish(recognitionErrors[error] || recognitionFailure);
+      };
+      recognition.onend = () => {
+        if (!active()) return;
+        if (!mobile || current.stopping || document.hidden) {
+          finish();
+          return;
+        }
+        if (!current.listening && !silence) {
+          finish(recognitionFailure);
+          return;
+        }
+        current.previousTranscript = [current.previousTranscript, segment].filter(Boolean).join(" ");
+        current.recognition = undefined;
+        current.listening = false;
+        current.restart = setTimeout(() => restartMobile(current), silence ? 850 : 250);
+      };
+
+      recognition.start();
+    } catch (error) {
+      finish(error.name === "NotAllowedError" ? microphonePermission : recognitionFailure);
+    }
+  }
 
   button.addEventListener("click", () => {
     if (session) {
       if (!session.listening) {
         cancel();
       } else {
+        session.stopping = mobile;
         button.disabled = true;
         report("음성 입력을 마무리하는 중…");
         session.recognition.stop();
@@ -52,47 +138,10 @@ export function setupPromptVoice(prompt, translate) {
       return;
     }
 
-    try {
-      const recognition = new SpeechRecognition();
-      const current = { recognition, value: original, listening: false };
-      session = current;
-      recognition.lang = "ko-KR";
-      recognition.interimResults = true;
-      recognition.continuous = !/\bAndroid\b/i.test(navigator.userAgent);
-
-      recognition.onstart = () => {
-        if (session !== current) return;
-        current.listening = true;
-        report("듣고 있어요… 다시 누르면 멈춥니다.");
-      };
-      recognition.onresult = event => {
-        if (session !== current) return;
-        if (prompt.value !== current.value) {
-          cancel();
-          return;
-        }
-        const transcript = Array.from(event.results, result => result[0].transcript.trim()).filter(Boolean).join(" ");
-        const text = transcript ? `${prefix}${transcript}` : original;
-        current.value = text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, "");
-        if (prompt.value !== current.value) {
-          prompt.value = current.value;
-          prompt.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-        if (text.length >= limit) cancel("프롬프트가 1,500자에 도달해 음성 입력을 멈췄습니다.");
-      };
-      recognition.onerror = ({ error }) => {
-        if (session === current) finish(recognitionErrors[error] || recognitionFailure);
-      };
-      recognition.onend = () => {
-        if (session === current) finish();
-      };
-
-      button.setAttribute("aria-pressed", "true");
-      report("마이크를 여는 중…");
-      recognition.start();
-    } catch (error) {
-      finish(error.name === "NotAllowedError" ? microphonePermission : recognitionFailure);
-    }
+    session = { SpeechRecognition, original, prefix, value: original, previousTranscript: "", listening: false };
+    button.setAttribute("aria-pressed", "true");
+    report("마이크를 여는 중…");
+    startRecognition(session);
   });
 
   prompt.addEventListener("input", () => {
@@ -102,4 +151,5 @@ export function setupPromptVoice(prompt, translate) {
   document.getElementById("previs").addEventListener("click", () => cancel());
   prompt.form.addEventListener("submit", () => cancel());
   window.addEventListener("pagehide", () => cancel());
+  if (mobile) document.addEventListener("visibilitychange", () => { if (document.hidden) cancel(); });
 }
