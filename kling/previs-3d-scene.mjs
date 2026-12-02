@@ -58,6 +58,8 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   const spawnColumns = [-1, 1, 0, -2, -3, -4];
   const shapeAngles = new Map();
   const shapeBounds = new THREE.Box3();
+  const overviewPoint = new THREE.Vector3();
+  let backOfStage = -5.5;
   let nextSpawn = 0;
   const faceBounds = [];
   for (const horizontal of [-.18, .18]) {
@@ -132,6 +134,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     stage.up.set(...(topDown ? [0, 0, -1] : [0, 1, 0]));
     stage.lookAt(stageTarget);
     stage.updateMatrixWorld();
+    resize();
   }
   setStageView(false);
 
@@ -139,11 +142,24 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     const { clientWidth: width, clientHeight: height } = stageCanvas;
     if (!width || !height) return;
     const aspect = width / height;
-    const vertical = Math.max(5.35, 5.4 / aspect);
-    stage.left = -vertical * aspect;
-    stage.right = vertical * aspect;
-    stage.top = vertical;
-    stage.bottom = -vertical;
+    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+    for (const [horizontal, vertical, depth] of [
+      [-6, 0, backOfStage], [6, 0, backOfStage], [-6, 0, 6.5], [6, 0, 6.5],
+      [6, 4.25, backOfStage], [-6, 4.25, backOfStage],
+    ]) {
+      overviewPoint.set(horizontal, vertical, depth).applyMatrix4(stage.matrixWorldInverse);
+      left = Math.min(left, overviewPoint.x);
+      right = Math.max(right, overviewPoint.x);
+      bottom = Math.min(bottom, overviewPoint.y);
+      top = Math.max(top, overviewPoint.y);
+    }
+    const halfHeight = Math.max(top - bottom, (right - left) / aspect) * .54;
+    const centerX = (left + right) / 2;
+    const centerY = (bottom + top) / 2;
+    stage.left = centerX - halfHeight * aspect;
+    stage.right = centerX + halfHeight * aspect;
+    stage.top = centerY + halfHeight;
+    stage.bottom = centerY - halfHeight;
     stage.updateProjectionMatrix();
     stageRenderer.setSize(width, height, false);
   }
@@ -225,6 +241,10 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     position.z = THREE.MathUtils.clamp(depth, -4, 5);
   }
 
+  function groundShape(shape) {
+    shape.position.y -= shapeBounds.setFromObject(shape).min.y;
+  }
+
   return {
     resize, render, checkPath, setStageView,
     addObject(type) {
@@ -234,6 +254,10 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
         depth = -.8 - Math.floor(nextSpawn / spawnColumns.length) * .9;
         nextSpawn++;
       } while (Math.hypot(horizontal - subject.position.x, depth - subject.position.z) < .85);
+      if (depth - 2 < backOfStage) {
+        backOfStage = depth - 2;
+        resize();
+      }
       if (type === "person") {
         const person = subject.clone();
         person.position.set(horizontal, 0, depth);
@@ -245,11 +269,15 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       return shape;
     },
     shapeAngles: object => shapeAngles.get(object),
+    scaleShape(shape, percent) {
+      shape.scale.setScalar(THREE.MathUtils.clamp(Math.round(percent), 25, 300) / 100);
+      groundShape(shape);
+    },
     rotateShape(shape, axis, degrees) {
       const angles = shapeAngles.get(shape);
       angles[axis] = degrees;
       shape.rotation[axis] = THREE.MathUtils.degToRad(degrees % 360);
-      shape.position.y -= shapeBounds.setFromObject(shape).min.y;
+      groundShape(shape);
     },
     aimAt: frameIndex => aimAtSubject(frames[frameIndex]),
     height: frameIndex => frames[frameIndex].position.y,

@@ -58,12 +58,8 @@ async function recordPath(canvas, draw, signal) {
   }
 }
 
-export function mountPrevis3d(panel) {
+export function mountPrevis3d(panel, onApply) {
   panel.innerHTML = `
-    <header class="previs-3d-heading">
-      <div><p class="previs-3d-label">STUDIO / CAMERA BLOCKING</p><h2>3D Previs</h2></div>
-      <span class="previs-3d-label">2 SEC · 16:9</span>
-    </header>
     <div class="previs-3d-views">
       <figure class="previs-3d-stage">
         <figcaption class="previs-3d-label">01 / Stage</figcaption>
@@ -115,10 +111,15 @@ export function mountPrevis3d(panel) {
         <button class="previs-secondary" type="button" data-add-object="person" lang="ko">+ 사람 추가</button>
         <button class="previs-secondary" type="button" data-add-object="shape" lang="ko">+ 도형 추가</button>
       </div>
-      <div class="previs-3d-group previs-3d-rotation" role="group" aria-label="도형 회전" lang="ko" hidden>
+      <div class="previs-3d-group previs-3d-transform" role="group" aria-label="도형 크기 및 회전" lang="ko" hidden>
+        <label>크기 (%)<input type="number" min="25" max="300" step="1" data-scale disabled></label>
         <label>X (°)<input type="number" step="any" data-rotation="x" disabled></label>
         <label>Y (°)<input type="number" step="any" data-rotation="y" disabled></label>
         <label>Z (°)<input type="number" step="any" data-rotation="z" disabled></label>
+      </div>
+      <div class="previs-3d-row previs-3d-apply" lang="ko">
+        <button type="button" data-apply>적용</button>
+        <p class="hint" data-apply-status role="status">적용한 카메라 경로와 사람·도형 배치를 스튜디오 Generate에서 사용합니다.</p>
       </div>
     </fieldset>
     <p class="hint previs-3d-status" data-status role="status" hidden></p>`;
@@ -138,14 +139,29 @@ export function mountPrevis3d(panel) {
   const status = find("[data-status]");
   const pathButtons = [...panel.querySelectorAll("[data-frame]")];
   const objectButtons = [...panel.querySelectorAll("[data-object]")];
-  const rotationGroup = find(".previs-3d-rotation");
-  const rotationInputs = [...rotationGroup.querySelectorAll("[data-rotation]")];
+  const transformGroup = find(".previs-3d-transform");
+  const rotationInputs = [...transformGroup.querySelectorAll("[data-rotation]")];
+  const scaleInput = find("[data-scale]");
+  const applyStatus = find("[data-apply-status]");
   const moves = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15] };
   let selectedFrame = 0;
   let selectedObject = "camera";
   let viewTime = 0;
   let activePointer;
   let operation;
+  let hasAppliedStage = false;
+
+  function reportApply(message, error = false) {
+    applyStatus.textContent = message;
+    applyStatus.toggleAttribute("data-error", error);
+  }
+
+  function markStageEdited() {
+    if (hasAppliedStage && !applyStatus.hasAttribute("data-dirty")) {
+      reportApply("변경 사항을 적용하려면 다시 적용을 누르세요. 그전에는 이전에 적용한 배치를 사용합니다.");
+      applyStatus.setAttribute("data-dirty", "");
+    }
+  }
 
   function report(message = "", error = false) {
     status.textContent = message;
@@ -174,7 +190,9 @@ export function mountPrevis3d(panel) {
     selectedObject = object;
     for (const button of objectButtons) button.setAttribute("aria-pressed", String(button.dataset.object === object));
     const angles = scene.shapeAngles(object);
-    rotationGroup.hidden = !angles;
+    transformGroup.hidden = !angles;
+    scaleInput.disabled = !angles;
+    if (angles) scaleInput.value = Math.round(selectedObject.scale.x * 100);
     for (const input of rotationInputs) {
       input.disabled = !angles;
       if (angles) input.value = angles[input.dataset.rotation];
@@ -206,6 +224,7 @@ export function mountPrevis3d(panel) {
   cameraHeight.addEventListener("input", () => {
     selectObject("camera");
     scene.setHeight(selectedFrame, Number(cameraHeight.value));
+    markStageEdited();
     update();
   });
   top.addEventListener("click", () => {
@@ -216,6 +235,7 @@ export function mountPrevis3d(panel) {
   });
   find("[data-aim]").addEventListener("click", () => {
     scene.aimAt(selectedFrame);
+    markStageEdited();
     update();
   });
   for (const button of panel.querySelectorAll("[data-add-object]")) button.addEventListener("click", () => {
@@ -224,7 +244,19 @@ export function mountPrevis3d(panel) {
       finishDrag();
       selectObject(shape);
     }
+    markStageEdited();
     draw(viewTime);
+  });
+  scaleInput.addEventListener("input", () => {
+    const percent = scaleInput.valueAsNumber;
+    if (operation || !scene.shapeAngles(selectedObject) || !Number.isFinite(percent)) return;
+    finishDrag();
+    scene.scaleShape(selectedObject, percent);
+    markStageEdited();
+    draw(viewTime);
+  });
+  scaleInput.addEventListener("blur", () => {
+    if (scene.shapeAngles(selectedObject)) scaleInput.value = Math.round(selectedObject.scale.x * 100);
   });
   for (const input of rotationInputs) {
     const { rotation: axis } = input.dataset;
@@ -233,6 +265,7 @@ export function mountPrevis3d(panel) {
       if (operation || !scene.shapeAngles(selectedObject) || !Number.isFinite(degrees)) return;
       finishDrag();
       scene.rotateShape(selectedObject, axis, degrees);
+      markStageEdited();
       draw(viewTime);
     });
     input.addEventListener("blur", () => {
@@ -258,6 +291,7 @@ export function mountPrevis3d(panel) {
   stage.addEventListener("pointermove", event => {
     if (event.pointerId !== activePointer) return;
     scene.drag(event, selectedObject, selectedFrame);
+    markStageEdited();
     if (scene.shapeAngles(selectedObject)) draw(selectedFrame);
     else update();
   });
@@ -269,24 +303,32 @@ export function mountPrevis3d(panel) {
     if (!move || operation || scene.shapeAngles(selectedObject)) return;
     event.preventDefault();
     scene.nudge(selectedObject, selectedFrame, ...move);
+    markStageEdited();
     update();
   });
 
-  async function runPath(exporting) {
+  async function runPath(mode) {
     if (operation) return;
     finishDrag();
     const controller = operation = new AbortController();
     const { signal } = controller;
     controls.disabled = true;
-    report(exporting ? "Recording the camera path…" : "");
+    report(mode === "export" ? "Recording the camera path…" : "");
+    if (mode === "apply") reportApply("무대 배치와 카메라 경로를 적용하는 중…");
     try {
       draw(0);
-      if (!exporting) {
+      if (mode === "play") {
         await playPath(draw, signal);
         return;
       }
       const clip = await recordPath(shot, draw, signal);
       signal.throwIfAborted();
+      if (mode === "apply") {
+        hasAppliedStage = true;
+        applyStatus.removeAttribute("data-dirty");
+        reportApply("적용했습니다. 스튜디오에서 Generate를 누르면 이 배치와 경로를 사용합니다.");
+        return clip;
+      }
       report("Encoding the 3D Previs MP4…");
       const mp4 = await encodePrevisMp4(clip, "standard", signal);
       signal.throwIfAborted();
@@ -299,8 +341,11 @@ export function mountPrevis3d(panel) {
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       report("3D Previs MP4 downloaded.");
     } catch (error) {
-      if (!signal.aborted) report(error.message === "This browser does not support video recording."
-        ? error.message : exporting ? "Could not export the 3D Previs MP4. Please try again." : "Could not play the camera path.", true);
+      if (mode === "apply") {
+        reportApply(hasAppliedStage ? "변경 사항을 적용하지 못했습니다. 이전에 적용한 배치를 유지합니다."
+          : "무대 배치를 적용하지 못했습니다. 브라우저에서 영상 녹화를 지원하는지 확인하고 다시 시도해 주세요.", true);
+      } else if (!signal.aborted) report(error.message === "This browser does not support video recording."
+        ? error.message : mode === "export" ? "Could not export the 3D Previs MP4. Please try again." : "Could not play the camera path.", true);
     } finally {
       operation = undefined;
       controls.disabled = false;
@@ -309,17 +354,10 @@ export function mountPrevis3d(panel) {
     }
   }
 
-  find("[data-play]").addEventListener("click", () => void runPath(false));
-  find("[data-export]").addEventListener("click", () => void runPath(true));
+  find("[data-play]").addEventListener("click", () => void runPath("play"));
+  find("[data-export]").addEventListener("click", () => void runPath("export"));
+  find("[data-apply]").addEventListener("click", () => onApply(runPath("apply")));
   new ResizeObserver(refresh).observe(stage);
   scene.resize();
   update();
-  return {
-    refresh,
-    pause() {
-      finishDrag();
-      operation?.abort();
-      report();
-    },
-  };
 }

@@ -86,6 +86,8 @@ let previsRequest;
 let previsUrl;
 let previsClip;
 let previsTake = 0;
+let appliedStage;
+let pendingStage;
 
 function selectedOption() {
   const modelId = selection === "auto" ? chooseVideoModel(selection, access, defaultVideoDuration, prompt.value) : selection;
@@ -483,6 +485,7 @@ async function run(create, referenceClip, blenderReference) {
       const modelId = option.id;
       const profile = modelId === "seedance-2.5" ? "seedance" : modelId === "kling-4" ? "kling" : "standard";
       let reference;
+      let stageReference = false;
       if (blenderReference) {
         const { clip, camera } = blenderReference;
         blenderUploads.report(clip ? "Preparing the Blender Previs MP4…" : "Using Blender Camera as the motion guide.");
@@ -505,6 +508,20 @@ async function run(create, referenceClip, blenderReference) {
         }
         if (previsClip !== referenceClip) return;
         clearPrevis();
+      } else if (pendingStage || appliedStage) {
+        report("적용한 3D Previs를 준비하는 중…");
+        const stage = pendingStage ? await pendingStage : appliedStage;
+        if (!stage) {
+          report("3D Previs를 적용하지 못했습니다. 무대 셋팅장에서 다시 적용해 주세요.", true);
+          return;
+        }
+        try {
+          reference = await previsMp4(stage, profile);
+          stageReference = true;
+        } catch {
+          report("3D Previs 참조 영상을 준비하지 못했습니다. 다시 시도해 주세요.", true);
+          return;
+        }
       }
       jobId = undefined;
       jobModel = modelId;
@@ -514,6 +531,7 @@ async function run(create, referenceClip, blenderReference) {
         model: selection, expectedModel: modelId,
         ...(selection !== "auto" && { duration: selectedDuration(option) }),
         ...(blenderReference?.camera && { blenderCamera: blenderReference.camera }),
+        ...(stageReference && { stagePrevis: true }),
       };
       const text = prompt.value;
       const original = selectedPhoto;
@@ -559,30 +577,39 @@ ratios.addEventListener("change", clearPrevis);
 previsButton.addEventListener("click", runPrevis);
 const previs3dToggle = byId("previs-3d-toggle");
 const previs3dPanel = byId("previs-3d");
-let previs3d;
-let loadingPrevis3d = false;
-previs3dToggle.addEventListener("click", async () => {
-  previs3dPanel.hidden = !previs3dPanel.hidden;
-  previs3dToggle.setAttribute("aria-expanded", String(!previs3dPanel.hidden));
-  if (previs3dPanel.hidden) {
-    previs3d?.pause();
-    return;
-  }
-  if (previs3d) {
-    previs3d.refresh();
-    return;
-  }
-  if (loadingPrevis3d) return;
-  loadingPrevis3d = true;
-  previs3dPanel.innerHTML = '<p role="status">Loading 3D Previs…</p>';
+const previs3dContent = previs3dPanel.querySelector("[data-previs-content]");
+let previs3dStarted = false;
+
+async function loadPrevis3d() {
+  if (previs3dStarted) return;
+  previs3dStarted = true;
+  previs3dContent.innerHTML = '<p role="status">Loading 3D Previs…</p>';
   try {
     const { mountPrevis3d } = await import("./previs-3d.mjs");
-    previs3d = mountPrevis3d(previs3dPanel);
+    mountPrevis3d(previs3dContent, recording => {
+      pendingStage = recording.then(clip => {
+        pendingStage = undefined;
+        if (!clip) return undefined;
+        appliedStage = { clip, controller: new AbortController(), encodes: new Map() };
+        return appliedStage;
+      });
+    });
   } catch {
-    previs3dPanel.innerHTML = '<p role="alert">Could not open 3D Previs. Check your connection and make sure WebGL 2 is enabled, then reload the Studio.</p>';
-  } finally {
-    loadingPrevis3d = false;
+    previs3dContent.innerHTML = '<p role="alert">Could not open 3D Previs. Check your connection and make sure WebGL 2 is enabled, then reload the Studio.</p>';
   }
+}
+
+const stageObserver = new IntersectionObserver(entries => {
+  if (!entries.some(entry => entry.isIntersecting)) return;
+  stageObserver.disconnect();
+  void loadPrevis3d();
+}, { rootMargin: "200px" });
+stageObserver.observe(previs3dPanel);
+previs3dToggle.addEventListener("click", () => {
+  stageObserver.disconnect();
+  void loadPrevis3d();
+  previs3dPanel.focus({ preventScroll: true });
+  previs3dPanel.scrollIntoView({ block: "start" });
 });
 byId("previs-retry").addEventListener("click", runPrevis);
 previsExport.addEventListener("click", exportPrevis);
