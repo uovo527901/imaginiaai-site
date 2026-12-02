@@ -410,35 +410,40 @@ export const heroTitles = {
   fr: ["Générateur", " ", "vidéo IA"],
 };
 
-export function applySiteLanguage(language) {
+export const homeTranslationSources = () => [...phrases.keys()];
+
+let mobileCopy = null;
+
+export function applySiteLanguage(language, deepLCopy = null) {
+  mobileCopy = deepLCopy;
   document.documentElement.lang = language;
-  const title = `${heroTitles[language].join("")} · toastai`;
+  const title = `${deepLCopy ? homeText(language, "AI Video Generator") : heroTitles[language].join("")} · toastai`;
   document.title = title;
   document.querySelectorAll("[data-home-message]").forEach(renderHomeMessage);
 }
 
-export function homeText(language, source, values = {}) {
+export function homeText(language, source, values = {}, deepLCopy = mobileCopy) {
   if (typeof source !== "string") return source;
   const key = source.trim();
-  const translated = phrases.get(key)?.[columns[language]];
+  const translated = deepLCopy && Object.hasOwn(deepLCopy, key) ? deepLCopy[key] : phrases.get(key)?.[columns[language]];
   const text = translated === undefined ? source : source.replace(key, () => translated);
   return text.replace(/\{(\w+)\}/g, (token, name) => values[name] ?? token);
 }
 
-export function homeMessage(language, message) {
+export function homeMessage(language, message, deepLCopy = null) {
   if (message && typeof message === "object") {
-    const values = Object.fromEntries(Object.entries(message.values ?? {}).map(([key, value]) => [key, homeText(language, value)]));
-    return homeText(language, message.source, values);
+    const values = Object.fromEntries(Object.entries(message.values ?? {}).map(([key, value]) => [key, homeText(language, value, {}, deepLCopy)]));
+    return homeText(language, message.source, values, deepLCopy);
   }
   if (typeof message !== "string" || !message) return message;
   const requestStatus = message.match(/^Request failed \((\d+)\)$/);
-  if (requestStatus) return homeText(language, "Request failed ({status})", { status: requestStatus[1] });
-  const direct = homeText(language, message);
+  if (requestStatus) return homeText(language, "Request failed ({status})", { status: requestStatus[1] }, deepLCopy);
+  const direct = homeText(language, message, {}, deepLCopy);
   if (direct !== message || phrases.has(message.trim())) return direct;
   const prefixEnd = message.indexOf(": ");
   if (prefixEnd < 0) return message;
   const prefix = message.slice(0, prefixEnd + 2);
-  return homeText(language, prefix) + homeMessage(language, message.slice(prefixEnd + 2));
+  return homeText(language, prefix, {}, deepLCopy) + homeMessage(language, message.slice(prefixEnd + 2), deepLCopy);
 }
 
 export function formatSavedDate(record, language) {
@@ -469,11 +474,11 @@ export function bindHomeMessage(element, source, values, attribute) {
   renderHomeMessage(element);
 }
 
-export function homeCopy(language, source) {
+export function homeCopy(language, source, deepLCopy = null) {
   if (language === "ko") return source;
-  if (Array.isArray(source)) return source.map((item) => homeCopy(language, item));
+  if (Array.isArray(source)) return source.map((item) => homeCopy(language, item, deepLCopy));
   if (source && typeof source === "object") {
-    return Object.fromEntries(Object.entries(source).map(([key, value]) => [key, key === "name" ? value : homeCopy(language, value)]));
+    return Object.fromEntries(Object.entries(source).map(([key, value]) => [key, key === "name" ? value : homeCopy(language, value, deepLCopy)]));
   }
-  return homeText(language, source);
+  return homeText(language, source, {}, deepLCopy);
 }
