@@ -265,6 +265,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     if (activePointer !== undefined && stage.hasPointerCapture(activePointer)) stage.releasePointerCapture(activePointer);
     activePointer = undefined;
     transformDrag = undefined;
+    scene.endDrag();
     stage.removeAttribute("data-dragging");
   }
 

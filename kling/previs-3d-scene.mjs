@@ -1,4 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
+import { createShapeDrag } from "./previs-shape-drag.mjs";
 import { createTransformHandles } from "./previs-transform-handles.mjs";
 
 export const shotWidth = 640;
@@ -10,6 +11,8 @@ const wallSize = new THREE.Vector3(.22, 2.5, 5.6);
 const stageTarget = new THREE.Vector3(0, .35, .5);
 const aimOffset = new THREE.Vector3(0, 1.08, 0);
 const guideLayer = 1;
+const selectionColor = 0xffb48a;
+const snapColor = 0xa7f0cd;
 
 function box(parent, size, position, color) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshLambertMaterial({ color }));
@@ -104,6 +107,8 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   const intersection = new THREE.Vector3();
   const offset = new THREE.Vector3();
   const headCorner = new THREE.Vector3();
+  let shapeDrag;
+  let shapeSnapped = false;
 
   function aimAtSubject(frame) {
     aim.position.copy(frame.position);
@@ -134,7 +139,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   const markers = frames.map(() => guide(new THREE.Mesh(
     new THREE.SphereGeometry(.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf2a079, depthTest: false }),
   )));
-  const selection = guide(new THREE.BoxHelper(rig, 0xffb48a));
+  const selection = guide(new THREE.BoxHelper(rig, selectionColor));
 
   function setStageView(topDown) {
     stage.position.set(...(topDown ? [stageTarget.x, 12, stageTarget.z] : [-6.7, 6, 9]));
@@ -392,13 +397,29 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       dragPlane.constant = -position.y;
       if (!mouseRay.ray.intersectPlane(dragPlane, intersection)) return;
       offset.subVectors(position, intersection);
+      if (object.isMesh) {
+        const targets = [...objectAngles.keys()].filter(candidate => candidate.isMesh && candidate !== object);
+        shapeDrag = createShapeDrag(object, targets, grid.position, gridSize);
+      }
       return object;
     },
     drag(event, object, frameIndex) {
       if (object === wall) return false;
       pointRay(event);
       if (!mouseRay.ray.intersectPlane(dragPlane, intersection)) return;
-      moveTo(objectPosition(object, frameIndex), intersection.x + offset.x, intersection.z + offset.z);
+      const horizontal = intersection.x + offset.x;
+      const depth = intersection.z + offset.z;
+      if (object.isMesh && shapeDrag) {
+        shapeSnapped = shapeDrag(horizontal, depth);
+        selection.material.color.setHex(shapeSnapped ? snapColor : selectionColor);
+      } else moveTo(objectPosition(object, frameIndex), horizontal, depth);
+    },
+    endDrag() {
+      shapeDrag = undefined;
+      if (!shapeSnapped) return;
+      shapeSnapped = false;
+      selection.material.color.setHex(selectionColor);
+      stageRenderer.render(scene, stage);
     },
   };
 }
