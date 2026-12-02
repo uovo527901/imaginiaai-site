@@ -67,8 +67,10 @@
           <textarea id="prompt" rows="4" required aria-describedby="prompt-limit prompt-help"></textarea>
           <div class="studio-actions" id="prompt-translation">
             <button id="prompt-translate" class="previs-secondary" type="button">영어로 번역</button>
+            <button id="prompt-voice" class="previs-secondary" type="button" aria-pressed="false" aria-controls="prompt" aria-describedby="prompt-voice-status">🎤 음성으로 입력</button>
           </div>
           <p id="prompt-translation-status" class="hint" role="status" aria-atomic="true"></p>
+          <p id="prompt-voice-status" class="hint" role="status" aria-atomic="true"></p>
           <p id="prompt-limit" class="hint">프롬프트를 1~1,500자로 입력해 주세요.</p>
           <p id="prompt-help" class="hint"><code>keep face exactly the same</code> · 5초 · 무음 · 얼굴 유지 프롬프트 자동 적용</p>
           <fieldset id="duration-setting" hidden>
