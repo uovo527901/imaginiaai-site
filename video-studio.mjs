@@ -7,7 +7,7 @@ export const videoModels = [
 export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxImageBytes = 2 * 1024 * 1024;
 
-export const videoText = copyCatalog(`
+const videoCopy = `
 영상 비율|Aspect ratio|動画の比率|视频比例|Format vidéo
 16:9 가로|16:9 Landscape|16:9 横長|16:9 横屏|16:9 Paysage
 9:16 세로|9:16 Portrait|9:16 縦長|9:16 竖屏|9:16 Portrait
@@ -66,7 +66,10 @@ export const videoText = copyCatalog(`
 영상 길이는 4~30초 중에서 선택해 주세요.|Choose a video length between 4 and 30 seconds.|動画の長さは4〜30秒から選択してください。|请选择 4 到 30 秒的视频时长。|Choisissez une durée comprise entre 4 et 30 secondes.
 지원되는 영상 비율을 선택해 주세요.|Choose a supported aspect ratio.|対応する動画の比率を選択してください。|请选择受支持的视频比例。|Choisissez un format vidéo pris en charge.
 선택 가능한 모델이 변경되었습니다. 사용료를 확인하고 다시 눌러 주세요.|Available options have changed. Review the credit estimate and try again.|利用できるモデルが変更されました。必要なクレジットを確認して再試行してください。|可用模型已更改。请确认所需积分后重试。|Les options disponibles ont changé. Vérifiez le nombre de crédits, puis réessayez.
-`, "ko");
+`;
+
+export const videoText = copyCatalog(videoCopy, "ko");
+export const videoTranslationSources = () => videoCopy.trim().split("\n").map((row) => row.split("|", 1)[0]);
 
 export function accessMessage(access) {
   if (!access) return "스튜디오에 연결하는 중…";
