@@ -111,6 +111,9 @@ h2 { margin: 0 0 .35rem; font: normal 1.9rem/1.15 Georgia, serif; }
 .description { color: var(--muted); margin: 0 0 1.35rem; line-height: 1.55; }
 .controls label { display: block; margin-bottom: .4rem; font-size: .88rem; font-weight: 650; }
 .controls label[for="prompt"] { margin-top: 1.3rem; }
+#prompt-translation { margin-block-start: .4rem; }
+#prompt-translation :is(select, button) { width: auto; max-width: 100%; min-height: 2.75rem; padding: .4rem .65rem; }
+#prompt-translation-status:empty { margin: 0; }
 #ratio-select { --ratio-accent: #ff9b59; margin-top: 1.25rem; padding-top: .5rem; }
 #ratio-select legend { color: var(--ratio-accent); }
 :is(.duration-options, .ratio-options) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
