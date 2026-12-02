@@ -16,22 +16,18 @@
     <a href="/" class="back">홈페이지로 돌아가기</a>
   </header>
   <main>
-    <aside class="previs-promo" lang="en" aria-label="3D Previs announcement">
-      <p><strong>NEW: 3D Previs</strong> - Block your camera first, then generate 10s video! Free 2s preview.</p>
-      <a class="previs-promo-link" href="#previs-tutorial">Watch Tutorial</a>
-      <button class="previs-promo-close" type="button" aria-label="Dismiss 3D Previs announcement">×</button>
-    </aside>
     <div class="intro">
       <p class="eyebrow" lang="en">toastai / Image to Video AI</p>
       <h1>영상 스튜디오<span>.</span></h1>
       <p>사진 한 장을 올리고 원하는 움직임을 적어 주세요.</p>
     </div>
     <div class="workbench studio studio-setup">
-      <fieldset id="model-select">
-        <legend>모델 선택</legend>
-        <div class="model-modes">
+      <fieldset id="model-select" aria-labelledby="model-select-label">
+        <legend>
+          <span id="model-select-label">모델 선택</span>
           <button id="auto-model" type="button" aria-pressed="true">자동</button>
-        </div>
+          <button id="model-details" type="button" aria-expanded="false" aria-controls="models">모델 정보</button>
+        </legend>
         <div id="models"></div>
       </fieldset>
       <div class="access">
@@ -47,6 +43,11 @@
       </header>
       <div data-previs-content></div>
     </section>
+    <aside class="previs-promo" lang="en" aria-label="3D Previs announcement">
+      <p><strong>NEW: 3D Previs</strong> - Block your camera first, then generate 10s video! Free 2s preview.</p>
+      <a class="previs-promo-link" href="#previs-tutorial">Watch Tutorial</a>
+      <button class="previs-promo-close" type="button" aria-label="Dismiss 3D Previs announcement">×</button>
+    </aside>
     <form id="studio" class="workbench studio">
       <fieldset id="inputs" class="controls">
         <div class="studio-input-card">
