@@ -3152,6 +3152,10 @@ a{
     font-weight: 700;
   }
 
+  .home-navbar-menu > a:not([hidden]) {
+    font-weight: 800;
+  }
+
   .home-navbar-new {
     display: inline-block;
     margin-inline-start: 0.375rem;
@@ -3329,7 +3333,7 @@ import "./auth.js";
 import { accessMessage, accessNeedsLogin, canGenerateVideo, imageTypes, loadHomeVideoAccess, maxImageBytes, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "./video-studio.mjs";
 
 const homeNavbarLabels = {
-  ko: { menu: "주 메뉴", gallery: "갤러리", academy: "Academy / 배우기", admin: "관리자", active: "켜짐", language: "언어", login: "로그인", logout: "로그아웃" },
+  ko: { menu: "주 메뉴", gallery: "갤러리", academy: "Academy", admin: "관리자", active: "켜짐", language: "언어", login: "로그인", logout: "로그아웃" },
   en: { menu: "Main menu", gallery: "Gallery", academy: "Academy", admin: "Admin", active: "On", language: "Language", login: "Login", logout: "Log out" },
   ja: { menu: "メインメニュー", gallery: "ギャラリー", academy: "学ぶ", admin: "管理者", active: "オン", language: "言語", login: "ログイン", logout: "ログアウト" },
   zh: { menu: "主菜单", gallery: "画廊", academy: "Academy / 学习", admin: "管理员", active: "已开启", language: "语言", login: "登录", logout: "退出登录" },
