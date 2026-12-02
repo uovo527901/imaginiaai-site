@@ -115,6 +115,11 @@ export function mountPrevis3d(panel) {
         <button class="previs-secondary" type="button" data-add-object="person" lang="ko">+ 사람 추가</button>
         <button class="previs-secondary" type="button" data-add-object="shape" lang="ko">+ 도형 추가</button>
       </div>
+      <div class="previs-3d-group previs-3d-rotation" role="group" aria-label="도형 회전" lang="ko" hidden>
+        <label>X (°)<input type="number" step="any" data-rotation="x" disabled></label>
+        <label>Y (°)<input type="number" step="any" data-rotation="y" disabled></label>
+        <label>Z (°)<input type="number" step="any" data-rotation="z" disabled></label>
+      </div>
     </fieldset>
     <p class="hint previs-3d-status" data-status role="status" hidden></p>`;
 
@@ -133,6 +138,8 @@ export function mountPrevis3d(panel) {
   const status = find("[data-status]");
   const pathButtons = [...panel.querySelectorAll("[data-frame]")];
   const objectButtons = [...panel.querySelectorAll("[data-object]")];
+  const rotationGroup = find(".previs-3d-rotation");
+  const rotationInputs = [...rotationGroup.querySelectorAll("[data-rotation]")];
   const moves = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15] };
   let selectedFrame = 0;
   let selectedObject = "camera";
@@ -166,6 +173,12 @@ export function mountPrevis3d(panel) {
   function selectObject(object) {
     selectedObject = object;
     for (const button of objectButtons) button.setAttribute("aria-pressed", String(button.dataset.object === object));
+    const angles = scene.shapeAngles(object);
+    rotationGroup.hidden = !angles;
+    for (const input of rotationInputs) {
+      input.disabled = !angles;
+      if (angles) input.value = angles[input.dataset.rotation];
+    }
   }
 
   function finishDrag() {
@@ -206,9 +219,30 @@ export function mountPrevis3d(panel) {
     update();
   });
   for (const button of panel.querySelectorAll("[data-add-object]")) button.addEventListener("click", () => {
-    scene.addObject(button.dataset.addObject);
+    const shape = scene.addObject(button.dataset.addObject);
+    if (shape) {
+      finishDrag();
+      selectObject(shape);
+    }
     draw(viewTime);
   });
+  for (const input of rotationInputs) {
+    const { rotation: axis } = input.dataset;
+    input.addEventListener("input", () => {
+      const degrees = input.valueAsNumber;
+      if (operation || !scene.shapeAngles(selectedObject) || !Number.isFinite(degrees)) return;
+      finishDrag();
+      scene.rotateShape(selectedObject, axis, degrees);
+      draw(viewTime);
+    });
+    input.addEventListener("blur", () => {
+      const angles = scene.shapeAngles(selectedObject);
+      if (angles) input.value = angles[axis];
+    });
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+  }
 
   stage.addEventListener("pointerdown", event => {
     if (operation || !event.isPrimary || event.button !== 0) return;
@@ -224,14 +258,15 @@ export function mountPrevis3d(panel) {
   stage.addEventListener("pointermove", event => {
     if (event.pointerId !== activePointer) return;
     scene.drag(event, selectedObject, selectedFrame);
-    update();
+    if (scene.shapeAngles(selectedObject)) draw(selectedFrame);
+    else update();
   });
   for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
     stage.addEventListener(name, event => { if (event.pointerId === activePointer) finishDrag(); });
   }
   stage.addEventListener("keydown", event => {
     const move = moves[event.key];
-    if (!move || operation) return;
+    if (!move || operation || scene.shapeAngles(selectedObject)) return;
     event.preventDefault();
     scene.nudge(selectedObject, selectedFrame, ...move);
     update();
