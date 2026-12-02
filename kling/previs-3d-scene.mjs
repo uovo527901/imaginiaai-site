@@ -131,6 +131,8 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   const stage = new THREE.OrthographicCamera(-6, 6, 5, -5, .1, 50);
   stage.layers.enable(guideLayer);
   const handles = createTransformHandles(stageCanvas, stage);
+  const orbitOffset = new THREE.Vector3();
+  const orbitAngles = new THREE.Spherical();
   const shot = new THREE.PerspectiveCamera(43, shotAspect, .1, 35);
   const aim = new THREE.PerspectiveCamera();
   const target = new THREE.Vector3();
@@ -271,14 +273,30 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     return { face: false, wall: blockedByWall };
   }
 
+  function renderStage(selectedObject) {
+    handles.render(selectedObject?.isMesh ? selectedObject : undefined);
+    stageRenderer.render(scene, stage);
+  }
+
+  function orbitStage(horizontal, vertical, selectedObject) {
+    orbitAngles.setFromVector3(orbitOffset.subVectors(stage.position, stageTarget));
+    orbitAngles.theta -= horizontal * .008;
+    orbitAngles.phi -= vertical * .008;
+    orbitAngles.makeSafe();
+    stage.position.copy(orbitOffset.setFromSpherical(orbitAngles)).add(stageTarget);
+    stage.up.set(0, 1, 0);
+    stage.lookAt(stageTarget);
+    stage.updateMatrixWorld();
+    renderStage(selectedObject);
+  }
+
   function render(time, selectedObject) {
     poseAt(time);
     rig.position.copy(shot.position);
     rig.quaternion.copy(shot.quaternion);
     selection.visible = !!selectedObject;
     if (selection.visible) selection.setFromObject(stageObject(selectedObject));
-    handles.render(selectedObject?.isMesh ? selectedObject : undefined);
-    stageRenderer.render(scene, stage);
+    renderStage(selectedObject);
     shotRenderer.render(scene, shot);
     return cropsFace() || wallBounds.containsPoint(wallStart.copy(shot.position).applyMatrix4(wallInverse));
   }
@@ -287,6 +305,31 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     const bounds = stageCanvas.getBoundingClientRect();
     pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (event.clientY - bounds.top) / bounds.height * 2);
     mouseRay.setFromCamera(pointer, stage);
+  }
+
+  function pickObject(event, frameIndex) {
+    pointRay(event);
+    mouseRay.layers.enable(guideLayer);
+    const hit = mouseRay.intersectObjects([...rig.children.filter(child => child.isMesh), ...objectAngles.keys()], true)[0];
+    let object = hit?.object;
+    if (object && !objectAngles.has(object)) {
+      const parent = object.parent;
+      object = parent === rig ? "camera" : parent === subject ? "subject" : parent;
+    }
+    if (!object) {
+      let nearest = 22;
+      for (const candidate of ["camera", ...objectAngles.keys()]) {
+        if (candidate.isMesh) continue;
+        if (candidate === "camera") point.copy(objectPosition(candidate, frameIndex));
+        else point.copy(aimOffset).applyMatrix4(candidate.matrixWorld);
+        point.project(stage);
+        const distance = Math.hypot((pointer.x - point.x) * stageCanvas.clientWidth / 2, (pointer.y - point.y) * stageCanvas.clientHeight / 2);
+        if (distance >= nearest) continue;
+        nearest = distance;
+        object = candidate === subject ? "subject" : candidate;
+      }
+    }
+    return object;
   }
 
   function stageObject(object) {
@@ -394,6 +437,8 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     },
     objectAngles: object => objectAngles.get(stageObject(object)),
     affectsPath: object => object === "camera" || object === "subject" || object === wall,
+    orbitStage,
+    pickObject,
     startTransform: handles.start,
     maxScalePercent,
     scaleShape(shape, axis, percent) {
@@ -415,27 +460,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       moveTo(position, position.x + horizontal, position.z + depth);
     },
     startDrag(event, frameIndex) {
-      pointRay(event);
-      mouseRay.layers.enable(guideLayer);
-      const hit = mouseRay.intersectObjects([...rig.children.filter(child => child.isMesh), ...objectAngles.keys()], true)[0];
-      let object = hit?.object;
-      if (object && !objectAngles.has(object)) {
-        const parent = object.parent;
-        object = parent === rig ? "camera" : parent === subject ? "subject" : parent;
-      }
-      if (!object) {
-        let nearest = 22;
-        for (const candidate of ["camera", ...objectAngles.keys()]) {
-          if (candidate.isMesh) continue;
-          if (candidate === "camera") point.copy(objectPosition(candidate, frameIndex));
-          else point.copy(aimOffset).applyMatrix4(candidate.matrixWorld);
-          point.project(stage);
-          const distance = Math.hypot((pointer.x - point.x) * stageCanvas.clientWidth / 2, (pointer.y - point.y) * stageCanvas.clientHeight / 2);
-          if (distance >= nearest) continue;
-          nearest = distance;
-          object = candidate === subject ? "subject" : candidate;
-        }
-      }
+      const object = pickObject(event, frameIndex);
       if (!object) return;
       if (object === wall) return wall;
       const position = objectPosition(object, frameIndex);
