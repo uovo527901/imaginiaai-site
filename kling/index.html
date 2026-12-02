@@ -26,7 +26,7 @@
       <h1>영상 스튜디오<span>.</span></h1>
       <p>사진 한 장을 올리고 원하는 움직임을 적어 주세요.</p>
     </div>
-    <form id="studio" class="workbench studio">
+    <div class="workbench studio studio-setup">
       <fieldset id="model-select">
         <legend>모델 선택</legend>
         <div class="model-modes">
@@ -34,6 +34,20 @@
         </div>
         <div id="models"></div>
       </fieldset>
+      <div class="access">
+        <p id="connection" class="connection" role="status">스튜디오에 연결하는 중…</p>
+        <a id="admin-link" href="/admin-users.html#login-box" hidden>관리자 로그인</a>
+        <button id="retry-access" type="button" hidden>다시 연결</button>
+      </div>
+    </div>
+    <section id="previs-3d" class="previs-3d" lang="en" aria-label="3D Previs 무대 셋팅장" tabindex="-1">
+      <header class="previs-3d-heading">
+        <div><p class="previs-3d-label">3D Previs · STUDIO / CAMERA BLOCKING</p><h2 lang="ko">무대 셋팅장</h2></div>
+        <span class="previs-3d-label">2 SEC · 16:9</span>
+      </header>
+      <div data-previs-content></div>
+    </section>
+    <form id="studio" class="workbench studio">
       <fieldset id="inputs" class="controls">
         <div class="studio-input-card">
           <div id="model-summary" hidden>
@@ -115,19 +129,7 @@
           </ol>
         </section>
       </fieldset>
-      <div class="access">
-        <p id="connection" class="connection" role="status">스튜디오에 연결하는 중…</p>
-        <a id="admin-link" href="/admin-users.html#login-box" hidden>관리자 로그인</a>
-        <button id="retry-access" type="button" hidden>다시 연결</button>
-      </div>
     </form>
-    <section id="previs-3d" class="previs-3d" lang="en" aria-label="3D Previs 무대 셋팅장" tabindex="-1">
-      <header class="previs-3d-heading">
-        <div><p class="previs-3d-label">3D Previs · STUDIO / CAMERA BLOCKING</p><h2 lang="ko">무대 셋팅장</h2></div>
-        <span class="previs-3d-label">2 SEC · 16:9</span>
-      </header>
-      <div data-previs-content></div>
-    </section>
     <section class="result" aria-labelledby="output-title">
       <h2 id="output-title">생성 결과</h2>
       <p id="preview-model" class="hint" aria-live="polite"></p>
