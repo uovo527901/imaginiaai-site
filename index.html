@@ -3646,9 +3646,10 @@ function Ml(){Tn(null),gz(!0)}function Vl(){if(Pv)return;gz(!1)}function ft(){Pl
     }),
     u("div",{id:"home-navbar-panel",className:"home-navbar-panel","data-menu-open":mobileMenuOpen,onClick:(event)=>{if(event.target.closest("a[href], button"))closeMobileMenu()},children:[
     u("nav",{className:"home-navbar-menu text-[#9AAFC8]","aria-label":navbarLabels.menu,children:[
-      t("a",{hidden:true,className:"hover:text-white",href:"#mode-nav",children:translate("스튜디오")}),
+      t("a",{className:"hover:text-white",href:"#mode-nav",children:translate("스튜디오")}),
       t("a",{hidden:true,className:"hover:text-white",href:"#mode-nav",children:translate("모드")}),
       u("a",{className:"hover:text-white",href:siteLanguageUrl("/kling/",navbarLanguage),lang:"en",children:["Kling Studio",t("span",{className:"home-navbar-new",children:"NEW"})]}),
+      t("a",{className:"hover:text-white",href:"/kling/previs/",target:"_blank",rel:"noopener",lang:"en",children:"3D Previs"}),
       t("a",{className:"hover:text-white",href:siteLanguageUrl("/kling/?model=magi-2#model-select",navbarLanguage),lang:"en",children:"Magi-2"}),
       u("a",{className:"hover:text-white",href:siteLanguageUrl("/seedance/",navbarLanguage),lang:"en",children:["Seedance 2.5",t("span",{className:"home-navbar-new",children:"NEW"})]}),
       t("a",{className:"hover:text-white",href:"#gallery",children:navbarLabels.gallery}),
