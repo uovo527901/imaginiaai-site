@@ -58,6 +58,39 @@ async function recordPath(canvas, draw, signal) {
   }
 }
 
+function mountStageView(panel) {
+  const section = panel.closest(".previs-3d");
+  const heading = section.querySelector(".previs-3d-heading");
+  const actions = document.createElement("div");
+  const openButton = document.createElement("button");
+  openButton.type = "button";
+  openButton.className = "previs-secondary previs-3d-open-view";
+  openButton.lang = "ko";
+  openButton.textContent = "한 화면 보기";
+  openButton.setAttribute("aria-haspopup", "dialog");
+  actions.append(heading.lastElementChild, openButton);
+  heading.append(actions);
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "previs-3d-dialog";
+  dialog.setAttribute("aria-label", section.getAttribute("aria-label"));
+  dialog.innerHTML = '<header class="previs-3d-heading"><h2 lang="ko">무대 셋팅장</h2><button class="previs-secondary" type="button" lang="ko" autofocus>닫기</button></header>';
+  const closeButton = dialog.querySelector("button");
+  section.append(dialog);
+
+  openButton.addEventListener("click", () => {
+    section.style.minBlockSize = `${section.getBoundingClientRect().height}px`;
+    dialog.append(panel);
+    dialog.showModal();
+  });
+  closeButton.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    section.insertBefore(panel, dialog);
+    section.style.removeProperty("min-block-size");
+    openButton.focus({ preventScroll: true });
+  });
+}
+
 export function mountPrevis3d(panel, onApply) {
   panel.innerHTML = `
     <div class="previs-3d-views">
@@ -65,18 +98,10 @@ export function mountPrevis3d(panel, onApply) {
         <figcaption class="previs-3d-label">01 / Stage</figcaption>
         <canvas tabindex="0" aria-label="3D stage" aria-describedby="previs-3d-help"></canvas>
       </figure>
-      <div class="previs-3d-monitor">
-        <figure class="previs-3d-shot">
-          <figcaption class="previs-3d-label">02 / Camera view</figcaption>
-          <canvas width="${shotWidth}" height="${shotHeight}" aria-label="Camera view"></canvas>
-        </figure>
-        <div class="previs-3d-checks" role="status" aria-atomic="true">
-          <span class="previs-3d-label">Path checks</span>
-          <span data-clear>Framing and wall clearance OK</span>
-          <span data-face hidden>Camera will crop face</span>
-          <span data-wall hidden>Camera passes through wall</span>
-        </div>
-      </div>
+      <figure class="previs-3d-shot">
+        <figcaption class="previs-3d-label">02 / Camera view</figcaption>
+        <canvas width="${shotWidth}" height="${shotHeight}" aria-label="Camera view"></canvas>
+      </figure>
     </div>
     <fieldset class="previs-3d-controls" aria-label="3D Previs controls">
       <div class="previs-3d-row">
@@ -89,7 +114,6 @@ export function mountPrevis3d(panel, onApply) {
           <button class="previs-secondary" type="button" data-aim>Aim at person</button>
         </div>
       </div>
-      <p id="previs-3d-help" class="hint">Pick a time and drag the camera box to set that waypoint. Drag the person box to move it for the whole shot. Or select an object, focus the stage, and use the arrow keys.</p>
       <div class="previs-3d-timeline">
         <div class="previs-3d-frames" role="group" aria-label="Camera path keyframes">
           <button type="button" data-frame="0" aria-pressed="true">0s</button>
@@ -101,15 +125,14 @@ export function mountPrevis3d(panel, onApply) {
         </label>
       </div>
       <div class="previs-3d-row">
-        <output class="previs-3d-label" data-time aria-live="off">EDITING 0s</output>
         <div class="previs-3d-group">
           <button class="previs-secondary" type="button" data-play>Play path</button>
           <button type="button" data-export>Export 3D Previs as MP4</button>
         </div>
-      </div>
-      <div class="previs-3d-group">
-        <button class="previs-secondary" type="button" data-add-object="person" lang="ko">+ 사람 추가</button>
-        <button class="previs-secondary" type="button" data-add-object="shape" lang="ko">+ 도형 추가</button>
+        <div class="previs-3d-group">
+          <button class="previs-secondary" type="button" data-add-object="person" lang="ko">+ 사람 추가</button>
+          <button class="previs-secondary" type="button" data-add-object="shape" lang="ko">+ 도형 추가</button>
+        </div>
       </div>
       <div class="previs-3d-group previs-3d-transform" role="group" aria-label="도형 크기 및 회전" lang="ko" hidden>
         <label data-scale-control hidden>크기 (%) <span data-scale-value aria-hidden="true"></span><input type="range" min="25" max="300" step="1" data-scale disabled></label>
@@ -122,12 +145,23 @@ export function mountPrevis3d(panel, onApply) {
         <p class="hint" data-apply-status role="status">적용한 카메라 경로와 사람·도형 배치를 스튜디오 Generate에서 사용합니다.</p>
       </div>
     </fieldset>
+    <div class="previs-3d-notes">
+      <div class="previs-3d-checks" role="status" aria-atomic="true">
+        <span class="previs-3d-label">Path checks</span>
+        <span data-clear>Framing and wall clearance OK</span>
+        <span data-face hidden>Camera will crop face</span>
+        <span data-wall hidden>Camera passes through wall</span>
+      </div>
+      <output class="previs-3d-label" data-time aria-live="off">EDITING 0s</output>
+      <p id="previs-3d-help" class="hint">Pick a time and drag the camera box to set that waypoint. Drag the person box to move it for the whole shot. Or select an object, focus the stage, and use the arrow keys.</p>
+    </div>
     <p class="hint previs-3d-status" data-status role="status" hidden></p>`;
 
   const find = selector => panel.querySelector(selector);
   const stage = find(".previs-3d-stage canvas");
   const shot = find(".previs-3d-shot canvas");
   const scene = createPrevisScene(stage, shot);
+  mountStageView(panel);
   const controls = find(".previs-3d-controls");
   const top = find("[data-top]");
   const cameraHeight = find("[data-height]");

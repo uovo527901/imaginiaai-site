@@ -209,41 +209,60 @@ footer span { color: var(--accent); }
 }
 @media (max-width: 27rem) { .settings { grid-template-columns: 1fr 1fr; } }
 
-.previs-3d { margin-block: .65rem 1rem; padding: clamp(.65rem, 2vw, 1.05rem); border: 1px solid var(--line); border-radius: .5rem; background: #0e1621; scroll-margin-block-start: 1rem; }
+.previs-3d { margin-block: .65rem 1rem; padding: .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #0e1621; scroll-margin-block-start: 1rem; }
 .previs-3d-heading, .previs-3d-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
-.previs-3d-heading { gap: .25rem .6rem; margin-bottom: .55rem; }
-.previs-3d-heading h2 { margin: .15rem 0 0; font-size: clamp(1.25rem, 2vw, 1.65rem); }
+.previs-3d-heading { gap: .2rem .55rem; margin-bottom: .4rem; }
+.previs-3d-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .55rem; }
+.previs-3d-heading h2 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.previs-3d-open-view { display: none; }
+.previs-3d-dialog { inline-size: min(70rem, 100% - .75rem); max-block-size: calc(100% - .75rem); padding: .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #0e1621; color: inherit; overscroll-behavior: contain; }
+.previs-3d-dialog::backdrop { background: rgb(8 13 20 / .8); }
 .previs-3d-label { margin: 0; color: var(--muted); font: .72rem/1.4 ui-monospace, monospace; letter-spacing: .075em; text-transform: uppercase; }
-.previs-3d-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .65rem; max-inline-size: max(15rem, calc((100svh - 27rem) * 32 / 9)); }
+.previs-3d [data-previs-content] { display: grid; align-items: start; gap: .4rem; }
+.previs-3d-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: .4rem; max-inline-size: max(15rem, calc((100svh - 29rem) * 32 / 9)); }
 .previs-3d figure { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .35rem; background: #111720; }
-.previs-3d figcaption { padding: .4rem .55rem; border-bottom: 1px solid var(--line); background: #080d14; }
+.previs-3d figcaption { padding: .25rem .45rem; border-bottom: 1px solid var(--line); background: #080d14; }
 .previs-3d canvas { display: block; width: 100%; }
 .previs-3d-stage canvas { aspect-ratio: 16 / 9; cursor: grab; touch-action: none; }
 .previs-3d-stage canvas:focus-visible { outline-offset: -3px; }
 .previs-3d-stage canvas[data-dragging] { cursor: grabbing; }
 .previs-3d-shot canvas { aspect-ratio: 16 / 9; height: auto; }
 .previs-3d-shot:has([data-warning]) { border-color: #ff6979; }
-.previs-3d-checks { display: grid; align-content: start; gap: .3rem; margin-top: .65rem; padding: .55rem .65rem; border: 1px solid var(--line); border-left: 3px solid #677b8d; border-radius: .25rem; background: #080d14; color: var(--muted); font-size: .82rem; }
+.previs-3d-notes { display: grid; gap: .3rem; }
+.previs-3d-checks { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .45rem; padding: .3rem .45rem; border: 1px solid var(--line); border-left: 3px solid #677b8d; border-radius: .25rem; background: #080d14; color: var(--muted); font-size: .78rem; }
 .previs-3d-checks:has([data-face]:not([hidden]), [data-wall]:not([hidden])) { border-left-color: #ff6979; }
 .previs-3d :is([data-face], [data-wall], [data-error]) { color: #ff8795; }
 .previs-3d :is([data-face], [data-wall]) { font-weight: 700; }
-.previs-3d-controls { display: grid; gap: .65rem; padding-top: .8rem; }
-.previs-3d-controls .hint { margin: 0; line-height: 1.5; }
-.previs-3d-group { display: flex; flex-wrap: wrap; gap: .4rem; }
-.previs-3d-transform label { flex: 0 1 5rem; min-inline-size: 3.75rem; }
-.previs-3d-transform label:first-child { flex-basis: 6.5rem; }
-.previs-3d-transform input[type="range"] { display: block; width: 100%; margin: .35rem 0 0; accent-color: var(--accent); }
-.previs-3d button { min-height: 2.65rem; padding: .35rem .65rem; font-size: .82rem; }
+.previs-3d-controls { display: grid; gap: .35rem; padding: 0; }
+.previs-3d :is(.previs-3d-controls, .previs-3d-notes) .hint { margin: 0; font-size: .75rem; line-height: 1.35; }
+.previs-3d-controls .previs-3d-row { gap: .3rem .5rem; }
+.previs-3d-group { display: flex; flex-wrap: wrap; gap: .3rem; }
+.previs-3d-transform { display: grid; grid-template-columns: minmax(4.5rem, 1.4fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: .4rem; }
+.previs-3d-transform:has([data-scale-control][hidden]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.previs-3d-transform label { min-inline-size: 0; font-size: .76rem; }
+.previs-3d-transform input[type="number"] { display: block; min-inline-size: 0; min-block-size: 1.85rem; margin-top: .15rem; padding: .2rem .35rem; font-size: .85rem; }
+.previs-3d-transform input[type="range"] { display: block; width: 100%; margin: .2rem 0 0; accent-color: var(--accent); }
+.previs-3d button { min-height: 2rem; padding: .2rem .45rem; font-size: .8rem; }
 .previs-3d button[aria-pressed="true"] { border-color: var(--accent); background: #2d2019; color: #ffbc96; }
-.previs-3d-timeline { display: grid; grid-template-columns: minmax(8rem, 1.45fr) minmax(7rem, 1fr); align-items: center; gap: .65rem; padding: .55rem; border: 1px solid var(--line); border-radius: .35rem; background: #080d14; }
-.previs-3d-frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+.previs-3d-timeline { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(6.25rem, 1fr); align-items: center; gap: .4rem; padding: .3rem; border: 1px solid var(--line); border-radius: .35rem; background: #080d14; }
+.previs-3d-frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
 .previs-3d-frames button { border-color: var(--line); background: #141e29; color: var(--muted); font-family: ui-monospace, monospace; }
 .previs-3d-frames button:hover:not(:disabled) { border-color: var(--accent); background: #2d2019; }
 .previs-3d .previs-3d-height { display: block; margin: 0; color: var(--muted); font-size: .76rem; }
 .previs-3d-height span { float: right; font: .72rem/1.4 ui-monospace, monospace; }
-.previs-3d-height input { display: block; width: 100%; margin: .35rem 0 0; accent-color: var(--accent); }
-.previs-3d-status { margin: .65rem 0 0; }
-.previs-3d-apply { border-top: 1px solid var(--line); padding-top: .65rem; }
+.previs-3d-height input { display: block; width: 100%; margin: .15rem 0 0; accent-color: var(--accent); }
+.previs-3d-status { margin: 0; }
+.previs-3d-apply { display: grid; grid-template-columns: max-content minmax(0, 1fr); border-top: 1px solid var(--line); padding-top: .3rem; }
+@media (max-width: 43rem), (max-height: 38rem) {
+  .previs-3d-open-view { display: inline-block; }
+}
+@media (min-width: 43rem), (min-width: 32rem) and (max-height: 30rem) {
+  .previs-3d [data-previs-content] { grid-template: "views controls" auto "notes controls" 1fr / minmax(0, 1fr) minmax(0, 1.2fr); gap: .4rem .65rem; }
+  .previs-3d-views { grid-area: views; }
+  .previs-3d-controls { grid-area: controls; }
+  .previs-3d-notes { grid-area: notes; }
+  .previs-3d-status { grid-column: 1 / -1; }
+}
 @media (max-width: 26rem), (max-height: 30rem) {
   .intro { column-gap: .4rem; padding-block: .4rem; }
   .intro .eyebrow, .previs-3d-heading .previs-3d-label { font-size: .625rem; letter-spacing: .04em; }
@@ -262,7 +281,6 @@ footer span { color: var(--accent); }
   .studio #models .model > :is(small[lang="en"], .model-cost) { font-size: .85rem; }
   .previs-3d { margin-block-start: .5rem; padding-block: .55rem; }
   .previs-3d-heading { margin-bottom: .35rem; }
-  .previs-3d-heading > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .65rem; }
   .previs-3d-views { max-inline-size: 18rem; }
 }
 @media (min-width: 32rem) and (max-height: 25rem) {
@@ -270,4 +288,9 @@ footer span { color: var(--accent); }
   .previs-3d-views { max-inline-size: 14rem; }
   .previs-3d figcaption { padding: .2rem .25rem; font-size: .625rem; letter-spacing: 0; }
 }
-@media (max-width: 22rem) { .previs-3d-timeline { grid-template-columns: 1fr; } }
+@media (max-width: 26rem) {
+  .previs-3d button { padding-inline: .3rem; font-size: .74rem; }
+  .previs-3d-height span { float: none; }
+  .previs-3d-dialog .previs-3d-views { max-inline-size: 16rem; }
+  .previs-3d-dialog .previs-3d-notes { gap: .2rem; }
+}
