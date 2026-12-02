@@ -250,8 +250,54 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     object.position.y -= objectBounds.setFromObject(object).min.y;
   }
 
+  function createObject(type, horizontal, depth) {
+    const object = type === "person" ? subject.clone() : box(scene, [.6, 1.2, .5], [horizontal, .6, depth], 0x85888d);
+    if (type === "person") {
+      object.position.set(horizontal, 0, depth);
+      object.rotation.set(0, 0, 0);
+      scene.add(object);
+    }
+    objectAngles.set(object, { x: 0, y: 0, z: 0 });
+    return object;
+  }
+
   return {
     resize, render, checkPath, setStageView,
+    snapshot() {
+      return {
+        frames: frames.map(({ position, rotation }) => ({ position: position.toArray(), rotation: rotation.toArray() })),
+        objects: [...objectAngles].map(([object, angles]) => ({
+          type: object === subject ? "subject" : object.isMesh ? "shape" : "person",
+          position: object.position.toArray(), scale: object.scale.toArray(), angles: { ...angles },
+        })),
+        nextSpawn, backOfStage,
+      };
+    },
+    restore(state) {
+      for (const object of objectAngles.keys()) {
+        if (object === subject) continue;
+        scene.remove(object);
+        objectAngles.delete(object);
+        if (object.isMesh) {
+          object.geometry.dispose();
+          object.material.dispose();
+        }
+      }
+      frames.forEach(({ position, rotation }, index) => {
+        position.fromArray(state.frames[index].position);
+        rotation.fromArray(state.frames[index].rotation);
+      });
+      for (const { type, position, scale, angles } of state.objects) {
+        const object = type === "subject" ? subject : createObject(type, position[0], position[2]);
+        object.position.fromArray(position);
+        object.scale.fromArray(scale);
+        object.rotation.set(...[angles.x, angles.y, angles.z].map(degrees => THREE.MathUtils.degToRad(degrees % 360)));
+        objectAngles.set(object, { ...angles });
+      }
+      nextSpawn = state.nextSpawn;
+      backOfStage = state.backOfStage;
+      resize();
+    },
     addObject(type) {
       let horizontal, depth;
       do {
@@ -263,15 +309,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
         backOfStage = depth - 2;
         resize();
       }
-      let object;
-      if (type === "person") {
-        object = subject.clone();
-        object.position.set(horizontal, 0, depth);
-        object.rotation.set(0, 0, 0);
-        scene.add(object);
-      } else object = box(scene, [.6, 1.2, .5], [horizontal, .6, depth], 0x85888d);
-      objectAngles.set(object, { x: 0, y: 0, z: 0 });
-      return object;
+      return createObject(type, horizontal, depth);
     },
     objectAngles: object => objectAngles.get(stageObject(object)),
     scaleShape(shape, percent, axis) {

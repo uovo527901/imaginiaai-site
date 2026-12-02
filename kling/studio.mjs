@@ -583,30 +583,44 @@ const previs3dToggle = byId("previs-3d-toggle");
 const previs3dPanel = byId("previs-3d");
 const previs3dContent = previs3dPanel.querySelector("[data-previs-content]");
 let previs3dStarted = false;
+let restorePrevis3d;
 
-function applyStageRecording(recording) {
-  const pending = recording.then(clip => {
+function applyStageRecording(recording, fromStandalone = false) {
+  const pending = recording.then(result => {
     if (pendingStage !== pending) return pendingStage ?? appliedStage;
     pendingStage = undefined;
-    if (!clip) return undefined;
-    appliedStage = { clip, controller: new AbortController(), encodes: new Map() };
+    if (!result) return undefined;
+    const { clip, state } = result;
+    appliedStage = { clip, state, controller: new AbortController(), encodes: new Map() };
+    if (fromStandalone) restorePrevis3d?.(state);
     return appliedStage;
   });
   pendingStage = pending;
+  return pending;
 }
 
 window.addEventListener("message", ({ origin, source, data, ports }) => {
-  if (origin !== location.origin || source?.opener !== window || data?.type !== "previs-3d:apply" || ports.length !== 1) return;
+  if (origin !== location.origin || source?.opener !== window || ports.length !== 1) return;
   const [port] = ports;
-  applyStageRecording(new Promise(resolve => {
-    const finish = clip => {
-      clearTimeout(timeout);
+  if (data?.type === "previs-3d:read") {
+    port.postMessage(appliedStage?.state ?? null);
+    port.close();
+  } else if (data?.type === "previs-3d:apply") {
+    const recording = new Promise(resolve => {
+      const timeout = setTimeout(() => {
+        port.close();
+        resolve();
+      }, 15_000);
+      port.onmessage = ({ data: result }) => {
+        clearTimeout(timeout);
+        resolve(result?.clip instanceof Blob && result.clip.size && result.state ? result : undefined);
+      };
+    });
+    void applyStageRecording(recording, true).then(() => {
+      port.postMessage(null);
       port.close();
-      resolve(clip);
-    };
-    const timeout = setTimeout(finish, 15_000);
-    port.onmessage = ({ data: clip }) => finish(clip instanceof Blob && clip.size ? clip : undefined);
-  }));
+    });
+  }
 });
 
 async function loadPrevis3d() {
@@ -615,7 +629,7 @@ async function loadPrevis3d() {
   previs3dContent.innerHTML = '<p role="status">Loading 3D Previs…</p>';
   try {
     const { mountPrevis3d } = await import("./previs-3d.mjs");
-    mountPrevis3d(previs3dContent, () => applyStageRecording);
+    restorePrevis3d = mountPrevis3d(previs3dContent, () => applyStageRecording, { initialStage: appliedStage?.state });
   } catch {
     previs3dContent.innerHTML = '<p role="alert">Could not open 3D Previs. Check your connection and make sure WebGL 2 is enabled, then reload the Studio.</p>';
   }
