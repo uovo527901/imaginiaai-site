@@ -1,23 +1,6 @@
-import { mobileDeepLLanguages } from "../mobile-home-languages.mjs";
-
-function defaultLanguage(language) {
-  if (!document.referrer) return language;
-  const referrer = new URL(document.referrer);
-  const homeLanguage = referrer.searchParams.get("deepl");
-  return referrer.origin === window.location.origin && ["/", "/index.html"].includes(referrer.pathname) &&
-    Object.hasOwn(mobileDeepLLanguages, homeLanguage) ? homeLanguage : language;
-}
-
-export function setupPromptTranslation(prompt, language, translate, onTranslation) {
-  const target = document.getElementById("prompt-translation-language");
+export function setupPromptTranslation(prompt, translate, onTranslation) {
   const button = document.getElementById("prompt-translate");
   const status = document.getElementById("prompt-translation-status");
-  for (const [code, [name]] of Object.entries(mobileDeepLLanguages)) {
-    const option = new Option(name, code);
-    option.lang = code;
-    target.add(option);
-  }
-  target.value = defaultLanguage(language);
 
   let pending;
   let lastTranslation;
@@ -35,21 +18,15 @@ export function setupPromptTranslation(prompt, language, translate, onTranslatio
     lastTranslation = undefined;
     report();
   });
-  target.addEventListener("change", () => {
-    cancel();
-    report();
-  });
   button.addEventListener("click", async () => {
     if (pending) return;
     const visible = prompt.value;
-    const selected = target.value;
-    const previous = visible === lastTranslation?.text ? lastTranslation : undefined;
-    const original = previous?.original ?? visible.trim();
+    const original = visible.trim();
     if (!original || original.length > 1500) {
       report("프롬프트를 1~1,500자로 입력해 주세요.");
       return;
     }
-    if (selected === previous?.language) {
+    if (visible === lastTranslation) {
       report("프롬프트 번역을 완료했습니다.");
       return;
     }
@@ -64,11 +41,11 @@ export function setupPromptTranslation(prompt, language, translate, onTranslatio
         cache: "no-store",
         credentials: "omit",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: original, language: selected }),
+        body: JSON.stringify({ prompt: original }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
       });
       const result = await response.json();
-      if (controller.signal.aborted || prompt.value !== visible || target.value !== selected) return;
+      if (controller.signal.aborted || prompt.value !== visible) return;
       if (result?.error === "translation-length") {
         report("번역 결과가 1,500자를 넘습니다. 프롬프트를 줄인 후 다시 시도해 주세요.");
         return;
@@ -76,7 +53,7 @@ export function setupPromptTranslation(prompt, language, translate, onTranslatio
       const text = result?.translation;
       if (!response.ok || typeof text !== "string" || !text.trim() || text.length > 1500) throw new Error("translation");
       prompt.value = text;
-      lastTranslation = { original, text, language: selected };
+      lastTranslation = text;
       onTranslation();
       report("프롬프트 번역을 완료했습니다.");
     } catch {

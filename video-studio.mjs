@@ -116,13 +116,13 @@ function fail(code, detail) {
 
 async function action(name, args = {}) {
   const fallback = name === "video.status" ? "status" : name === "video.access" ? "access" : "submit";
-  const studioSubmission = name === "video.generate" && args.studio === true;
+  const videoSubmission = name === "video.generate";
   try {
     const response = await fetch("/actions", {
       method: "POST", credentials: "same-origin", cache: "no-store",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: name, args }),
-      signal: AbortSignal.timeout(studioSubmission ? 25_000 : 18_000),
+      signal: AbortSignal.timeout(videoSubmission ? 25_000 : 18_000),
     });
     const body = await response.json().catch(() => null);
     if (!response.ok || !body?.ok) {

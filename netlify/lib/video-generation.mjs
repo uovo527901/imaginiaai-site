@@ -128,7 +128,7 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   if (blenderCamera !== undefined && !blenderMotion) return reply(400, "reference", "The Blender camera path is invalid. Upload it again before generating.");
   return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
     const scenePrompt = blenderMotion || stagePrevis ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
-    const text = studio ? await englishVideoPrompt(scenePrompt || "Animate the input photo.") : prompt;
+    const text = scenePrompt ? await englishVideoPrompt(scenePrompt) : "Animate the input photo.";
     if (!text) return null;
     const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${blenderMotion ? ` ${blenderMotion}` : ""}`;
     if (referenceBytes) {
