@@ -241,6 +241,7 @@ footer span { color: var(--accent); }
 .previs-3d :is([data-face], [data-wall], [data-error]) { color: #ff8795; }
 .previs-3d :is([data-face], [data-wall]) { font-weight: 700; }
 .previs-3d-controls { display: grid; gap: .35rem; padding: 0; }
+.previs-3d-controls .previs-3d-control-title { grid-column: 1 / -1; font-size: 1rem; font-weight: 700; }
 .previs-3d :is(.previs-3d-controls, .previs-3d-notes) .hint { margin: 0; font-size: .75rem; line-height: 1.35; }
 .previs-3d-controls .previs-3d-row { gap: .3rem .5rem; }
 .previs-3d-group { display: flex; flex-wrap: wrap; gap: .3rem; }
