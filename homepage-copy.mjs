@@ -1,7 +1,40 @@
 const columns = { en: 0, ja: 1, zh: 2, fr: 3 };
 
+const heroTaglineSource = "상상이 영화가 되다";
+const heroTaglines = {
+  en: "Imagination becomes cinema.",
+  ja: "想像が映画になる",
+  zh: "想象化为电影",
+  fr: "L’imagination devient cinéma.",
+  ar: "الخيال يصبح سينما",
+  bg: "Въображението се превръща в кино.",
+  cs: "Představivost se mění ve film.",
+  da: "Fantasi bliver til film.",
+  de: "Fantasie wird zum Film.",
+  el: "Η φαντασία γίνεται κινηματογράφος.",
+  es: "La imaginación se convierte en cine.",
+  et: "Kujutlusvõimest saab film.",
+  fi: "Mielikuvitus muuttuu elokuvaksi.",
+  hu: "A képzeletből film lesz.",
+  id: "Imajinasi menjadi film.",
+  it: "L’immaginazione diventa cinema.",
+  lt: "Vaizduotė virsta kinu.",
+  lv: "Iztēle pārtop filmā.",
+  nb: "Fantasi blir til film.",
+  nl: "Verbeelding wordt film.",
+  pl: "Wyobraźnia staje się filmem.",
+  pt: "A imaginação vira cinema.",
+  ro: "Imaginația devine film.",
+  ru: "Воображение становится кино.",
+  sk: "Predstavivosť sa mení na film.",
+  sl: "Domišljija postane film.",
+  sv: "Fantasi blir till film.",
+  tr: "Hayal gücü sinemaya dönüşür.",
+  uk: "Уява стає кіно.",
+  vi: "Trí tưởng tượng hóa thành phim.",
+};
+
 const phrases = new Map(`
-상상이 영화가 되다|Let your imagination run free and create something cinematic.|想像力を自由に広げて、映画のような感覚を作ってみましょう|尽情发挥想象力，创作具有电影感的作品|Laissez libre cours à votre imagination et créez des vidéos dignes du cinéma.
 toastai 체험하기|Try toastai|toastaiを試す|体验 toastai|Essayer toastai
 스튜디오로 이동했어요 — 아래에서 내 이미지를 업로드하세요.|You’re in the studio. Upload your image below.|スタジオに移動しました。下から画像をアップロードしてください。|已进入工作室，请在下方上传图片。|Vous êtes dans le studio. Importez votre image ci-dessous.
 AI Video Generator · 다크 테마 #060B12|AI Video Generator · Dark theme #060B12|AIビデオジェネレーター · ダークテーマ #060B12|AI 视频生成器 · 深色主题 #060B12|Générateur vidéo IA · Thème sombre #060B12
@@ -425,6 +458,9 @@ export function applySiteLanguage(language, deepLCopy = null) {
 export function homeText(language, source, values = {}, deepLCopy = mobileCopy) {
   if (typeof source !== "string") return source;
   const key = source.trim();
+  if (key === heroTaglineSource) {
+    return Object.hasOwn(heroTaglines, language) ? source.replace(key, () => heroTaglines[language]) : source;
+  }
   const translated = deepLCopy && Object.hasOwn(deepLCopy, key) ? deepLCopy[key] : phrases.get(key)?.[columns[language]];
   const text = translated === undefined ? source : source.replace(key, () => translated);
   return text.replace(/\{(\w+)\}/g, (token, name) => values[name] ?? token);
