@@ -215,8 +215,6 @@ footer span { color: var(--accent); }
 .previs-3d-controls .hint { margin: 0; line-height: 1.5; }
 .previs-3d-group { display: flex; flex-wrap: wrap; gap: .4rem; }
 .previs-3d-transform label { flex: 0 1 5rem; min-inline-size: 3.75rem; }
-.previs-3d-transform label:first-child { flex-basis: 6.5rem; }
-.previs-3d-transform input[type="range"] { display: block; width: 100%; margin: .35rem 0 0; accent-color: var(--accent); }
 .previs-3d button { min-height: 2.65rem; padding: .35rem .65rem; font-size: .82rem; }
 .previs-3d button[aria-pressed="true"] { border-color: var(--accent); background: #2d2019; color: #ffbc96; }
 .previs-3d-timeline { display: grid; grid-template-columns: minmax(8rem, 1.45fr) minmax(7rem, 1fr); align-items: center; gap: .65rem; padding: .55rem; border: 1px solid var(--line); border-radius: .35rem; background: #080d14; }
