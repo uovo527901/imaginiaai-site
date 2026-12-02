@@ -142,9 +142,9 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
         <label>Z (°)<input type="number" step="any" data-rotation="z" disabled></label>
         <div class="previs-3d-axis-scales" role="group" aria-label="도형 크기 (%)" data-axis-scales hidden>
           <strong class="previs-3d-control-title">스케일 (크기)</strong>
-          <label>X (%)<input type="number" min="25" max="300" step="1" data-axis-scale="x" disabled></label>
-          <label>Y (%)<input type="number" min="25" max="300" step="1" data-axis-scale="z" disabled></label>
-          <label>Z (%)<input type="number" min="25" max="300" step="1" data-axis-scale="y" disabled></label>
+          <label>X (%)<input type="number" min="25" step="1" data-axis-scale="x" disabled></label>
+          <label>Y (%)<input type="number" min="25" step="1" data-axis-scale="z" disabled></label>
+          <label>Z (%)<input type="number" min="25" step="1" data-axis-scale="y" disabled></label>
         </div>
       </div>
       <div class="previs-3d-row previs-3d-apply" lang="ko">
@@ -249,7 +249,11 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     axisScales.hidden = !canScale;
     for (const input of axisScaleInputs) {
       input.disabled = !canScale;
-      if (canScale) input.value = Math.round(object.scale[input.dataset.axisScale] * 100);
+      if (canScale) {
+        const { axisScale: axis } = input.dataset;
+        input.max = scene.maxScalePercent(object, axis);
+        input.value = Math.round(object.scale[axis] * 100);
+      }
     }
     for (const input of rotationInputs) {
       input.disabled = !angles;

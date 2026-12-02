@@ -4,6 +4,7 @@ import { createTransformHandles } from "./previs-transform-handles.mjs";
 export const shotWidth = 640;
 export const shotHeight = 360;
 const shotAspect = shotWidth / shotHeight;
+const gridSize = 12;
 const wallPosition = new THREE.Vector3(2.25, 1.25, .9);
 const wallSize = new THREE.Vector3(.22, 2.5, 5.6);
 const stageTarget = new THREE.Vector3(0, .35, .5);
@@ -42,7 +43,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   scene.add(keyLight);
   const floor = box(scene, [12, .08, 12], [0, -.06, .5], 0x242a32);
   floor.material.color.multiplyScalar(.65);
-  const grid = new THREE.GridHelper(12, 24, 0x454f5d, 0x313843);
+  const grid = new THREE.GridHelper(gridSize, 24, 0x454f5d, 0x313843);
   grid.position.z = .5;
   scene.add(grid);
   const wall = box(scene, wallSize.toArray(), wallPosition.toArray(), 0x656a70);
@@ -264,6 +265,11 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     object.position.y -= objectBounds.setFromObject(object).min.y;
   }
 
+  function maxScalePercent(shape, axis) {
+    const dimension = { x: "width", y: "height", z: "depth" }[axis];
+    return Math.floor(gridSize * 100 / shape.geometry.parameters[dimension]);
+  }
+
   function createObject(type, horizontal, depth) {
     const object = type === "person" ? subject.clone() : box(scene, [.6, 1.2, .5], [horizontal, .6, depth], 0x85888d);
     if (type === "person") {
@@ -339,8 +345,9 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     objectAngles: object => objectAngles.get(stageObject(object)),
     affectsPath: object => object === "camera" || object === "subject" || object === wall,
     startTransform: handles.start,
+    maxScalePercent,
     scaleShape(shape, axis, percent) {
-      shape.scale[axis] = THREE.MathUtils.clamp(Math.round(percent), 25, 300) / 100;
+      shape.scale[axis] = THREE.MathUtils.clamp(Math.round(percent), 25, maxScalePercent(shape, axis)) / 100;
       groundObject(shape);
     },
     rotateObject(selection, axis, degrees) {
