@@ -26,6 +26,8 @@ const studioText = copyCatalog(`
 🎤 음성으로 입력|🎤 Voice input|🎤 音声入力|🎤 语音输入|🎤 Saisie vocale
 마이크를 여는 중…|Opening microphone…|マイクを起動しています…|正在开启麦克风…|Activation du micro…
 듣고 있어요… 다시 누르면 멈춥니다.|Listening… Press again to stop.|聞き取っています… もう一度押すと停止します。|正在聆听… 再按一次即可停止。|Écoute en cours… Appuyez à nouveau pour arrêter.
+녹음 중… 다시 누르면 멈춥니다.|Recording… Press again to stop.|録音中… もう一度押すと停止します。|正在录音… 再按一次即可停止。|Enregistrement… Appuyez à nouveau pour arrêter.
+자동으로 다시 듣려면 브라우저의 사이트 설정에서 마이크를 계속 허용해 주세요.|To resume automatically, allow the microphone for this site in your browser settings.|自動で再開するには、ブラウザーのサイト設定でマイクを常に許可してください。|如需自动恢复，请在浏览器的网站设置中持续允许麦克风访问。|Pour reprendre automatiquement, autorisez le micro pour ce site dans les paramètres du navigateur.
 음성 입력을 마무리하는 중…|Finishing voice input…|音声入力を終了しています…|正在结束语音输入…|Fin de la saisie vocale…
 이 브라우저에서는 음성 입력을 사용할 수 없습니다. Chrome 또는 iPhone의 Safari에서 시도해 주세요.|Voice input is unavailable here. Try Chrome, or Safari on iPhone.|ここでは音声入力を利用できません。Chrome または iPhone の Safari でお試しください。|此处无法使用语音输入。请尝试 Chrome 或 iPhone 上的 Safari。|La saisie vocale est indisponible ici. Essayez Chrome ou Safari sur iPhone.
 기기와 브라우저 설정에서 마이크 및 음성 인식 권한을 허용한 뒤 다시 시도해 주세요.|Allow microphone and speech recognition access in your device and browser settings, then try again.|端末とブラウザーの設定でマイクと音声認識を許可してから、もう一度お試しください。|请在设备和浏览器设置中允许使用麦克风和语音识别，然后重试。|Autorisez le micro et la reconnaissance vocale dans les réglages de votre appareil et de votre navigateur, puis réessayez.
