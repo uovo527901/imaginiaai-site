@@ -197,6 +197,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   let selectedObject = "camera";
   let viewTime = 0;
   let activePointer;
+  let orbitOrigin;
   let transformDrag;
   let operation;
   let deferredStage;
@@ -270,6 +271,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   function finishDrag() {
     if (activePointer !== undefined && stage.hasPointerCapture(activePointer)) stage.releasePointerCapture(activePointer);
     activePointer = undefined;
+    orbitOrigin = undefined;
     transformDrag = undefined;
     scene.endDrag();
     stage.removeAttribute("data-dragging");
@@ -312,7 +314,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     update();
   });
   top.addEventListener("click", () => {
-    if (transformDrag) finishDrag();
+    if (transformDrag || orbitOrigin) finishDrag();
     const topDown = top.getAttribute("aria-pressed") === "false";
     top.setAttribute("aria-pressed", String(topDown));
     scene.setStageView(topDown);
@@ -366,8 +368,21 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     });
   }
 
+  stage.addEventListener("mousedown", event => {
+    if (event.button === 1) event.preventDefault();
+  });
   stage.addEventListener("pointerdown", event => {
-    if (operation || !event.isPrimary || event.button !== 0) return;
+    if (operation || !event.isPrimary) return;
+    if (event.button === 1 && event.pointerType === "mouse") {
+      event.preventDefault();
+      if (activePointer !== undefined || scene.startTransform(event) || scene.pickObject(event, selectedFrame)) return;
+      orbitOrigin = { x: event.clientX, y: event.clientY };
+      activePointer = event.pointerId;
+      stage.setPointerCapture(activePointer);
+      stage.setAttribute("data-dragging", "");
+      return;
+    }
+    if (event.button !== 0 || orbitOrigin) return;
     const handle = scene.startTransform(event);
     const object = handle ? selectedObject : scene.startDrag(event, selectedFrame);
     if (!object) return;
@@ -396,6 +411,17 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   });
   stage.addEventListener("pointermove", event => {
     if (event.pointerId !== activePointer) return;
+    if (orbitOrigin) {
+      if (!(event.buttons & 4)) return finishDrag();
+      const horizontal = event.clientX - orbitOrigin.x;
+      const vertical = event.clientY - orbitOrigin.y;
+      if (!horizontal && !vertical) return;
+      orbitOrigin.x = event.clientX;
+      orbitOrigin.y = event.clientY;
+      if (top.getAttribute("aria-pressed") === "true") top.setAttribute("aria-pressed", "false");
+      scene.orbitStage(horizontal, vertical, selectedObject);
+      return;
+    }
     if ((transformDrag ? transformDrag(event) : scene.drag(event, selectedObject, selectedFrame)) === false) return;
     objectChanged();
   });
