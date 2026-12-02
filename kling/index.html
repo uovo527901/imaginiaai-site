@@ -16,24 +16,39 @@
     <a href="/" class="back">홈페이지로 돌아가기</a>
   </header>
   <main>
-    <aside class="previs-promo" lang="en" aria-label="3D Previs announcement">
-      <p><strong>NEW: 3D Previs</strong> - Block your camera first, then generate 10s video! Free 2s preview.</p>
-      <a class="previs-promo-link" href="#previs-tutorial">Watch Tutorial</a>
-      <button class="previs-promo-close" type="button" aria-label="Dismiss 3D Previs announcement">×</button>
-    </aside>
     <div class="intro">
       <p class="eyebrow" lang="en">toastai / Image to Video AI</p>
       <h1>영상 스튜디오<span>.</span></h1>
       <p>사진 한 장을 올리고 원하는 움직임을 적어 주세요.</p>
     </div>
-    <form id="studio" class="workbench studio">
-      <fieldset id="model-select">
-        <legend>모델 선택</legend>
-        <div class="model-modes">
+    <div class="workbench studio studio-setup">
+      <fieldset id="model-select" aria-labelledby="model-select-label">
+        <legend>
+          <span id="model-select-label">모델 선택</span>
           <button id="auto-model" type="button" aria-pressed="true">자동</button>
-        </div>
+          <button id="model-details" type="button" aria-expanded="false" aria-controls="models">모델 정보</button>
+        </legend>
         <div id="models"></div>
       </fieldset>
+      <div class="access">
+        <p id="connection" class="connection" role="status">스튜디오에 연결하는 중…</p>
+        <a id="admin-link" href="/admin-users.html#login-box" hidden>관리자 로그인</a>
+        <button id="retry-access" type="button" hidden>다시 연결</button>
+      </div>
+    </div>
+    <section id="previs-3d" class="previs-3d" lang="en" aria-label="3D Previs 무대 셋팅장" tabindex="-1">
+      <header class="previs-3d-heading">
+        <div><p class="previs-3d-label">3D Previs · STUDIO / CAMERA BLOCKING</p><h2 lang="ko">무대 셋팅장</h2></div>
+        <span class="previs-3d-label">2 SEC · 16:9</span>
+      </header>
+      <div data-previs-content></div>
+    </section>
+    <aside class="previs-promo" lang="en" aria-label="3D Previs announcement">
+      <p><strong>NEW: 3D Previs</strong> - Block your camera first, then generate 10s video! Free 2s preview.</p>
+      <a class="previs-promo-link" href="#previs-tutorial">Watch Tutorial</a>
+      <button class="previs-promo-close" type="button" aria-label="Dismiss 3D Previs announcement">×</button>
+    </aside>
+    <form id="studio" class="workbench studio">
       <fieldset id="inputs" class="controls">
         <div class="studio-input-card">
           <div id="model-summary" hidden>
@@ -115,19 +130,7 @@
           </ol>
         </section>
       </fieldset>
-      <div class="access">
-        <p id="connection" class="connection" role="status">스튜디오에 연결하는 중…</p>
-        <a id="admin-link" href="/admin-users.html#login-box" hidden>관리자 로그인</a>
-        <button id="retry-access" type="button" hidden>다시 연결</button>
-      </div>
     </form>
-    <section id="previs-3d" class="previs-3d" lang="en" aria-label="3D Previs 무대 셋팅장" tabindex="-1">
-      <header class="previs-3d-heading">
-        <div><p class="previs-3d-label">3D Previs · STUDIO / CAMERA BLOCKING</p><h2 lang="ko">무대 셋팅장</h2></div>
-        <span class="previs-3d-label">2 SEC · 16:9</span>
-      </header>
-      <div data-previs-content></div>
-    </section>
     <section class="result" aria-labelledby="output-title">
       <h2 id="output-title">생성 결과</h2>
       <p id="preview-model" class="hint" aria-live="polite"></p>

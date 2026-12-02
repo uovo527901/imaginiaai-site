@@ -9,6 +9,7 @@ import { mountBlenderUploads } from "./blender-uploads.mjs";
 const studioText = copyCatalog(`
 무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
 무료 3회 가능, 1 크레딧|3 free attempts, 1 credit|無料で3回まで、1クレジット|可免费使用 3 次，1 积分|3 essais gratuits, 1 crédit
+모델 정보|Model details|モデル情報|模型详情|Détails des modèles
 선택됨|Selected|選択済み|已选择|Sélectionné
 지금 선택한 모델: {model}|Currently selected model: {model}|選択中のモデル: {model}|当前所选模型：{model}|Modèle sélectionné : {model}
 오디오 켜짐|Audio on|音声あり|音频开启|Audio activé
@@ -149,6 +150,9 @@ function setSelection(value, moveToForm = false) {
 }
 
 autoModel.addEventListener("click", () => setSelection("auto"));
+byId("model-details").addEventListener("click", ({ currentTarget }) => {
+  currentTarget.setAttribute("aria-expanded", String(currentTarget.getAttribute("aria-expanded") === "false"));
+});
 prompt.addEventListener("input", updateControls);
 durations.addEventListener("change", updateControls);
 ratios.addEventListener("change", updateControls);
