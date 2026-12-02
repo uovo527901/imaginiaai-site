@@ -157,7 +157,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 :is(.studio-input-card, .previs-camera, .previs-tutorial, .previs-guide, .result[aria-labelledby="output-title"]) { padding: var(--studio-card-padding); }
 :is(.studio #models .model, .studio-input-card, .previs-camera, .previs-tutorial, .previs-guide, .result[aria-labelledby="output-title"]) { inline-size: 100%; min-inline-size: 0; min-block-size: var(--studio-card-min-height); }
 .studio #inputs { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; padding: 0; }
-.studio-input-card > .previs-3d { max-inline-size: 44rem; }
 .result h2 { margin-top: .25rem; }
 .result p { line-height: 1.5; color: var(--muted); }
 .result p[data-error] { color: #ffb499; }
@@ -194,17 +193,16 @@ footer span { color: var(--accent); }
 }
 @media (max-width: 27rem) { .settings { grid-template-columns: 1fr 1fr; } }
 
-#previs-3d-toggle[aria-expanded="true"] { border-color: var(--accent); color: #ffbc96; }
-.previs-3d { margin-block: 1rem; padding: clamp(.65rem, 2vw, 1.05rem); border: 1px solid var(--line); border-radius: .5rem; background: #0e1621; }
+.previs-3d { margin-block: 1rem; padding: clamp(.65rem, 2vw, 1.05rem); border: 1px solid var(--line); border-radius: .5rem; background: #0e1621; scroll-margin-block-start: 1rem; }
 .previs-3d-heading, .previs-3d-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
 .previs-3d-heading { margin-bottom: .85rem; }
 .previs-3d-heading h2 { margin: .2rem 0 0; }
 .previs-3d-label { margin: 0; color: var(--muted); font: .72rem/1.4 ui-monospace, monospace; letter-spacing: .075em; text-transform: uppercase; }
-.previs-3d-views { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: .65rem; }
+.previs-3d-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; gap: .65rem; }
 .previs-3d figure { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .35rem; background: #111720; }
 .previs-3d figcaption { padding: .4rem .55rem; border-bottom: 1px solid var(--line); background: #080d14; }
 .previs-3d canvas { display: block; width: 100%; }
-.previs-3d-stage canvas { aspect-ratio: 4 / 3; cursor: grab; touch-action: none; }
+.previs-3d-stage canvas { aspect-ratio: 16 / 9; cursor: grab; touch-action: none; }
 .previs-3d-stage canvas:focus-visible { outline-offset: -3px; }
 .previs-3d-stage canvas[data-dragging] { cursor: grabbing; }
 .previs-3d-shot canvas { aspect-ratio: 16 / 9; height: auto; }
@@ -216,7 +214,8 @@ footer span { color: var(--accent); }
 .previs-3d-controls { display: grid; gap: .65rem; padding-top: .8rem; }
 .previs-3d-controls .hint { margin: 0; line-height: 1.5; }
 .previs-3d-group { display: flex; flex-wrap: wrap; gap: .4rem; }
-.previs-3d-rotation label { flex: 0 1 5rem; min-inline-size: 3.75rem; }
+.previs-3d-transform label { flex: 0 1 5rem; min-inline-size: 3.75rem; }
+.previs-3d-transform label:first-child { flex-basis: 6.5rem; }
 .previs-3d button { min-height: 2.65rem; padding: .35rem .65rem; font-size: .82rem; }
 .previs-3d button[aria-pressed="true"] { border-color: var(--accent); background: #2d2019; color: #ffbc96; }
 .previs-3d-timeline { display: grid; grid-template-columns: minmax(8rem, 1.45fr) minmax(7rem, 1fr); align-items: center; gap: .65rem; padding: .55rem; border: 1px solid var(--line); border-radius: .35rem; background: #080d14; }
@@ -227,5 +226,9 @@ footer span { color: var(--accent); }
 .previs-3d-height span { float: right; font: .72rem/1.4 ui-monospace, monospace; }
 .previs-3d-height input { display: block; width: 100%; margin: .35rem 0 0; accent-color: var(--accent); }
 .previs-3d-status { margin: .65rem 0 0; }
-@media (max-width: 34rem) { .previs-3d-views { grid-template-columns: 1fr; } }
+.previs-3d-apply { border-top: 1px solid var(--line); padding-top: .65rem; }
+@media (max-width: 42rem) {
+  .previs-3d-views { grid-template-columns: minmax(0, 1fr); }
+  .previs-3d .previs-3d-stage { width: 85%; }
+}
 @media (max-width: 22rem) { .previs-3d-timeline { grid-template-columns: 1fr; } }

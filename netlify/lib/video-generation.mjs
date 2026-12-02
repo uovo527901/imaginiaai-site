@@ -122,26 +122,31 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const reference = studio ? args.previs : undefined;
   const referenceBytes = reference === undefined ? null : previsBytes(reference);
   if (reference !== undefined && !referenceBytes) return reply(400, "reference", "The Previs MP4 is invalid. Record the preview again before generating.");
+  const stagePrevis = studio && args.stagePrevis === true && !!referenceBytes;
   const blenderCamera = studio ? args.blenderCamera : undefined;
   const blenderMotion = blenderCamera === undefined ? null : cameraGuide(blenderCamera);
   if (blenderCamera !== undefined && !blenderMotion) return reply(400, "reference", "The Blender camera path is invalid. Upload it again before generating.");
   return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
-    const scenePrompt = blenderMotion ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
+    const scenePrompt = blenderMotion || stagePrevis ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
     const text = studio ? await englishVideoPrompt(scenePrompt || "Animate the input photo.") : prompt;
     if (!text) return null;
     const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${blenderMotion ? ` ${blenderMotion}` : ""}`;
     if (referenceBytes) {
-      const motion = "Use the reference video only for its camera path. Match the direction, framing changes, and relative timing throughout the full shot. Do not copy the reference video's mockup, grid, or background. Use the input photo for the subject and scene.";
+      const motion = stagePrevis
+        ? "Use the 3D Previs video as the guide for camera motion and staging. Match its camera path, framing and relative timing over the full shot. Keep the people and props in the reference positions, with the same relative sizes and orientations. Treat the gray people and shapes as blocking stand-ins, not as the desired appearance. Use the input photo for the subject and scene appearance, and do not reproduce the grid or mockup materials. Follow the video if another camera instruction conflicts."
+        : "Use the reference video only for its camera path. Match the direction, framing changes, and relative timing throughout the full shot. Do not copy the reference video's mockup, grid, or background. Use the input photo for the subject and scene.";
       if (modelId === magiModel) {
         const asset = await uploadMagiReference(keys.magi, referenceBytes).catch(() => { throw new PrevisReferenceError(); });
         return magiPayload(args.image, `${safePrompt} ${motion}`, { duration, ratio }, asset);
       }
       const aspect_ratio = ratio === "original" ? "auto" : ratio;
+      const referenceGuide = stagePrevis ? "Use @Video1 as the camera-motion and staging reference." : "Use @Video1 as the camera-motion reference.";
       if (modelId === "seedance-2.5") {
         const { image_url, ...settings } = models.get(modelId).payload(args.image, duration);
-        return { ...settings, aspect_ratio, task: "reference", image_urls: [image_url], video_urls: [reference], prompt: `${safePrompt} Use @Image1 as the starting composition. Use @Video1 as the camera-motion reference. ${motion}` };
+        const photoGuide = stagePrevis ? "Use @Image1 for the subject and scene appearance." : "Use @Image1 as the starting composition.";
+        return { ...settings, aspect_ratio, task: "reference", image_urls: [image_url], video_urls: [reference], prompt: `${safePrompt} ${photoGuide} ${referenceGuide} ${motion}` };
       }
-      return { start_image_url: args.image, video_urls: [reference], prompt: `${safePrompt} Use @Video1 as the camera-motion reference. ${motion}`,
+      return { start_image_url: args.image, video_urls: [reference], prompt: `${safePrompt} ${referenceGuide} ${motion}`,
         aspect_ratio, duration, resolution: option.settings.resolution, hdr: false, keep_audio: true };
     }
     return modelId === magiModel ? magiPayload(args.image, safePrompt, { duration, ratio }) : { ...models.get(modelId).payload(args.image, duration), prompt: safePrompt };
