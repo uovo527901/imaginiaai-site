@@ -274,8 +274,10 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       return object;
     },
     objectAngles: object => objectAngles.get(stageObject(object)),
-    scaleShape(shape, percent) {
-      shape.scale.setScalar(THREE.MathUtils.clamp(Math.round(percent), 25, 300) / 100);
+    scaleShape(shape, percent, axis) {
+      const scale = THREE.MathUtils.clamp(Math.round(percent), 25, 300) / 100;
+      if (axis) shape.scale[axis] = scale;
+      else shape.scale.setScalar(scale);
       groundObject(shape);
     },
     rotateObject(selection, axis, degrees) {
