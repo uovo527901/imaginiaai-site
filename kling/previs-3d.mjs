@@ -191,6 +191,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   let selectedObject = "camera";
   let viewTime = 0;
   let activePointer;
+  let transformDrag;
   let operation;
   let deferredStage;
   let hasAppliedStage = false;
@@ -233,11 +234,12 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
 
   function objectChanged() {
     markStageEdited();
-    if (selectedObject === "camera" || selectedObject === "subject") update();
+    if (scene.affectsPath(selectedObject)) update();
     else draw(viewTime);
   }
 
   function selectObject(object) {
+    if (transformDrag && object !== selectedObject) finishDrag();
     selectedObject = object;
     for (const button of objectButtons) button.setAttribute("aria-pressed", String(button.dataset.object === object));
     const angles = scene.objectAngles(object);
@@ -258,6 +260,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   function finishDrag() {
     if (activePointer !== undefined && stage.hasPointerCapture(activePointer)) stage.releasePointerCapture(activePointer);
     activePointer = undefined;
+    transformDrag = undefined;
     stage.removeAttribute("data-dragging");
   }
 
@@ -298,6 +301,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     update();
   });
   top.addEventListener("click", () => {
+    if (transformDrag) finishDrag();
     const topDown = top.getAttribute("aria-pressed") === "false";
     top.setAttribute("aria-pressed", String(topDown));
     scene.setStageView(topDown);
@@ -352,9 +356,26 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
 
   stage.addEventListener("pointerdown", event => {
     if (operation || !event.isPrimary || event.button !== 0) return;
-    const object = scene.startDrag(event, selectedFrame);
+    const handle = scene.startTransform(event);
+    const object = handle ? selectedObject : scene.startDrag(event, selectedFrame);
     if (!object) return;
     selectObject(object);
+    if (handle) {
+      const { kind, axis } = handle;
+      const scale = kind === "scale";
+      const input = scale ? axisScaleInputs.find(input => input.dataset.axisScale === axis)
+        : rotationInputs.find(input => input.dataset.rotation === axis);
+      const initial = input.valueAsNumber;
+      transformDrag = next => {
+        const value = Math.round(initial + handle.delta(next));
+        const amount = scale ? Math.min(Number(input.max), Math.max(Number(input.min), value)) : value;
+        if (amount === input.valueAsNumber) return false;
+        if (scale) scene.scaleShape(object, axis, amount);
+        else scene.rotateObject(object, axis, amount);
+        input.value = amount;
+        return true;
+      };
+    }
     activePointer = event.pointerId;
     stage.setPointerCapture(activePointer);
     stage.setAttribute("data-dragging", "");
@@ -363,7 +384,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   });
   stage.addEventListener("pointermove", event => {
     if (event.pointerId !== activePointer) return;
-    scene.drag(event, selectedObject, selectedFrame);
+    if ((transformDrag ? transformDrag(event) : scene.drag(event, selectedObject, selectedFrame)) === false) return;
     objectChanged();
   });
   for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
