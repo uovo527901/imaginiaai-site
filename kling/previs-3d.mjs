@@ -132,7 +132,13 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
         </div>
         <div class="previs-3d-group">
           <button class="previs-secondary" type="button" data-add-object="person" lang="ko">+ 사람 추가</button>
-          <button class="previs-secondary" type="button" data-add-object="shape" lang="ko">+ 도형 추가</button>
+          <button class="previs-secondary" type="button" popovertarget="previs-3d-shapes" lang="ko">+ 도형 추가</button>
+          <div id="previs-3d-shapes" class="previs-3d-shape-picker" popover role="group" aria-label="추가할 도형" lang="ko">
+            <button class="previs-secondary" type="button" data-add-object="wall">벽</button>
+            <button class="previs-secondary" type="button" data-add-object="shape">상자</button>
+            <button class="previs-secondary" type="button" data-add-object="door-wall">문 있는 벽</button>
+            <button class="previs-secondary" type="button" data-add-object="window-wall">창문 있는 벽</button>
+          </div>
         </div>
       </div>
       <div class="previs-3d-group previs-3d-transform" role="group" aria-label="도형 크기 및 회전" lang="ko" hidden>
@@ -318,6 +324,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     update();
   });
   for (const button of panel.querySelectorAll("[data-add-object]")) button.addEventListener("click", () => {
+    button.closest("[popover]")?.hidePopover();
     finishDrag();
     selectObject(scene.addObject(button.dataset.addObject));
     markStageEdited();

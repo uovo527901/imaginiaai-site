@@ -245,6 +245,17 @@ footer span { color: var(--accent); }
 .previs-3d :is(.previs-3d-controls, .previs-3d-notes) .hint { margin: 0; font-size: .75rem; line-height: 1.35; }
 .previs-3d-controls .previs-3d-row { gap: .3rem .5rem; }
 .previs-3d-group { display: flex; flex-wrap: wrap; gap: .3rem; }
+.previs-3d-shape-picker {
+  display: none;
+  position-area: block-end span-inline-start;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  padding: .3rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  background: #080d14;
+  color: inherit;
+}
+.previs-3d-shape-picker:popover-open { display: grid; gap: .25rem; }
 .previs-3d-transform { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: .4rem; }
 .previs-3d-transform label { min-inline-size: 0; font-size: .76rem; }
 .previs-3d-transform input[type="number"] { display: block; min-inline-size: 0; min-block-size: 1.85rem; margin-top: .15rem; padding: .2rem .35rem; font-size: .85rem; }
