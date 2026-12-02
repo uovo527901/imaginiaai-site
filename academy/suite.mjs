@@ -1,6 +1,7 @@
 import { academyText } from './academy-copy.mjs';
 import { cardCopyFields, readCardCopy } from './card-copy.mjs';
 import { cardDurationSeconds, formatCardDuration } from './card-duration.mjs';
+import './card-media.mjs';
 import { features, inspirationCategories, inspirationPages, inspirationPageForSlot, inspirationPageSize, quickLinks, tools } from './cards.mjs';
 import { guides } from './guides.mjs';
 import { academyVideoUrl, createAcademyAdminDialog, createAcademyVideoDialogs, getAcademyVideoState, saveAcademyCards } from './video-dialogs.mjs';
@@ -55,9 +56,13 @@ function linkFor(card, className, origin, page = 1) {
   return link;
 }
 
-function thumbnail(card, className) {
+function thumbnail(card, className, viewOnly = false) {
   const frame = element('div', className);
   const image = element('img');
+  if (viewOnly) {
+    frame.setAttribute('data-academy-card-media', '');
+    image.draggable = false;
+  }
   image.alt = '';
   image.loading = 'lazy';
   image.decoding = 'async';
@@ -98,8 +103,8 @@ function lessonTrigger(card, className, origin, dialogs, page) {
 }
 
 function videoThumbnail(card, className, playable = true) {
-  if (!card.videoId) return thumbnail(card, className);
-  const frame = thumbnail({ image: academyVideoUrl(card.videoId, 'poster') }, `${className} video-card-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`);
+  if (!card.videoId) return thumbnail(card, className, true);
+  const frame = thumbnail({ image: academyVideoUrl(card.videoId, 'poster') }, `${className} video-card-image ${card.ratio === '9:16' ? 'portrait' : 'landscape'}`, true);
   if (!playable) return frame;
   const play = element('span', 'video-play-mark');
   play.setAttribute('aria-hidden', 'true');

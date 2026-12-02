@@ -83,6 +83,8 @@ img { display: block; max-width: 100%; }
 .feature-image, .inspiration-image, .guide-image { position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 16 / 9; background: radial-gradient(ellipse at 68% 26%, #4d4164, #292434); }
 .feature-image { border-radius: .9rem .9rem 0 0; }
 .feature-image img, .inspiration-image img, .guide-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+[data-academy-card-media] { -webkit-touch-callout: none; }
+[data-academy-card-media] img { pointer-events: none; }
 .feature-card:hover img, .inspiration-card:hover img { transform: scale(1.045); }
 .feature-label { position: absolute; top: .65rem; left: .65rem; padding: .35rem .47rem; border: 1px solid #ffffff29; border-radius: .32rem; background: #171320dc; color: #f4edf9; font: 500 .62rem/1 var(--mono); letter-spacing: .08em; }
 .feature-body { padding: .84rem 2.8rem .95rem .95rem; }

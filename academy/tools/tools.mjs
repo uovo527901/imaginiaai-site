@@ -1,6 +1,7 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from '../../site-language.mjs';
 import { accessMessage, canGenerateVideo, loadVideoAccess, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from '../../video-studio.mjs';
 import { academyText } from '../academy-copy.mjs';
+import '../card-media.mjs';
 import { tools } from '../cards.mjs';
 import { aspectRatios, dubLanguages, lightStyles, toolOptions, uploadChunkBytes, uploadFormats } from '../tool-config.mjs';
 import { academyVideoUrl, createAcademyAdminDialog, getAcademyVideoState } from '../video-dialogs.mjs';
