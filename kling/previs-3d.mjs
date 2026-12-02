@@ -112,7 +112,7 @@ export function mountPrevis3d(panel, onApply) {
         <button class="previs-secondary" type="button" data-add-object="shape" lang="ko">+ 도형 추가</button>
       </div>
       <div class="previs-3d-group previs-3d-transform" role="group" aria-label="도형 크기 및 회전" lang="ko" hidden>
-        <label>크기 (%)<input type="number" min="25" max="300" step="1" data-scale disabled></label>
+        <label data-scale-control hidden>크기 (%) <span data-scale-value aria-hidden="true"></span><input type="range" min="25" max="300" step="1" data-scale disabled></label>
         <label>X (°)<input type="number" step="any" data-rotation="x" disabled></label>
         <label>Y (°)<input type="number" step="any" data-rotation="y" disabled></label>
         <label>Z (°)<input type="number" step="any" data-rotation="z" disabled></label>
@@ -141,7 +141,9 @@ export function mountPrevis3d(panel, onApply) {
   const objectButtons = [...panel.querySelectorAll("[data-object]")];
   const transformGroup = find(".previs-3d-transform");
   const rotationInputs = [...transformGroup.querySelectorAll("[data-rotation]")];
+  const scaleControl = find("[data-scale-control]");
   const scaleInput = find("[data-scale]");
+  const scaleValue = find("[data-scale-value]");
   const applyStatus = find("[data-apply-status]");
   const moves = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15] };
   let selectedFrame = 0;
@@ -186,13 +188,22 @@ export function mountPrevis3d(panel, onApply) {
     draw(selectedFrame);
   }
 
+  function objectChanged() {
+    markStageEdited();
+    if (selectedObject === "camera" || selectedObject === "subject") update();
+    else draw(viewTime);
+  }
+
   function selectObject(object) {
     selectedObject = object;
     for (const button of objectButtons) button.setAttribute("aria-pressed", String(button.dataset.object === object));
-    const angles = scene.shapeAngles(object);
+    const angles = scene.objectAngles(object);
+    const canScale = object.isMesh === true;
     transformGroup.hidden = !angles;
-    scaleInput.disabled = !angles;
-    if (angles) scaleInput.value = Math.round(selectedObject.scale.x * 100);
+    transformGroup.setAttribute("aria-label", canScale ? "도형 크기 및 회전" : "사람 회전");
+    scaleControl.hidden = !canScale;
+    scaleInput.disabled = !canScale;
+    if (canScale) scaleValue.textContent = scaleInput.value = Math.round(object.scale.x * 100);
     for (const input of rotationInputs) {
       input.disabled = !angles;
       if (angles) input.value = angles[input.dataset.rotation];
@@ -239,37 +250,29 @@ export function mountPrevis3d(panel, onApply) {
     update();
   });
   for (const button of panel.querySelectorAll("[data-add-object]")) button.addEventListener("click", () => {
-    const shape = scene.addObject(button.dataset.addObject);
-    if (shape) {
-      finishDrag();
-      selectObject(shape);
-    }
+    finishDrag();
+    selectObject(scene.addObject(button.dataset.addObject));
     markStageEdited();
     draw(viewTime);
   });
   scaleInput.addEventListener("input", () => {
-    const percent = scaleInput.valueAsNumber;
-    if (operation || !scene.shapeAngles(selectedObject) || !Number.isFinite(percent)) return;
+    if (operation || !selectedObject.isMesh) return;
     finishDrag();
-    scene.scaleShape(selectedObject, percent);
-    markStageEdited();
-    draw(viewTime);
-  });
-  scaleInput.addEventListener("blur", () => {
-    if (scene.shapeAngles(selectedObject)) scaleInput.value = Math.round(selectedObject.scale.x * 100);
+    scene.scaleShape(selectedObject, scaleInput.valueAsNumber);
+    scaleValue.textContent = scaleInput.value;
+    objectChanged();
   });
   for (const input of rotationInputs) {
     const { rotation: axis } = input.dataset;
     input.addEventListener("input", () => {
       const degrees = input.valueAsNumber;
-      if (operation || !scene.shapeAngles(selectedObject) || !Number.isFinite(degrees)) return;
+      if (operation || !scene.objectAngles(selectedObject) || !Number.isFinite(degrees)) return;
       finishDrag();
-      scene.rotateShape(selectedObject, axis, degrees);
-      markStageEdited();
-      draw(viewTime);
+      scene.rotateObject(selectedObject, axis, degrees);
+      objectChanged();
     });
     input.addEventListener("blur", () => {
-      const angles = scene.shapeAngles(selectedObject);
+      const angles = scene.objectAngles(selectedObject);
       if (angles) input.value = angles[axis];
     });
     input.addEventListener("keydown", event => {
@@ -291,20 +294,17 @@ export function mountPrevis3d(panel, onApply) {
   stage.addEventListener("pointermove", event => {
     if (event.pointerId !== activePointer) return;
     scene.drag(event, selectedObject, selectedFrame);
-    markStageEdited();
-    if (scene.shapeAngles(selectedObject)) draw(selectedFrame);
-    else update();
+    objectChanged();
   });
   for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
     stage.addEventListener(name, event => { if (event.pointerId === activePointer) finishDrag(); });
   }
   stage.addEventListener("keydown", event => {
     const move = moves[event.key];
-    if (!move || operation || scene.shapeAngles(selectedObject)) return;
+    if (!move || operation || selectedObject.isMesh) return;
     event.preventDefault();
     scene.nudge(selectedObject, selectedFrame, ...move);
-    markStageEdited();
-    update();
+    objectChanged();
   });
 
   async function runPath(mode) {
