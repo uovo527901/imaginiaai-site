@@ -1,7 +1,7 @@
 const columns = { en: 0, ja: 1, zh: 2, fr: 3 };
 
 const phrases = new Map(`
-상상력을 마음껏 펼쳐 영화 같은 느낌을 만들어보세요|Let your imagination run free and create something cinematic.|想像力を自由に広げて、映画のような感覚を作ってみましょう|尽情发挥想象力，创作具有电影感的作品|Laissez libre cours à votre imagination et créez des vidéos dignes du cinéma.
+상상이 영화가 되다|Let your imagination run free and create something cinematic.|想像力を自由に広げて、映画のような感覚を作ってみましょう|尽情发挥想象力，创作具有电影感的作品|Laissez libre cours à votre imagination et créez des vidéos dignes du cinéma.
 toastai 체험하기|Try toastai|toastaiを試す|体验 toastai|Essayer toastai
 스튜디오로 이동했어요 — 아래에서 내 이미지를 업로드하세요.|You’re in the studio. Upload your image below.|スタジオに移動しました。下から画像をアップロードしてください。|已进入工作室，请在下方上传图片。|Vous êtes dans le studio. Importez votre image ci-dessous.
 AI Video Generator · 다크 테마 #060B12|AI Video Generator · Dark theme #060B12|AIビデオジェネレーター · ダークテーマ #060B12|AI 视频生成器 · 深色主题 #060B12|Générateur vidéo IA · Thème sombre #060B12
