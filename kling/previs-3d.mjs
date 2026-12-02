@@ -111,6 +111,10 @@ export function mountPrevis3d(panel) {
           <button type="button" data-export>Export 3D Previs as MP4</button>
         </div>
       </div>
+      <div class="previs-3d-group">
+        <button class="previs-secondary" type="button" data-add-object="person" lang="ko">+ 사람 추가</button>
+        <button class="previs-secondary" type="button" data-add-object="shape" lang="ko">+ 도형 추가</button>
+      </div>
     </fieldset>
     <p class="hint previs-3d-status" data-status role="status" hidden></p>`;
 
@@ -200,6 +204,10 @@ export function mountPrevis3d(panel) {
   find("[data-aim]").addEventListener("click", () => {
     scene.aimAt(selectedFrame);
     update();
+  });
+  for (const button of panel.querySelectorAll("[data-add-object]")) button.addEventListener("click", () => {
+    scene.addObject(button.dataset.addObject);
+    draw(viewTime);
   });
 
   stage.addEventListener("pointerdown", event => {

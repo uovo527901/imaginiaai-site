@@ -55,6 +55,8 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     box(subject, [.14, .56, .2], [side * .34, 1.08, 0], 0x85888d);
     box(subject, [.2, .78, .24], [side * .135, .4, 0], 0x74777c);
   }
+  const spawnColumns = [-1, 1, 0, -2, -3, -4];
+  let nextSpawn = 0;
   const faceBounds = [];
   for (const horizontal of [-.18, .18]) {
     for (const vertical of [-.19, .19]) {
@@ -223,6 +225,21 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
 
   return {
     resize, render, checkPath, setStageView,
+    addObject(type) {
+      let horizontal, depth;
+      do {
+        horizontal = spawnColumns[nextSpawn % spawnColumns.length];
+        depth = -.8 - Math.floor(nextSpawn / spawnColumns.length) * .9;
+        nextSpawn++;
+      } while (Math.hypot(horizontal - subject.position.x, depth - subject.position.z) < .85);
+      if (type === "person") {
+        const person = subject.clone();
+        person.position.set(horizontal, 0, depth);
+        scene.add(person);
+      } else {
+        box(scene, [.6, .6, .6], [horizontal, .3, depth], 0x85888d);
+      }
+    },
     aimAt: frameIndex => aimAtSubject(frames[frameIndex]),
     height: frameIndex => frames[frameIndex].position.y,
     setHeight: (frameIndex, height) => { frames[frameIndex].position.y = height; },
