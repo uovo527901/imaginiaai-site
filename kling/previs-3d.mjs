@@ -91,7 +91,7 @@ function mountStageView(panel) {
   });
 }
 
-export function mountPrevis3d(panel, beginApply, { standalone = false } = {}) {
+export function mountPrevis3d(panel, beginApply, { standalone = false, initialStage } = {}) {
   panel.innerHTML = `
     <div class="previs-3d-views">
       <figure class="previs-3d-stage">
@@ -193,7 +193,9 @@ export function mountPrevis3d(panel, beginApply, { standalone = false } = {}) {
   let viewTime = 0;
   let activePointer;
   let operation;
+  let deferredStage;
   let hasAppliedStage = false;
+  const appliedMessage = "적용했습니다. 스튜디오에서 Generate를 누르면 이 배치와 경로를 사용합니다.";
 
   function reportApply(message, error = false) {
     applyStatus.textContent = message;
@@ -267,6 +269,20 @@ export function mountPrevis3d(panel, beginApply, { standalone = false } = {}) {
     if (activePointer !== undefined && stage.hasPointerCapture(activePointer)) stage.releasePointerCapture(activePointer);
     activePointer = undefined;
     stage.removeAttribute("data-dragging");
+  }
+
+  function restoreStage(state) {
+    if (operation) {
+      deferredStage = state;
+      return;
+    }
+    finishDrag();
+    scene.restore(state);
+    selectObject("camera");
+    hasAppliedStage = true;
+    applyStatus.removeAttribute("data-dirty");
+    reportApply(appliedMessage);
+    update();
   }
 
   function refresh() {
@@ -393,8 +409,8 @@ export function mountPrevis3d(panel, beginApply, { standalone = false } = {}) {
       if (mode === "apply") {
         hasAppliedStage = true;
         applyStatus.removeAttribute("data-dirty");
-        reportApply("적용했습니다. 스튜디오에서 Generate를 누르면 이 배치와 경로를 사용합니다.");
-        return clip;
+        reportApply(appliedMessage);
+        return { clip, state: scene.snapshot() };
       }
       report("Encoding the 3D Previs MP4…");
       const mp4 = await encodePrevisMp4(clip, "standard", signal);
@@ -417,7 +433,11 @@ export function mountPrevis3d(panel, beginApply, { standalone = false } = {}) {
       operation = undefined;
       controls.disabled = false;
       viewTime = selectedFrame;
-      if (!panel.hidden) draw(viewTime);
+      if (deferredStage) {
+        const stageToRestore = deferredStage;
+        deferredStage = undefined;
+        restoreStage(stageToRestore);
+      } else if (!panel.hidden) draw(viewTime);
     }
   }
 
@@ -435,6 +455,10 @@ export function mountPrevis3d(panel, beginApply, { standalone = false } = {}) {
     });
   }
   new ResizeObserver(refresh).observe(stage);
-  scene.resize();
-  update();
+  if (initialStage) restoreStage(initialStage);
+  else {
+    scene.resize();
+    update();
+  }
+  return restoreStage;
 }
