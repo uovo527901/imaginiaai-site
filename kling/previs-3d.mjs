@@ -135,15 +135,14 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
         </div>
       </div>
       <div class="previs-3d-group previs-3d-transform" role="group" aria-label="도형 크기 및 회전" lang="ko" hidden>
-        <label data-scale-control hidden>크기 (%) <span data-scale-value aria-hidden="true"></span><input type="range" min="25" max="300" step="1" data-scale disabled></label>
         <label>X (°)<input type="number" step="any" data-rotation="x" disabled></label>
         <label>Y (°)<input type="number" step="any" data-rotation="y" disabled></label>
         <label>Z (°)<input type="number" step="any" data-rotation="z" disabled></label>
-        ${standalone ? `<div class="previs-3d-axis-scales" data-axis-scales hidden>
+        <div class="previs-3d-axis-scales" role="group" aria-label="도형 크기 (%)" data-axis-scales hidden>
           <label>X (%)<input type="number" min="25" max="300" step="1" data-axis-scale="x" disabled></label>
-          <label>Y (%)<input type="number" min="25" max="300" step="1" data-axis-scale="y" disabled></label>
-          <label>Z (%)<input type="number" min="25" max="300" step="1" data-axis-scale="z" disabled></label>
-        </div>` : ""}
+          <label>Y (%)<input type="number" min="25" max="300" step="1" data-axis-scale="z" disabled></label>
+          <label>Z (%)<input type="number" min="25" max="300" step="1" data-axis-scale="y" disabled></label>
+        </div>
       </div>
       <div class="previs-3d-row previs-3d-apply" lang="ko">
         <button type="button" data-apply>적용</button>
@@ -180,11 +179,8 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   const objectButtons = [...panel.querySelectorAll("[data-object]")];
   const transformGroup = find(".previs-3d-transform");
   const rotationInputs = [...transformGroup.querySelectorAll("[data-rotation]")];
-  const scaleControl = find("[data-scale-control]");
-  const scaleInput = find("[data-scale]");
-  const scaleValue = find("[data-scale-value]");
   const axisScales = find("[data-axis-scales]");
-  const axisScaleInputs = [...transformGroup.querySelectorAll("[data-axis-scale]")];
+  const axisScaleInputs = [...axisScales.querySelectorAll("[data-axis-scale]")];
   const applyButton = find("[data-apply]");
   const applyStatus = find("[data-apply-status]");
   const moves = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15] };
@@ -238,12 +234,6 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     else draw(viewTime);
   }
 
-  function updateScale(shape) {
-    const { x: width, y: height, z: depth } = shape.scale;
-    scaleInput.value = Math.round(width * 100);
-    scaleValue.textContent = width === height && width === depth ? scaleInput.value : "—";
-  }
-
   function selectObject(object) {
     selectedObject = object;
     for (const button of objectButtons) button.setAttribute("aria-pressed", String(button.dataset.object === object));
@@ -251,10 +241,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     const canScale = object.isMesh === true;
     transformGroup.hidden = !angles;
     transformGroup.setAttribute("aria-label", canScale ? "도형 크기 및 회전" : "사람 회전");
-    scaleControl.hidden = !canScale;
-    scaleInput.disabled = !canScale;
-    if (canScale) updateScale(object);
-    if (axisScales) axisScales.hidden = !canScale;
+    axisScales.hidden = !canScale;
     for (const input of axisScaleInputs) {
       input.disabled = !canScale;
       if (canScale) input.value = Math.round(object.scale[input.dataset.axisScale] * 100);
@@ -324,25 +311,22 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     markStageEdited();
     draw(viewTime);
   });
-  scaleInput.addEventListener("input", () => {
-    if (operation || !selectedObject.isMesh) return;
-    finishDrag();
-    scene.scaleShape(selectedObject, scaleInput.valueAsNumber);
-    updateScale(selectedObject);
-    for (const input of axisScaleInputs) input.value = scaleInput.value;
-    objectChanged();
-  });
   for (const input of axisScaleInputs) {
-    const axis = input.dataset.axisScale;
+    const { axisScale: axis } = input.dataset;
     input.addEventListener("input", () => {
-      if (operation || !selectedObject.isMesh || !Number.isFinite(input.valueAsNumber)) return;
+      const percent = input.valueAsNumber;
+      if (operation || !selectedObject.isMesh || !Number.isFinite(percent)) return;
       finishDrag();
-      scene.scaleShape(selectedObject, input.valueAsNumber, axis);
-      updateScale(selectedObject);
+      scene.scaleShape(selectedObject, axis, percent);
       objectChanged();
     });
     input.addEventListener("blur", () => {
       if (selectedObject.isMesh) input.value = Math.round(selectedObject.scale[axis] * 100);
+    });
+    input.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      input.blur();
     });
   }
   for (const input of rotationInputs) {

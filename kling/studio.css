@@ -244,11 +244,9 @@ footer span { color: var(--accent); }
 .previs-3d :is(.previs-3d-controls, .previs-3d-notes) .hint { margin: 0; font-size: .75rem; line-height: 1.35; }
 .previs-3d-controls .previs-3d-row { gap: .3rem .5rem; }
 .previs-3d-group { display: flex; flex-wrap: wrap; gap: .3rem; }
-.previs-3d-transform { display: grid; grid-template-columns: minmax(4.5rem, 1.4fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: .4rem; }
-.previs-3d-transform:has([data-scale-control][hidden]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.previs-3d-transform { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: .4rem; }
 .previs-3d-transform label { min-inline-size: 0; font-size: .76rem; }
 .previs-3d-transform input[type="number"] { display: block; min-inline-size: 0; min-block-size: 1.85rem; margin-top: .15rem; padding: .2rem .35rem; font-size: .85rem; }
-.previs-3d-transform input[type="range"] { display: block; width: 100%; margin: .2rem 0 0; accent-color: var(--accent); }
 .previs-3d button { min-height: 2rem; padding: .2rem .45rem; font-size: .8rem; }
 .previs-3d button[aria-pressed="true"] { border-color: var(--accent); background: #2d2019; color: #ffbc96; }
 .previs-3d-timeline { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(6.25rem, 1fr); align-items: center; gap: .4rem; padding: .3rem; border: 1px solid var(--line); border-radius: .35rem; background: #080d14; }
