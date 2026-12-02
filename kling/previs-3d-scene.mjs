@@ -1,11 +1,11 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
+import { createTransformHandles } from "./previs-transform-handles.mjs";
 
 export const shotWidth = 640;
 export const shotHeight = 360;
 const shotAspect = shotWidth / shotHeight;
 const wallPosition = new THREE.Vector3(2.25, 1.25, .9);
 const wallSize = new THREE.Vector3(.22, 2.5, 5.6);
-const wallBounds = new THREE.Box3().setFromCenterAndSize(wallPosition, wallSize).expandByScalar(.2);
 const stageTarget = new THREE.Vector3(0, .35, .5);
 const aimOffset = new THREE.Vector3(0, 1.08, 0);
 const guideLayer = 1;
@@ -45,7 +45,12 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   const grid = new THREE.GridHelper(12, 24, 0x454f5d, 0x313843);
   grid.position.z = .5;
   scene.add(grid);
-  box(scene, wallSize.toArray(), wallPosition.toArray(), 0x656a70);
+  const wall = box(scene, wallSize.toArray(), wallPosition.toArray(), 0x656a70);
+  const wallBounds = new THREE.Box3();
+  const wallInverse = new THREE.Matrix4();
+  const wallHalfSize = new THREE.Vector3();
+  const wallStart = new THREE.Vector3();
+  const wallEnd = new THREE.Vector3();
 
   const subject = new THREE.Group();
   scene.add(subject);
@@ -56,7 +61,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     box(subject, [.2, .78, .24], [side * .135, .4, 0], 0x74777c);
   }
   const spawnColumns = [-1, 1, 0, -2, -3, -4];
-  const objectAngles = new Map([[subject, { x: 0, y: 0, z: 0 }]]);
+  const objectAngles = new Map([[subject, { x: 0, y: 0, z: 0 }], [wall, { x: 0, y: 0, z: 0 }]]);
   const objectBounds = new THREE.Box3();
   const overviewPoint = new THREE.Vector3();
   let backOfStage = -5.5;
@@ -85,6 +90,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
 
   const stage = new THREE.OrthographicCamera(-6, 6, 5, -5, .1, 50);
   stage.layers.enable(guideLayer);
+  const handles = createTransformHandles(stageCanvas, stage);
   const shot = new THREE.PerspectiveCamera(43, shotAspect, .1, 35);
   const aim = new THREE.PerspectiveCamera();
   const target = new THREE.Vector3();
@@ -182,18 +188,25 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   }
 
   function hitsWall(start, end) {
-    if (wallBounds.containsPoint(start) || wallBounds.containsPoint(end)) return true;
-    ray.origin.copy(start);
-    ray.direction.subVectors(end, start);
+    wallStart.copy(start).applyMatrix4(wallInverse);
+    wallEnd.copy(end).applyMatrix4(wallInverse);
+    if (wallBounds.containsPoint(wallStart) || wallBounds.containsPoint(wallEnd)) return true;
+    ray.origin.copy(wallStart);
+    ray.direction.subVectors(wallEnd, wallStart);
     const length = ray.direction.length();
     if (!length) return false;
     ray.direction.divideScalar(length);
-    return !!ray.intersectBox(wallBounds, intersection) && intersection.distanceToSquared(start) <= length * length;
+    return !!ray.intersectBox(wallBounds, intersection) && intersection.distanceToSquared(wallStart) <= length * length;
   }
 
   function checkPath(selectedFrame) {
     subject.updateMatrixWorld();
-    let wall = false;
+    wall.updateMatrixWorld();
+    wallInverse.copy(wall.matrixWorld).invert();
+    wallHalfSize.setScalar(.2).divide(wall.scale).addScaledVector(wallSize, .5);
+    wallBounds.max.copy(wallHalfSize);
+    wallBounds.min.copy(wallHalfSize).negate();
+    let blockedByWall = false;
     for (const [index, line] of pathLines.entries()) {
       const start = frames[index].position;
       const end = frames[index + 1].position;
@@ -203,7 +216,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       positions.setXYZ(1, end.x, end.y, end.z);
       positions.needsUpdate = true;
       line.material.color.setHex(blocked ? 0xff5c6c : 0xf2a079);
-      wall ||= blocked;
+      blockedByWall ||= blocked;
     }
     for (const [index, marker] of markers.entries()) {
       marker.position.copy(frames[index].position);
@@ -211,9 +224,9 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     }
     for (let sample = 0; sample <= 120; sample++) {
       poseAt(sample / 60);
-      if (cropsFace()) return { face: true, wall };
+      if (cropsFace()) return { face: true, wall: blockedByWall };
     }
-    return { face: false, wall };
+    return { face: false, wall: blockedByWall };
   }
 
   function render(time, selectedObject) {
@@ -222,9 +235,10 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     rig.quaternion.copy(shot.quaternion);
     selection.visible = !!selectedObject;
     if (selection.visible) selection.setFromObject(stageObject(selectedObject));
+    handles.render(selectedObject?.isMesh ? selectedObject : undefined);
     stageRenderer.render(scene, stage);
     shotRenderer.render(scene, shot);
-    return cropsFace() || wallBounds.containsPoint(shot.position);
+    return cropsFace() || wallBounds.containsPoint(wallStart.copy(shot.position).applyMatrix4(wallInverse));
   }
 
   function pointRay(event) {
@@ -261,21 +275,33 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     return object;
   }
 
+  function snapshotTransform(object) {
+    return { position: object.position.toArray(), scale: object.scale.toArray(), angles: { ...objectAngles.get(object) } };
+  }
+
+  function restoreTransform(object, { position, scale, angles }) {
+    object.position.fromArray(position);
+    object.scale.fromArray(scale);
+    object.rotation.set(...[angles.x, angles.y, angles.z].map(degrees => THREE.MathUtils.degToRad(degrees % 360)));
+    objectAngles.set(object, { ...angles });
+  }
+
   return {
     resize, render, checkPath, setStageView,
     snapshot() {
       return {
         frames: frames.map(({ position, rotation }) => ({ position: position.toArray(), rotation: rotation.toArray() })),
-        objects: [...objectAngles].map(([object, angles]) => ({
+        objects: [...objectAngles.keys()].filter(object => object !== wall).map(object => ({
           type: object === subject ? "subject" : object.isMesh ? "shape" : "person",
-          position: object.position.toArray(), scale: object.scale.toArray(), angles: { ...angles },
+          ...snapshotTransform(object),
         })),
+        wall: snapshotTransform(wall),
         nextSpawn, backOfStage,
       };
     },
     restore(state) {
       for (const object of objectAngles.keys()) {
-        if (object === subject) continue;
+        if (object === subject || object === wall) continue;
         scene.remove(object);
         objectAngles.delete(object);
         if (object.isMesh) {
@@ -287,12 +313,11 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
         position.fromArray(state.frames[index].position);
         rotation.fromArray(state.frames[index].rotation);
       });
-      for (const { type, position, scale, angles } of state.objects) {
+      restoreTransform(wall, state.wall ?? { position: wallPosition.toArray(), scale: [1, 1, 1], angles: { x: 0, y: 0, z: 0 } });
+      for (const entry of state.objects) {
+        const { type, position } = entry;
         const object = type === "subject" ? subject : createObject(type, position[0], position[2]);
-        object.position.fromArray(position);
-        object.scale.fromArray(scale);
-        object.rotation.set(...[angles.x, angles.y, angles.z].map(degrees => THREE.MathUtils.degToRad(degrees % 360)));
-        objectAngles.set(object, { ...angles });
+        restoreTransform(object, entry);
       }
       nextSpawn = state.nextSpawn;
       backOfStage = state.backOfStage;
@@ -312,6 +337,8 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       return createObject(type, horizontal, depth);
     },
     objectAngles: object => objectAngles.get(stageObject(object)),
+    affectsPath: object => object === "camera" || object === "subject" || object === wall,
+    startTransform: handles.start,
     scaleShape(shape, axis, percent) {
       shape.scale[axis] = THREE.MathUtils.clamp(Math.round(percent), 25, 300) / 100;
       groundObject(shape);
@@ -353,6 +380,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
         }
       }
       if (!object) return;
+      if (object === wall) return wall;
       const position = objectPosition(object, frameIndex);
       dragPlane.constant = -position.y;
       if (!mouseRay.ray.intersectPlane(dragPlane, intersection)) return;
@@ -360,6 +388,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       return object;
     },
     drag(event, object, frameIndex) {
+      if (object === wall) return false;
       pointRay(event);
       if (!mouseRay.ray.intersectPlane(dragPlane, intersection)) return;
       moveTo(objectPosition(object, frameIndex), intersection.x + offset.x, intersection.z + offset.z);
