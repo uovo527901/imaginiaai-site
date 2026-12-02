@@ -581,18 +581,14 @@ ratios.addEventListener("change", clearPrevis);
 previsButton.addEventListener("click", runPrevis);
 const previs3dToggle = byId("previs-3d-toggle");
 const previs3dPanel = byId("previs-3d");
-const previs3dContent = previs3dPanel.querySelector("[data-previs-content]");
-let previs3dStarted = false;
-let restorePrevis3d;
 
-function applyStageRecording(recording, fromStandalone = false) {
+function applyStageRecording(recording) {
   const pending = recording.then(result => {
     if (pendingStage !== pending) return pendingStage ?? appliedStage;
     pendingStage = undefined;
     if (!result) return undefined;
     const { clip, state } = result;
     appliedStage = { clip, state, controller: new AbortController(), encodes: new Map() };
-    if (fromStandalone) restorePrevis3d?.(state);
     return appliedStage;
   });
   pendingStage = pending;
@@ -616,34 +612,14 @@ window.addEventListener("message", ({ origin, source, data, ports }) => {
         resolve(result?.clip instanceof Blob && result.clip.size && result.state ? result : undefined);
       };
     });
-    void applyStageRecording(recording, true).then(() => {
+    void applyStageRecording(recording).then(() => {
       port.postMessage(null);
       port.close();
     });
   }
 });
 
-async function loadPrevis3d() {
-  if (previs3dStarted) return;
-  previs3dStarted = true;
-  previs3dContent.innerHTML = '<p role="status">Loading 3D Previs…</p>';
-  try {
-    const { mountPrevis3d } = await import("./previs-3d.mjs");
-    restorePrevis3d = mountPrevis3d(previs3dContent, () => applyStageRecording, { initialStage: appliedStage?.state });
-  } catch {
-    previs3dContent.innerHTML = '<p role="alert">Could not open 3D Previs. Check your connection and make sure WebGL 2 is enabled, then reload the Studio.</p>';
-  }
-}
-
-const stageObserver = new IntersectionObserver(entries => {
-  if (!entries.some(entry => entry.isIntersecting)) return;
-  stageObserver.disconnect();
-  void loadPrevis3d();
-}, { rootMargin: "200px" });
-stageObserver.observe(previs3dPanel);
 previs3dToggle.addEventListener("click", () => {
-  stageObserver.disconnect();
-  void loadPrevis3d();
   previs3dPanel.focus({ preventScroll: true });
   previs3dPanel.scrollIntoView({ block: "start" });
 });

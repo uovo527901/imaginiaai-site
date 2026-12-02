@@ -217,7 +217,10 @@ footer span { color: var(--accent); }
 .previs-3d-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .55rem; }
 .previs-3d-heading :is(h1, h2) { margin: 0; font-size: clamp(1.15rem, 2vw, 1.45rem); }
 .previs-3d-heading :is(.previs-3d-label, h1, h2) { font-family: 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', ui-sans-serif, system-ui, sans-serif; font-weight: 700; }
-.previs-3d-launch { text-decoration: none; }
+.previs-3d-preview, .previs-3d-preview img { display: block; }
+.previs-3d-preview img { inline-size: 100%; block-size: auto; pointer-events: none; }
+.previs-3d-launch { display: inline-flex; align-items: center; min-block-size: 2.25rem; margin-block-start: .5rem; padding: .35rem .65rem; border-radius: .4rem; background: var(--accent); color: #170d0a; font-size: .85rem; font-weight: 750; text-decoration: none; }
+.previs-3d-launch:hover { background: #ff9a86; color: #170d0a; }
 .previs-3d-open-view { display: none; }
 .previs-3d-dialog { inline-size: min(70rem, 100% - .75rem); max-block-size: calc(100% - .75rem); padding: .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #0e1621; color: inherit; overscroll-behavior: contain; }
 .previs-3d-dialog::backdrop { background: rgb(8 13 20 / .8); }
