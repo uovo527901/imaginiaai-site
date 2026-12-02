@@ -104,6 +104,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
       </figure>
     </div>
     <fieldset class="previs-3d-controls" aria-label="3D Previs controls">
+      <div lang="ko"><strong class="previs-3d-control-title">이동 (위치)</strong> <span class="hint">X · Y · Z</span></div>
       <div class="previs-3d-row">
         <div class="previs-3d-group" role="group" aria-label="Object to move">
           <button class="previs-secondary" type="button" data-object="subject" aria-pressed="false">Person</button>
@@ -135,10 +136,12 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
         </div>
       </div>
       <div class="previs-3d-group previs-3d-transform" role="group" aria-label="도형 크기 및 회전" lang="ko" hidden>
+        <strong class="previs-3d-control-title">회전</strong>
         <label>X (°)<input type="number" step="any" data-rotation="x" disabled></label>
         <label>Y (°)<input type="number" step="any" data-rotation="y" disabled></label>
         <label>Z (°)<input type="number" step="any" data-rotation="z" disabled></label>
         <div class="previs-3d-axis-scales" role="group" aria-label="도형 크기 (%)" data-axis-scales hidden>
+          <strong class="previs-3d-control-title">스케일 (크기)</strong>
           <label>X (%)<input type="number" min="25" max="300" step="1" data-axis-scale="x" disabled></label>
           <label>Y (%)<input type="number" min="25" max="300" step="1" data-axis-scale="z" disabled></label>
           <label>Z (%)<input type="number" min="25" max="300" step="1" data-axis-scale="y" disabled></label>
