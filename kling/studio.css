@@ -50,16 +50,16 @@ legend span { margin-left: .45rem; color: var(--muted); }
   gap: .2rem .55rem;
   min-inline-size: 0;
   padding: .55rem .65rem;
+  border-color: #ff9b59;
   border-radius: .35rem;
   background: transparent;
   color: #f3f5f7;
   text-align: start;
   overflow-wrap: anywhere;
 }
-.studio #models .model:where(.model + .model) { border-inline-start-color: var(--line); }
-.studio #models .model:hover { border-color: #565d68; }
+.studio #models .model:hover { border-color: #ffbc96; }
 .studio #models .model:focus-visible { outline-offset: -3px; }
-.studio #models .model[aria-pressed="true"] { background: #e3f0ff; border-color: #2878ed; box-shadow: inset 0 0 0 2px #2878ed; color: #162f4d; }
+.studio #models .model[aria-pressed="true"] { background: #e3f0ff; border-color: #c45b19; box-shadow: inset 0 0 0 2px #c45b19; color: #162f4d; }
 .studio #models .model > strong { grid-area: title; font-size: 1rem; font-weight: 850; line-height: 1.15; }
 .studio #models .model > small[lang="en"] { grid-area: name; color: inherit; font-size: .95rem; font-weight: 750; line-height: 1.25; }
 .studio #models .model > small[lang="en"] + small { grid-area: description; font-size: .85rem; font-weight: 450; line-height: 1.35; }
@@ -214,6 +214,7 @@ footer span { color: var(--accent); }
 .previs-3d-heading { gap: .2rem .55rem; margin-bottom: .4rem; }
 .previs-3d-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .55rem; }
 .previs-3d-heading h2 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.previs-3d-heading :is(.previs-3d-label, h2) { font-family: 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', ui-sans-serif, system-ui, sans-serif; font-weight: 700; }
 .previs-3d-open-view { display: none; }
 .previs-3d-dialog { inline-size: min(70rem, 100% - .75rem); max-block-size: calc(100% - .75rem); padding: .6rem; border: 1px solid var(--line); border-radius: .5rem; background: #0e1621; color: inherit; overscroll-behavior: contain; }
 .previs-3d-dialog::backdrop { background: rgb(8 13 20 / .8); }
