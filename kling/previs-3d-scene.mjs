@@ -21,6 +21,42 @@ function box(parent, size, position, color) {
   return mesh;
 }
 
+function placeableWallGeometry(type) {
+  const width = 2.2, height = 2.5, depth = .22;
+  if (type === "wall") return new THREE.BoxGeometry(width, height, depth);
+
+  const left = -width / 2, right = width / 2, bottom = -height / 2, top = height / 2;
+  const profile = new THREE.Shape();
+  profile.moveTo(left, bottom);
+  if (type === "door-wall") {
+    const halfOpening = .54, lintel = bottom + 2.12;
+    profile.lineTo(-halfOpening, bottom);
+    profile.lineTo(-halfOpening, lintel);
+    profile.lineTo(halfOpening, lintel);
+    profile.lineTo(halfOpening, bottom);
+  }
+  profile.lineTo(right, bottom);
+  profile.lineTo(right, top);
+  profile.lineTo(left, top);
+  profile.closePath();
+
+  if (type === "window-wall") {
+    const halfOpening = .68, halfHeight = .52;
+    const opening = new THREE.Path();
+    opening.moveTo(-halfOpening, -halfHeight);
+    opening.lineTo(-halfOpening, halfHeight);
+    opening.lineTo(halfOpening, halfHeight);
+    opening.lineTo(halfOpening, -halfHeight);
+    opening.closePath();
+    profile.holes.push(opening);
+  }
+
+  const geometry = new THREE.ExtrudeGeometry(profile, { depth, bevelEnabled: false });
+  geometry.translate(0, 0, -depth / 2);
+  Object.assign(geometry.parameters, { width, height, depth });
+  return geometry;
+}
+
 function makeRenderer(canvas, options) {
   return new THREE.WebGLRenderer({ canvas, antialias: true, ...options });
 }
@@ -58,11 +94,11 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
 
   const subject = new THREE.Group();
   scene.add(subject);
-  const head = box(subject, [.36, .38, .34], [0, 1.63, 0], 0xa5a7aa);
-  box(subject, [.5, .61, .28], [0, 1.11, 0], 0x85888d);
+  const head = box(subject, [.36, .38, .34], [0, 1.63, 0], 0x5db9fb);
+  box(subject, [.5, .61, .28], [0, 1.11, 0], 0x318fea);
   for (const side of [-1, 1]) {
-    box(subject, [.14, .56, .2], [side * .34, 1.08, 0], 0x85888d);
-    box(subject, [.2, .78, .24], [side * .135, .4, 0], 0x74777c);
+    box(subject, [.14, .56, .2], [side * .34, 1.08, 0], 0x318fea);
+    box(subject, [.2, .78, .24], [side * .135, .4, 0], 0x2866ba);
   }
   const spawnColumns = [-1, 1, 0, -2, -3, -4];
   const objectAngles = new Map([[subject, { x: 0, y: 0, z: 0 }], [wall, { x: 0, y: 0, z: 0 }]]);
@@ -276,12 +312,21 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   }
 
   function createObject(type, horizontal, depth) {
-    const object = type === "person" ? subject.clone() : box(scene, [.6, 1.2, .5], [horizontal, .6, depth], 0x85888d);
+    let object;
     if (type === "person") {
+      object = subject.clone();
       object.position.set(horizontal, 0, depth);
       object.rotation.set(0, 0, 0);
       scene.add(object);
+    } else if (type === "wall" || type === "door-wall" || type === "window-wall") {
+      const geometry = placeableWallGeometry(type);
+      object = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: 0x656a70 }));
+      object.position.set(horizontal, geometry.parameters.height / 2, depth);
+      scene.add(object);
+    } else {
+      object = box(scene, [.6, 1.2, .5], [horizontal, .6, depth], 0x85888d);
     }
+    object.userData.previsType = type;
     objectAngles.set(object, { x: 0, y: 0, z: 0 });
     return object;
   }
@@ -303,7 +348,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       return {
         frames: frames.map(({ position, rotation }) => ({ position: position.toArray(), rotation: rotation.toArray() })),
         objects: [...objectAngles.keys()].filter(object => object !== wall).map(object => ({
-          type: object === subject ? "subject" : object.isMesh ? "shape" : "person",
+          type: object === subject ? "subject" : object.userData.previsType,
           ...snapshotTransform(object),
         })),
         wall: snapshotTransform(wall),
