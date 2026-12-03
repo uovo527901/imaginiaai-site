@@ -2753,7 +2753,7 @@ body{
   object-position:center;
 }
 
-@media (min-width:768px) and (hover:hover) and (pointer:fine){
+@media (min-width:768px) and (hover:hover) and (pointer:fine), (min-width:768px) and (any-pointer:none){
   .home-hero-background{
     position:relative;
   }
@@ -3437,14 +3437,15 @@ const homeNavbarLabels = {
 };
 
 const homeHeroClips = [
-  { src: "/hero-media/robot-battle.mp4", poster: "/hero-media/robot-battle.webp", fullBleed: true, aspectRatio: "1 / 1" },
-  { src: "/hero-media/highway-earthquake.mp4", fullBleed: true, aspectRatio: "1 / 1" },
-  { src: "/hero-media/helicopter-explosion.mp4", aspectRatio: "4 / 3" },
-  { src: "/hero-media/busan-tsunami.mp4", fullBleed: true, aspectRatio: "4 / 3" },
+  { src: "/hero-media/robot-battle.mp4", poster: "/hero-media/robot-battle.webp", fullBleed: true, aspectRatio: 1 },
+  { src: "/hero-media/highway-earthquake.mp4", fullBleed: true, aspectRatio: 1 },
+  { src: "/hero-media/helicopter-explosion.mp4", aspectRatio: 4 / 3 },
+  { src: "/hero-media/busan-tsunami.mp4", fullBleed: true, aspectRatio: 4 / 3 },
 ];
 
 function HomeHeroBackground() {
   const [clipIndex, setClipIndex] = Y.useState(0);
+  const [clipRatios, setClipRatios] = Y.useState({});
   const players = Y.useRef([]);
   const lastPlaybackTime = Y.useRef(0);
   const activeSlot = clipIndex % 2;
@@ -3465,7 +3466,7 @@ function HomeHeroBackground() {
       return t("div", {
         className: clip.fullBleed ? "absolute home-hero-video-viewport" : "absolute inset-0",
         "data-active": active ? "" : undefined,
-        style: { zIndex: active ? 1 : 0, "--home-hero-video-ratio": clip.aspectRatio },
+        style: { zIndex: active ? 1 : 0, "--home-hero-video-ratio": clipRatios[clip.src] ?? clip.aspectRatio },
         children: t("video", {
           ref: (video) => {
             players.current[slot] = video;
@@ -3483,6 +3484,12 @@ function HomeHeroBackground() {
           loop: true,
           playsInline: true,
           preload: "auto",
+          onResize: ({ currentTarget }) => {
+            const { videoWidth, videoHeight } = currentTarget;
+            if (!videoWidth || !videoHeight) return;
+            const ratio = videoWidth / videoHeight;
+            setClipRatios((ratios) => (ratios[clip.src] ?? clip.aspectRatio) === ratio ? ratios : { ...ratios, [clip.src]: ratio });
+          },
           onTimeUpdate: active ? ({ currentTarget }) => {
             const playbackTime = currentTarget.currentTime;
             const wrapped = playbackTime < lastPlaybackTime.current;
