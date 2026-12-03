@@ -2753,6 +2753,20 @@ body{
   object-position:center;
 }
 
+@media (min-width:768px) and (hover:hover) and (pointer:fine){
+  .home-hero-background > div{
+    inset:0;
+    width:auto;
+    height:auto;
+    transform:none;
+    background:#060B12;
+  }
+
+  .home-hero-video{
+    object-fit:contain;
+  }
+}
+
 .home-hero-copy{
   --home-hero-title-size:min(80px,9vw);
   display:flex;
