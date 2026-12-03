@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoModels } from "../../kling/models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoDurations, studioVideoModels } from "../../kling/models.mjs";
 import { previsMp4Limit } from "../../kling/previs-export.mjs";
 import { cameraKeyframes, cameraPresets } from "../../kling/previs-camera.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest, uploadMagiReference } from "./magi-video.mjs";
@@ -101,21 +101,18 @@ function studioModels(admin, falToken, magiToken) {
 async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const selection = args.model ?? (studio ? "auto" : undefined);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
-  const requestedDuration = args.duration ?? defaultVideoDuration;
   const validSelection = studio ? selection === "auto" || studioVideoModels.some(model => model.id === selection) : homeModels.has(selection);
   if (!validSelection) return reply(400, "model");
   if (!admin && (!studio || (selection !== "auto" && selection !== magiModel))) return reply(403, "paid");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!validImage(args.image)) return reply(400, "image");
-  if ((!studio && requestedDuration !== defaultVideoDuration) ||
-      (selection === "auto" && (!Number.isInteger(requestedDuration) || requestedDuration < 4 || requestedDuration > 30))) return reply(400, "duration");
-  const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, requestedDuration, prompt) : keys.fal && selection;
+  if ((!studio || selection === "auto") && args.duration !== undefined && !studioVideoDurations.includes(args.duration)) return reply(400, "duration");
+  const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, prompt) : keys.fal && selection;
   if (!modelId) return reply(503, "provider", studio && (selection === magiModel || args.expectedModel === magiModel) && !keys.magi
     ? "The Sand AI API key is not configured for this deployment." : undefined);
   if (args.expectedModel !== undefined && args.expectedModel !== modelId) return reply(409, "selection");
   const option = studio ? studioVideoModels.find(model => model.id === modelId) : undefined;
-  const manualDuration = selection === "auto" ? undefined : args.duration;
-  const duration = option ? manualDuration ?? option.settings.duration : defaultVideoDuration;
+  const { duration = option?.settings.duration ?? defaultVideoDuration } = args;
   const ratio = args.ratio ?? option?.settings.ratio;
   if (option && !option.durations.includes(duration)) return reply(400, "duration");
   if (option && !(modelId === magiModel ? magiRatios : studioRatios).includes(ratio)) return reply(400, "ratio");
@@ -134,7 +131,8 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
     const scenePrompt = blenderMotion || stagePrevis ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
     const text = scenePrompt ? await englishVideoPrompt(scenePrompt) : "Animate the input photo.";
     if (!text) return null;
-    const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${cameraMotion ? ` ${cameraMotion}` : ""}`;
+    const durationGuide = args.duration === undefined ? "" : ` Fit the entire scene into the selected ${duration}-second video, regardless of any other requested total length.`;
+    const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${cameraMotion ? ` ${cameraMotion}` : ""}${durationGuide}`;
     if (referenceBytes) {
       const motion = stagePrevis
         ? "Use the 3D Previs video as the guide for camera motion and staging. Match its camera path, framing and relative timing over the full shot. Keep the people and props in the reference positions, with the same relative sizes and orientations. Treat the gray people and shapes as blocking stand-ins, not as the desired appearance. Use the input photo for the subject and scene appearance, and do not reproduce the grid or mockup materials. Follow the video if another camera instruction conflicts."
