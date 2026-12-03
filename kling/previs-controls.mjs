@@ -35,12 +35,12 @@ function drawPath(diagram, preset, selectedIndex) {
   );
 }
 
-export function setupPrevisControls(panel, prompt, onBlenderChange) {
+export function setupPrevisControls(panel, onCameraChange) {
   const presets = panel.querySelector(".previs-presets");
   const timeline = panel.querySelector(".previs-keyframes");
   const diagram = panel.querySelector(".previs-map");
   const position = panel.querySelector(".previs-position");
-  let selected = cameraPresets.find(preset => prompt.value.split("\n").includes(preset.instruction));
+  let selected;
   let blender;
   let useBlender = false;
   let keyframe = 0;
@@ -54,36 +54,20 @@ export function setupPrevisControls(panel, prompt, onBlenderChange) {
   };
 
   const presetButtons = cameraPresets.map(preset => makeButton(preset.label, () => {
+    if (selected === preset && !useBlender) return;
     const wasBlender = useBlender;
     useBlender = false;
-    if (selected === preset) {
-      if (wasBlender) {
-        keyframe = 0;
-        render();
-        onBlenderChange();
-      }
-      return;
-    }
-    const lines = prompt.value.split("\n");
-    const previous = selected ? lines.lastIndexOf(selected.instruction) : -1;
-    if (previous !== -1) lines.splice(previous, 1);
-    if (!lines.includes(preset.instruction)) {
-      if (lines.length === 1 && !lines[0]) lines.pop();
-      lines.push(preset.instruction);
-    }
     selected = preset;
     keyframe = 0;
-    prompt.value = lines.join("\n");
-    prompt.dispatchEvent(new Event("input", { bubbles: true }));
     render();
-    if (wasBlender) onBlenderChange();
+    onCameraChange(wasBlender);
   }));
   const blenderButton = makeButton("Blender Camera", () => {
     if (useBlender) return;
     useBlender = true;
     keyframe = 0;
     render();
-    onBlenderChange();
+    onCameraChange(true);
   });
   blenderButton.className = "blender-camera-preset";
   const timeButtons = cameraKeyframes.map((seconds, index) => {
@@ -112,17 +96,12 @@ export function setupPrevisControls(panel, prompt, onBlenderChange) {
     drawPath(diagram, preset, keyframe);
   }
 
-  prompt.addEventListener("input", () => {
-    if (!selected || prompt.value.split("\n").includes(selected.instruction)) return;
-    selected = undefined;
-    if (!useBlender) keyframe = 0;
-    render();
-  });
   presets.append(...presetButtons, blenderButton);
   timeline.append(...timeButtons);
   render();
   panel.hidden = false;
   return {
+    preset: () => selected,
     selected: () => useBlender ? blender : selected,
     blenderGuide: () => useBlender ? blender.guide : undefined,
     setBlenderCamera(preset) {

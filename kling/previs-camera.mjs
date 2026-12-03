@@ -5,6 +5,7 @@ const dollyDistance = progress => 8.4 - 3.6 * progress;
 
 export const cameraPresets = [
   {
+    id: "orbit-360",
     label: "Orbit 360",
     instruction: "one continuous smooth 360-degree orbit, constant speed, never stops, never zooms",
     positions: ["Front of subject", "Front right · 72°", "Behind subject · 180°", "Back at start · 360°"],
@@ -14,30 +15,35 @@ export const cameraPresets = [
     },
   },
   {
+    id: "dolly-in",
     label: "Dolly In",
     instruction: "one smooth forward dolly from a wide shot to a close shot, physically moving toward the subject at constant speed, fixed lens, no zoom",
     positions: ["Wide starting position", "Advancing toward subject", "Midway to subject", "Close to subject"],
     position: progress => [0, 0, dollyDistance(progress)],
   },
   {
+    id: "pull-back",
     label: "Pull Back",
     instruction: "one smooth backward dolly away from the subject, starting close and revealing more of the surroundings, fixed lens, no zoom",
     positions: ["Close to subject", "Moving away from subject", "Midway to wide shot", "Wide ending position"],
     position: progress => [0, 0, dollyDistance(1 - progress)],
   },
   {
+    id: "crane-up",
     label: "Crane Up",
     instruction: "one smooth vertical crane rise from eye level to a high angle, tilting down to keep the subject centered, fixed lens, no zoom",
     positions: ["Eye level", "Just above eye level", "Halfway up the rise", "High angle looking down"],
     position: progress => [0, 4.2 * progress, frontDistance],
   },
   {
+    id: "push-in",
     label: "Push In",
     instruction: "a slow, subtle forward camera push toward the subject, keeping the same angle and a fixed lens, no zoom",
     positions: ["Starting frame", "Gentle forward move", "Slightly closer", "Subtle close framing"],
     position: progress => [0, 0, frontDistance - .8 * progress],
   },
   {
+    id: "static",
     label: "Static",
     instruction: "locked-off camera for the entire shot, fixed framing, no camera motion or zoom",
     positions: Array(4).fill("Locked at starting position"),

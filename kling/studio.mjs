@@ -14,6 +14,7 @@ const studioText = copyCatalog(`
 모델 정보|Model details|モデル情報|模型详情|Détails des modèles
 선택됨|Selected|選択済み|已选择|Sélectionné
 지금 선택한 모델: {model}|Currently selected model: {model}|選択中のモデル: {model}|当前所选模型：{model}|Modèle sélectionné : {model}
+선택된 카메라: {preset}|Selected camera: {preset}|選択中のカメラ: {preset}|当前所选相机：{preset}|Caméra sélectionnée : {preset}
 오디오 켜짐|Audio on|音声あり|音频开启|Audio activé
 오디오 꺼짐|Audio off|音声なし|音频关闭|Audio désactivé
 이 모델에서 지원하는 영상 길이를 선택해 주세요.|Choose a supported duration for this model.|このモデルに対応する動画の長さを選んでください。|请选择此模型支持的视频时长。|Choisissez une durée prise en charge par ce modèle.
@@ -79,9 +80,13 @@ const previsVideo = byId("previs-video");
 const previsConfirmation = byId("previs-confirmation");
 const previsGenerate = byId("previs-generate");
 const previsExport = byId("previs-export");
-const cameraControls = setupPrevisControls(byId("previs-camera"), prompt, () => {
+const cameraTag = byId("selected-camera");
+const cameraControls = setupPrevisControls(byId("previs-camera"), blenderChanged => {
+  const preset = cameraControls.preset();
+  const label = preset ? translate("선택된 카메라: {preset}", { preset: preset.label }) : "";
+  if (cameraTag.textContent !== label) cameraTag.textContent = label;
   clearPrevis();
-  blenderUploads.report();
+  if (blenderChanged) blenderUploads.report();
   updateControls();
 });
 const blenderUploads = mountBlenderUploads(byId("blender-upload"), {
@@ -502,6 +507,7 @@ async function showVideo() {
 
 async function run(create, referenceClip, blenderReference) {
   if (busy) return;
+  const cameraPreset = (referenceClip ? cameraControls.selected() : cameraControls.preset())?.id;
   if (create) cancelPromptTranslation();
   busy = true;
   if (!referenceClip) clearPrevis();
@@ -558,6 +564,7 @@ async function run(create, referenceClip, blenderReference) {
       const settings = {
         model: selection, expectedModel: modelId,
         ...(selection !== "auto" && { duration: selectedDuration(option) }),
+        ...(cameraPreset && !stageReference && !blenderReference?.camera && { cameraPreset }),
         ...(blenderReference?.camera && { blenderCamera: blenderReference.camera }),
         ...(stageReference && { stagePrevis: true }),
       };
