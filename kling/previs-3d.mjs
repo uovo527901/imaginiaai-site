@@ -390,6 +390,15 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   stage.addEventListener("mousedown", event => {
     if (event.button === 1) event.preventDefault();
   });
+  stage.addEventListener("wheel", event => {
+    if (event.ctrlKey) return;
+    const mode = event.deltaMode;
+    if (!event.deltaY) return;
+    event.preventDefault();
+    if (operation || activePointer !== undefined || (event.buttons & 4)) return;
+    const unit = mode === 1 ? 16 : mode === 2 ? stage.clientHeight : 1;
+    scene.zoomStage(event.deltaY * unit, selectedObject);
+  }, { passive: false });
   stage.addEventListener("pointerdown", event => {
     if (operation || !event.isPrimary) return;
     if (event.button === 1 && event.pointerType === "mouse") {

@@ -185,7 +185,9 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
 
   function setStageView(view) {
     stageView = view;
+    const { zoom } = stage;
     stage = view === "perspective" ? perspectiveStage : orthographicStage;
+    stage.zoom = zoom;
     if (view === "top") stage.position.set(stageTarget.x, 12, stageTarget.z);
     else if (view === "front") stage.position.set(stageTarget.x, stageTarget.y, 12);
     else stage.position.set(-6.7, 6, 9);
@@ -299,6 +301,14 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   function renderStage(selectedObject) {
     handles.render(selectedObject?.isMesh ? selectedObject : undefined, stage);
     stageRenderer.render(scene, stage);
+  }
+
+  function zoomStage(delta, selectedObject) {
+    const zoom = THREE.MathUtils.clamp(stage.zoom * Math.exp(-delta * .0015), .5, 2);
+    if (zoom === stage.zoom) return;
+    stage.zoom = zoom;
+    stage.updateProjectionMatrix();
+    renderStage(selectedObject);
   }
 
   function orbitStage(horizontal, vertical, selectedObject) {
@@ -463,6 +473,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     objectAngles: object => objectAngles.get(stageObject(object)),
     affectsPath: object => object === "camera" || object === "subject" || object === wall,
     orbitStage,
+    zoomStage,
     pickObject,
     startTransform: handles.start,
     maxScalePercent,
