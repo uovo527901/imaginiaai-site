@@ -1,5 +1,6 @@
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, maxImageBytes } from "./video-studio.mjs";
+import { createVoicePrompt, finishPromptVoice } from "./kling/prompt-voice.mjs";
 
 const copy = copyCatalog(`
 이미지 만들기|Make image|画像を作る|制作图片|Créer une image
@@ -162,6 +163,7 @@ async function waitForImage(job, signal, report) {
 }
 
 export function createSeedreamControls(React, jsx, jsxs) {
+  const VoicePrompt = createVoicePrompt(React, jsx, jsxs);
   const actionClass = "rounded-xl border border-white/20 px-3 py-2 text-sm font-bold hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-50";
   return function SeedreamControls({ open, language, admin, canAnimate, onAnimate }) {
     const text = message => copy(language, message);
@@ -195,8 +197,8 @@ export function createSeedreamControls(React, jsx, jsxs) {
 
     async function generate(retry = false) {
       if (operation.current || !admin) return;
-      const description = prompt.trim();
-      if (!retry && (!description || description.length > 1500)) {
+      const recording = retry ? undefined : finishPromptVoice("seedream-prompt");
+      if (!retry && !recording && (!prompt.trim() || prompt.trim().length > 1500)) {
         setError("prompt");
         return;
       }
@@ -208,6 +210,8 @@ export function createSeedreamControls(React, jsx, jsxs) {
       setCanRetry(false);
       try {
         if (!retry) {
+          const description = ((await recording) ?? prompt).trim();
+          if (!description || description.length > 1500) throw fail("prompt");
           job.current = null;
           setResult(null);
           setStatus("이미지 요청을 준비하는 중…");
@@ -220,7 +224,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
         job.current = null;
       } catch (failure) {
         if (!signal.aborted) {
-          setError(failure.code || "generate");
+          if (failure.code !== "voice") setError(failure.code || "generate");
           setCanRetry(!!job.current && ["status", "provider", "access"].includes(failure.code));
         }
       } finally {
@@ -256,8 +260,9 @@ export function createSeedreamControls(React, jsx, jsxs) {
           jsx("h3", { id: "seedream-studio-title", className: "font-bold", lang: "en", children: "Seedream 5.5" }),
           jsxs("form", { className: "mt-3 space-y-3", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
             jsxs("fieldset", { disabled: busy, className: "space-y-3", children: [
-              jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text("이미지 프롬프트"), jsx("textarea", {
-                ref: promptField, value: prompt, onChange: event => setPrompt(event.target.value), required: true, maxLength: 1500,
+              jsxs("div", { className: "text-sm text-[#C9D7EA]", children: [jsx("label", { htmlFor: "seedream-prompt", className: "block", children: text("이미지 프롬프트") }), jsx(VoicePrompt, {
+                id: "seedream-prompt", language, enabled: open, fieldRef: promptField, value: prompt,
+                onChange: event => setPrompt(event.target.value), onTranscript: setPrompt, required: true, maxLength: 1500,
                 rows: 4, className: "mt-1 block w-full rounded-xl border border-white/15 bg-[#0B1420] p-3 text-sm outline-none focus:border-[#54E0FF]",
               })] }),
               jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text("참고 사진 (선택, 최대 10장)"), jsx("input", {

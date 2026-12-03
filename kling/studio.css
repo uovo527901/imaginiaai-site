@@ -117,9 +117,6 @@ h2 { margin: 0 0 .35rem; font: normal 1.9rem/1.15 Georgia, serif; }
 #prompt-deepl-editor { flex: 0 0 100%; min-width: 0; padding: .65rem; border: 1px solid var(--line); border-radius: .4rem; }
 #prompt-deepl-editor button { margin-top: .4rem; }
 #prompt-translation-status:empty { margin: 0; }
-#prompt-voice { color: #ffbc96; border-color: var(--accent); }
-#prompt-voice[aria-pressed="true"] { background: #2d2019; }
-#prompt-voice-status:empty { margin: 0; }
 .video-settings { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: 1.25rem; }
 .video-settings fieldset { padding-top: .5rem; }
 .video-settings .duration-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
