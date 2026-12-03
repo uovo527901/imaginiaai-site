@@ -1,4 +1,5 @@
 import { copyCatalog } from "./site-language.mjs";
+import { studioVideoSizes } from "./kling/models.mjs";
 
 export const videoModels = [
   { id: "seedance-2.5", name: "Seedance 2.5" },
@@ -8,6 +9,7 @@ export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 export const maxImageBytes = 2 * 1024 * 1024;
 
 const videoCopy = `
+사이즈|Size|サイズ|尺寸|Format
 영상 비율|Aspect ratio|動画の比率|视频比例|Format vidéo
 16:9 가로|16:9 Landscape|16:9 横長|16:9 横屏|16:9 Paysage
 9:16 세로|9:16 Portrait|9:16 縦長|9:16 竖屏|9:16 Portrait
@@ -164,8 +166,8 @@ export function watchVideoAccess(refresh, shouldPoll) {
 
 export const isStudioPhoto = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxImageBytes;
 
-export function queueVideo(model, photo, prompt, report, duration) {
-  return queueVideoJob({ model, duration }, photo, prompt, report);
+export function queueVideo(model, photo, prompt, report, duration, ratio) {
+  return queueVideoJob({ model, duration, ratio }, photo, prompt, report);
 }
 
 export function queueStudioVideo(settings, photo, prompt, report, reference) {
@@ -181,12 +183,48 @@ function mediaDataUrl(blob, code) {
   });
 }
 
+async function fitStudioPhoto(photo, ratio) {
+  const [across, down] = ratio.split(":").map(Number);
+  const url = URL.createObjectURL(photo);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const { naturalWidth, naturalHeight } = image;
+    if (!naturalWidth || !naturalHeight) throw fail("image");
+    if (naturalWidth * down === naturalHeight * across && Math.min(naturalWidth, naturalHeight) >= 480) return photo;
+
+    const longSide = Math.max(across, down);
+    const unit = Math.min(Math.floor(1920 / longSide), Math.max(
+      Math.round(Math.max(naturalWidth, naturalHeight) / longSide), Math.ceil(480 / Math.min(across, down)),
+    ));
+    const canvas = document.createElement("canvas");
+    canvas.width = across * unit;
+    canvas.height = down * unit;
+    const scale = Math.min(canvas.width / naturalWidth, canvas.height / naturalHeight);
+    const width = naturalWidth * scale;
+    const height = naturalHeight * scale;
+    const context = canvas.getContext("2d", { alpha: false });
+    context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+    for (const quality of [0.9, 0.75, 0.6]) {
+      const framed = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (isStudioPhoto(framed)) return framed;
+    }
+    throw fail("image");
+  } catch {
+    throw fail("image");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function queueVideoJob(settings, photo, prompt, report, reference) {
   const text = prompt.trim();
   if (!isStudioPhoto(photo)) throw fail("image");
   if (!text || text.length > 1500) throw fail("prompt");
   report("사진을 준비하는 중…");
-  const image = await mediaDataUrl(photo, "image");
+  const framed = Object.hasOwn(studioVideoSizes, settings.ratio) ? await fitStudioPhoto(photo, settings.ratio) : photo;
+  const image = await mediaDataUrl(framed, "image");
   const previs = reference && await mediaDataUrl(reference, "reference");
   return (await action("video.generate", { ...settings, image, prompt: text, ...(previs && { previs }) })).jobId;
 }

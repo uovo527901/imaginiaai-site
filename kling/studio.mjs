@@ -1,6 +1,6 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
 import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVideoDurations, studioVideoModels } from "./models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, studioVideoDurations, studioVideoModels, studioVideoSizes } from "./models.mjs";
 import { recordPrevis } from "./previs.mjs";
 import { setupPrevisControls } from "./previs-controls.mjs";
 import { encodePrevisMp4 } from "./previs-export.mjs";
@@ -53,7 +53,6 @@ const inputs = byId("inputs");
 const durations = byId("duration-setting");
 const durationOptions = byId("duration-options");
 const ratios = byId("ratio-select");
-const magiRatioHelp = byId("magi-ratio-help");
 const modelSummary = byId("model-summary");
 const selectedModel = byId("selected-model");
 const selectedSettings = byId("selected-settings");
@@ -98,7 +97,7 @@ const blenderUploads = mountBlenderUploads(byId("blender-upload"), {
   hasCamera: cameraControls.blenderGuide,
   onChange: updateControls,
 });
-const frames = new Map(magiRatios.map(ratio => [ratio, ratio.split(":").map(Number)]));
+const frames = new Map(Object.keys(studioVideoSizes).map(ratio => [ratio, ratio.split(":").map(Number)]));
 const requestedModel = new URLSearchParams(window.location.search).get("model");
 let selection = studioVideoModels.some(option => option.id === requestedModel) ? requestedModel : "auto";
 let access;
@@ -130,8 +129,8 @@ function updatePreviewModel(option = selectedOption()) {
   previewModel.textContent = resultModel ? translate(resultModel.title) : selectionText;
 }
 
-function selectedRatio(option) {
-  return selection === "auto" && option.id === magiModel ? option.settings.ratio : ratios.querySelector(":checked").value;
+function selectedRatio() {
+  return ratios.querySelector(":checked").value;
 }
 
 function selectedDuration() {
@@ -140,8 +139,7 @@ function selectedDuration() {
 
 function presetText(option) {
   const { resolution, generate_audio: audio } = option.settings;
-  const ratio = selectedRatio(option);
-  return [ratio === "original" ? translate("원본 비율") : ratio, resolution, `${selectedDuration()}s`, translate(audio ? "오디오 켜짐" : "오디오 꺼짐")].join(" · ");
+  return [selectedRatio(), resolution, `${selectedDuration()}s`, translate(audio ? "오디오 켜짐" : "오디오 꺼짐")].join(" · ");
 }
 
 function renderDurations() {
@@ -166,9 +164,6 @@ function renderDurations() {
 function setSelection(value, moveToForm = false) {
   clearPrevis();
   selection = value;
-  const option = studioVideoModels.find(model => model.id === value);
-  const ratio = option?.settings.ratio ?? "original";
-  ratios.querySelector(`[value="${ratio}"]`).checked = true;
   updateControls();
   if (moveToForm) {
     selectedModel.focus({ preventScroll: true });
@@ -236,8 +231,6 @@ function updateControls() {
     selectedModel.textContent = translate("지금 선택한 모델: {model}", { model: option.name });
     selectedSettings.textContent = presetText(option);
   }
-  ratios.hidden = isMagi && !manualSelection;
-  magiRatioHelp.hidden = !isMagi || selectedRatio(option) !== "original";
   const help = manualSelection ? translate("얼굴 유지 프롬프트 자동 적용") : isMagi ? presetText(option) : translate("{count}초 · 무음 · 얼굴 유지 프롬프트 자동 적용", { count: selectedDuration() });
   promptHelp.lastChild.data = ` · ${help}`;
   const estimate = isMagi ? translate("무료 3회 가능, 1 크레딧") : paid
@@ -308,46 +301,6 @@ async function syncPhoto() {
   selectedPhoto = file;
   preview.hidden = false;
   updateControls();
-}
-
-async function framePhoto(original, [across, down]) {
-  try {
-    if (!isStudioPhoto(original)) throw new Error("image");
-    await preview.decode();
-    const { naturalWidth: width, naturalHeight: height } = preview;
-    if (!width || !height) throw new Error("image");
-    if (width * down === height * across && Math.min(width, height) >= 480) return original;
-
-    const scale = Math.min(width / across, height / down);
-    const cropWidth = across * scale;
-    const cropHeight = down * scale;
-    const unit = Math.min(Math.floor(1920 / Math.max(across, down)), Math.max(Math.round(scale), Math.ceil(480 / Math.min(across, down))));
-    const canvas = document.createElement("canvas");
-    canvas.width = across * unit;
-    canvas.height = down * unit;
-    const context = canvas.getContext("2d", { alpha: false });
-    context.drawImage(preview, (width - cropWidth) / 2, (height - cropHeight) / 2, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.9, 0.75, 0.6]) {
-      const framed = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
-      if (isStudioPhoto(framed)) return framed;
-    }
-  } catch {}
-  throw Object.assign(new Error("image"), { code: "image" });
-}
-
-async function originalMagiRatio() {
-  await preview.decode().catch(() => { throw Object.assign(new Error("image"), { code: "image" }); });
-  const photoRatio = preview.naturalWidth / preview.naturalHeight;
-  let closest = magiRatios[0];
-  let distance = Infinity;
-  for (const [ratio, [across, down]] of frames) {
-    const difference = Math.abs(Math.log(photoRatio / (across / down)));
-    if (difference < distance) {
-      closest = ratio;
-      distance = difference;
-    }
-  }
-  return closest;
 }
 
 function discardPrevisVideo() {
@@ -431,15 +384,13 @@ async function runPrevis() {
     const text = prompt.value.trim();
     if (!text || text.length > 1500) throw new Error("Enter a prompt between 1 and 1,500 characters first.");
 
-    const option = selectedOption();
-    const initialRatio = option ? selectedRatio(option) : ratios.querySelector(":checked").value;
+    const frame = frames.get(selectedRatio());
     const preset = cameraControls.selected();
     const clip = await Promise.race([
       new Promise((_, reject) => request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true })),
       (async () => {
         await preview.decode().catch(() => { throw new Error("Could not read the uploaded photo."); });
-        const ratio = option?.id === magiModel && initialRatio === "original" ? await originalMagiRatio() : initialRatio;
-        return recordPrevis(preview, frames.get(ratio), text, previsTake, request.signal, preset);
+        return recordPrevis(preview, frame, text, previsTake, request.signal, preset);
       })(),
     ]);
     if (previsRequest !== request) return;
@@ -559,21 +510,16 @@ async function run(create, referenceClip, blenderReference) {
       jobId = undefined;
       jobModel = modelId;
       started = Date.now();
-      const isMagi = modelId === magiModel;
       const settings = {
         model: selection, expectedModel: modelId,
         duration: selectedDuration(),
+        ratio: selectedRatio(),
         ...(cameraPreset && !stageReference && !blenderReference?.camera && { cameraPreset }),
         ...(blenderReference?.camera && { blenderCamera: blenderReference.camera }),
         ...(stageReference && { stagePrevis: true }),
       };
-      const text = prompt.value;
-      const original = selectedPhoto;
-      const requestedRatio = selectedRatio(option);
-      const ratio = isMagi && requestedRatio === "original" ? await originalMagiRatio() : requestedRatio;
-      jobFrame = frames.get(ratio);
-      const frame = !isMagi && jobFrame ? await framePhoto(original, jobFrame) : original;
-      jobId = await queueStudioVideo({ ...settings, ratio }, frame, text, report, reference);
+      jobFrame = frames.get(settings.ratio);
+      jobId = await queueStudioVideo(settings, selectedPhoto, prompt.value, report, reference);
       clearVideo();
       void refreshAccess();
     }
