@@ -27,18 +27,6 @@ const studioText = copyCatalog(`
 프롬프트 번역을 완료했습니다.|Prompt translated.|プロンプトを翻訳しました。|提示词已翻译。|Le prompt a été traduit.
 프롬프트를 번역하지 못했습니다. 원문은 그대로입니다. 다시 시도해 주세요.|Could not translate the prompt. Your text is unchanged. Try again.|プロンプトを翻訳できませんでした。入力内容は変更されていません。もう一度お試しください。|无法翻译提示词。原有内容未更改，请重试。|Impossible de traduire le prompt. Votre texte n’a pas été modifié. Réessayez.
 번역 결과가 1,500자를 넘습니다. 프롬프트를 줄인 후 다시 시도해 주세요.|The translation exceeds 1,500 characters. Shorten the prompt and try again.|翻訳結果が1,500文字を超えています。プロンプトを短くして再試行してください。|译文超过 1,500 个字符。请缩短提示词后重试。|La traduction dépasse 1 500 caractères. Raccourcissez le prompt et réessayez.
-🎤 음성으로 입력|🎤 Voice input|🎤 音声入力|🎤 语音输入|🎤 Saisie vocale
-마이크를 여는 중…|Opening microphone…|マイクを起動しています…|正在开启麦克风…|Activation du micro…
-듣고 있어요… 다시 누르면 멈춥니다.|Listening… Press again to stop.|聞き取っています… もう一度押すと停止します。|正在聆听… 再按一次即可停止。|Écoute en cours… Appuyez à nouveau pour arrêter.
-녹음 중… 다시 누르면 멈춥니다.|Recording… Press again to stop.|録音中… もう一度押すと停止します。|正在录音… 再按一次即可停止。|Enregistrement… Appuyez à nouveau pour arrêter.
-자동으로 다시 듣려면 브라우저의 사이트 설정에서 마이크를 계속 허용해 주세요.|To resume automatically, allow the microphone for this site in your browser settings.|自動で再開するには、ブラウザーのサイト設定でマイクを常に許可してください。|如需自动恢复，请在浏览器的网站设置中持续允许麦克风访问。|Pour reprendre automatiquement, autorisez le micro pour ce site dans les paramètres du navigateur.
-음성 입력을 마무리하는 중…|Finishing voice input…|音声入力を終了しています…|正在结束语音输入…|Fin de la saisie vocale…
-이 브라우저에서는 음성 입력을 사용할 수 없습니다. Chrome 또는 iPhone의 Safari에서 시도해 주세요.|Voice input is unavailable here. Try Chrome, or Safari on iPhone.|ここでは音声入力を利用できません。Chrome または iPhone の Safari でお試しください。|此处无法使用语音输入。请尝试 Chrome 或 iPhone 上的 Safari。|La saisie vocale est indisponible ici. Essayez Chrome ou Safari sur iPhone.
-기기와 브라우저 설정에서 마이크 및 음성 인식 권한을 허용한 뒤 다시 시도해 주세요.|Allow microphone and speech recognition access in your device and browser settings, then try again.|端末とブラウザーの設定でマイクと音声認識を許可してから、もう一度お試しください。|请在设备和浏览器设置中允许使用麦克风和语音识别，然后重试。|Autorisez le micro et la reconnaissance vocale dans les réglages de votre appareil et de votre navigateur, puis réessayez.
-마이크를 사용할 수 없습니다. 기기의 마이크를 확인해 주세요.|The microphone is unavailable. Check your device’s microphone.|マイクを使用できません。端末のマイクを確認してください。|无法使用麦克风。请检查设备的麦克风。|Le micro est indisponible. Vérifiez le micro de votre appareil.
-음성이 들리지 않았습니다. 다시 눌러 말해 주세요.|No speech was detected. Press again and speak.|音声を検出できませんでした。もう一度押して話してください。|未检测到语音。请再按一次并讲话。|Aucune voix détectée. Appuyez de nouveau et parlez.
-음성을 인식하지 못했습니다. 다시 시도해 주세요.|Speech recognition failed. Try again.|音声を認識できませんでした。もう一度お試しください。|语音识别失败。请重试。|La reconnaissance vocale a échoué. Réessayez.
-프롬프트가 1,500자에 도달해 음성 입력을 멈췄습니다.|Voice input stopped at the 1,500-character prompt limit.|プロンプトが1,500文字に達したため、音声入力を停止しました。|提示词已达到 1,500 字符，语音输入已停止。|La saisie vocale s’est arrêtée à la limite de 1 500 caractères.
 `, "ko", videoText);
 
 const byId = id => document.getElementById(id);
@@ -58,7 +46,9 @@ const selectedModel = byId("selected-model");
 const selectedSettings = byId("selected-settings");
 const prompt = byId("prompt");
 const cancelPromptTranslation = setupPromptTranslation(prompt, translate, updateControls);
-setupPromptVoice(prompt, translate);
+const promptVoice = setupPromptVoice(prompt, byId("prompt-voice"), byId("prompt-voice-status"), () => language);
+byId("prompt-translate").addEventListener("click", promptVoice.cancel, { capture: true });
+byId("previs").addEventListener("click", promptVoice.cancel);
 const autoModel = byId("auto-model");
 const creditEstimate = byId("credit-estimate");
 const promptHelp = byId("prompt-help");
@@ -464,6 +454,7 @@ async function run(create, referenceClip, blenderReference) {
   updateControls();
   try {
     if (create) {
+      const dictatedPrompt = await promptVoice.stop();
       const option = selectedOption();
       if (!option) return;
       const modelId = option.id;
@@ -519,7 +510,7 @@ async function run(create, referenceClip, blenderReference) {
         ...(stageReference && { stagePrevis: true }),
       };
       jobFrame = frames.get(settings.ratio);
-      jobId = await queueStudioVideo(settings, selectedPhoto, prompt.value, report, reference);
+      jobId = await queueStudioVideo(settings, selectedPhoto, dictatedPrompt ?? prompt.value, report, reference);
       clearVideo();
       void refreshAccess();
     }
@@ -531,7 +522,7 @@ async function run(create, referenceClip, blenderReference) {
     else if (error.code === "duration") report("이 모델에서 지원하는 영상 길이를 선택해 주세요.", true);
     else if (jobModel === magiModel && (error.detail || error.code === "submit" || error.code === "status")) {
       report(`Magi-2 server error: ${error.detail || "The Studio did not receive a valid generation response."}`, true);
-    } else report(error.detail || videoErrorMessage(error), true);
+    } else report(error.detail || (error.code === "voice" ? error.message : videoErrorMessage(error)), true);
   } finally {
     busy = false;
     updateControls();

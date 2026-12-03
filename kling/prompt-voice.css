@@ -1,0 +1,50 @@
+.studio-voice-field {
+  position: relative;
+  display: flow-root;
+}
+
+.studio-voice-field > textarea {
+  display: block;
+  padding-block-end: 3.35rem;
+}
+
+.studio-voice-field > .studio-voice-button {
+  position: absolute;
+  inset-inline-end: .75rem;
+  inset-block-end: .25rem;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: .25rem .65rem;
+  border: 1px solid #fff3;
+  border-radius: .5rem;
+  background: #0e1621;
+  color: #c9d7ea;
+  font: 600 .8rem/1.2 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.studio-voice-field > .studio-voice-button:hover:not(:disabled),
+.studio-voice-field > .studio-voice-button[aria-pressed="true"] {
+  border-color: #ff9b59;
+  color: #ffbc96;
+}
+
+.studio-voice-field > .studio-voice-button[aria-pressed="true"] {
+  background: #2d2019;
+}
+
+.studio-voice-field > .studio-voice-button:focus-visible {
+  outline: 2px solid #ff9b59;
+  outline-offset: 2px;
+}
+
+.studio-voice-status {
+  margin: .25rem 0 0;
+  color: #9aafc8;
+  font-size: .8rem;
+}
+
+.studio-voice-status:empty { margin: 0; }
