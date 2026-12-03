@@ -116,12 +116,12 @@ export function setupPromptVoice(prompt, button, status, language, onTranscript 
 
     try {
       await Promise.all([
-        context.resume(),
-        context.audioWorklet.addModule(new URL("./prompt-voice-worklet.mjs", import.meta.url)),
         navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(stream => {
           if (session === current) current.stream = stream;
           else stream.getTracks().forEach(track => track.stop());
         }),
+        context.resume(),
+        context.audioWorklet.addModule(new URL("./prompt-voice-worklet.mjs", import.meta.url)),
       ]);
       if (session !== current) return;
       const source = context.createMediaStreamSource(current.stream);
@@ -178,7 +178,9 @@ export function setupPromptVoice(prompt, button, status, language, onTranscript 
   }, listen);
   prompt.addEventListener("input", () => { if (session && prompt.value !== session.value) cancel(); }, listen);
   window.addEventListener("pagehide", cancel, listen);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) cancel(); }, listen);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && session?.node) void stop()?.catch(() => {});
+  }, listen);
   return controller;
 }
 
@@ -188,13 +190,13 @@ export function finishPromptInput(id) {
 }
 
 export function createVoicePrompt(React, jsx, jsxs) {
-  return function VoicePrompt({ language, enabled = true, voiceDisabled, fieldRef, onTranscript, mobileDeepL, onTranslation, ...field }) {
+  return function VoicePrompt({ language, enabled = true, voiceDisabled, fieldRef, onTranscript, onTranslation, ...field }) {
     const prompt = React.useRef(null);
     const button = React.useRef(null);
     const status = React.useRef(null);
     const [translationStatus, setTranslationStatus] = React.useState("");
     const [translating, setTranslating] = React.useState(false);
-    const showDeepL = enabled && mobileDeepL;
+    const showDeepL = enabled;
     const assignPrompt = React.useCallback(element => {
       prompt.current = element;
       if (fieldRef) fieldRef.current = element;
@@ -206,7 +208,7 @@ export function createVoicePrompt(React, jsx, jsxs) {
       const control = setupPromptVoice(prompt.current, button.current, status.current,
         () => currentProps.current.language, (value, transcript) => currentProps.current.onTranscript(value, transcript));
       return control.dispose;
-    }, [enabled, language, field.id, showDeepL]);
+    }, [enabled, field.id]);
     React.useEffect(() => {
       const element = prompt.current;
       setTranslating(false);
@@ -268,7 +270,7 @@ export function createVoicePrompt(React, jsx, jsxs) {
       "aria-controls": field.id, "aria-describedby": statusId, "aria-pressed": false,
       children: `🎤 ${copy(language, "음성입력")}` });
     return jsxs(React.Fragment, { children: [
-      jsxs("div", { className: "studio-voice-field", children: [
+      jsxs("div", { className: enabled ? "studio-voice-field" : undefined, children: [
         jsx("textarea", { ...field, ref: assignPrompt, onChange: showDeepL ? event => {
           cancelTranslation(event.target);
           setTranslating(false);
@@ -285,7 +287,7 @@ export function createVoicePrompt(React, jsx, jsxs) {
                 children: jsx("path", { d: "M2 5h12M8 2v3m4 0c0 6-4 10-9 12m2-8c2 3 4 5 7 6m1 6 4-9 4 9m-7-3h6" }) }),
               "DeepL",
             ] }),
-        ] }) : voiceButton,
+        ] }) : null,
       ] }),
       jsx("p", { id: statusId, ref: status, className: "studio-voice-status", role: "status", "aria-atomic": true }),
       showDeepL && jsx("p", { id: translationStatusId, className: "studio-voice-status", role: "status", "aria-atomic": true, children: translationStatus }),
@@ -293,11 +295,11 @@ export function createVoicePrompt(React, jsx, jsxs) {
   };
 }
 
-export async function translateDictatedPrompt(prompt, dictated, language) {
-  if (!dictated || !/\p{Script=Hangul}/u.test(prompt)) return prompt;
+export async function translateKoreanPrompt(prompt, language) {
+  if (!/\p{Script=Hangul}/u.test(prompt)) return prompt;
   try {
     const { translation } = await requestVoice("/api/studio-prompt-translation", "application/json", JSON.stringify({ prompt }), 12_000);
     if (typeof translation === "string" && translation && !/\p{Script=Hangul}/u.test(translation)) return translation;
   } catch {}
-  throw new Error(copy(language, translationFailure));
+  throw Object.assign(new Error(copy(language, translationFailure)), { code: "translation" });
 }

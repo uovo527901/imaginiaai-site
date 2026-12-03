@@ -11,6 +11,8 @@ function validHeader(bytes, type) {
   const ascii = (start, end) => bytes.toString('ascii', start, end);
   switch (type) {
     case 'video/mp4': return ascii(4, 8) === 'ftyp';
+    case 'video/quicktime': return ['ftyp', 'moov', 'wide', 'mdat'].includes(ascii(4, 8));
+    case 'video/webm': return bytes.subarray(0, 4).toString('hex') === '1a45dfa3';
     case 'image/jpeg': return bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]));
     case 'image/png': return bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
     case 'image/webp': return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
@@ -34,7 +36,7 @@ export default async function academyToolUploads(request, context) {
       const { kind, type, size } = JSON.parse(raw) ?? {};
       const format = uploadFormats.get(kind);
       if (!format || !Object.values(format.types).includes(type) || !Number.isSafeInteger(size) || size < 12 || size > format.size) return invalid();
-      const { body } = await videoAction('video.access', {}, request.headers.get('cookie'), undefined, url.origin, context?.ip);
+      const { body } = await videoAction('video.access', { home: kind === 'studio-video' }, request.headers.get('cookie'), undefined, url.origin, context?.ip);
       if (!body.data?.available) return json(503, { code: body.data?.code ?? 'provider' });
       if (body.data.remaining === 0) return json(429, { code: 'limit' });
       const id = `${Date.now()}-${randomUUID()}`;
@@ -47,6 +49,10 @@ export default async function academyToolUploads(request, context) {
       if (!/^(0|[1-9]\d?)$/.test(part ?? '') || request.headers.get('content-type') !== 'application/octet-stream') return invalid();
       const manifest = await findUpload(store, id);
       if (!manifest) return invalid();
+      if (manifest.kind === 'studio-video') {
+        const { body } = await videoAction('video.access', { home: true }, request.headers.get('cookie'), undefined, url.origin, context?.ip);
+        if (!body.data?.available) return json(403, { code: 'paid' });
+      }
       const expected = Math.min(uploadChunkBytes, manifest.size - Number(part) * uploadChunkBytes);
       if (expected <= 0) return invalid();
       const bytes = Buffer.from(await request.arrayBuffer());

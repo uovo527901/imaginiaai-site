@@ -1,6 +1,6 @@
 import { copyCatalog } from "./site-language.mjs";
-import { imageTypes, maxImageBytes } from "./video-studio.mjs";
-import { createVoicePrompt, finishPromptInput } from "./kling/prompt-voice.mjs";
+import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
+import { createVoicePrompt, finishPromptInput, translateKoreanPrompt } from "./kling/prompt-voice.mjs";
 
 const copy = copyCatalog(`
 이미지 만들기|Make image|画像を作る|制作图片|Créer une image
@@ -12,7 +12,7 @@ const copy = copyCatalog(`
 일반|Standard|通常|普通|Standard
 투명|Transparent|透明|透明|Transparent
 이미지를 만들려면 관리자 로그인이 필요합니다.|Sign in as an admin to create images.|画像を作るには管理者ログインが必要です。|请以管理员身份登录后制作图片。|Connectez-vous en tant qu’administrateur pour créer des images.
-참고 사진은 JPEG, PNG 또는 WebP로 최대 10장까지 올려 주세요.|Add up to 10 JPEG, PNG, or WebP reference photos.|JPEG、PNG、WebPの参考写真を最大10枚追加してください。|请添加最多 10 张 JPEG、PNG 或 WebP 参考照片。|Ajoutez jusqu’à 10 références JPEG, PNG ou WebP.
+참고 사진은 장당 10MB 이하의 JPEG, PNG 또는 WebP로 최대 10장까지 올려 주세요.|Add up to 10 JPEG, PNG, or WebP reference photos, up to 10 MB each.|1枚10MB以下のJPEG、PNG、WebPの参考写真を最大10枚追加してください。|请添加最多 10 张 JPEG、PNG 或 WebP 参考照片，每张不超过 10 MB。|Ajoutez jusqu’à 10 références JPEG, PNG ou WebP de 10 Mo maximum chacune.
 프롬프트를 1~1,500자로 입력해 주세요.|Enter a prompt of 1–1,500 characters.|プロンプトを1〜1,500文字で入力してください。|请输入 1 至 1,500 个字符的提示词。|Saisissez un prompt de 1 à 1 500 caractères.
 이미지 요청을 준비하는 중…|Preparing the image request…|画像リクエストを準備中…|正在准备图片请求…|Préparation de la demande d’image…
 이미지 생성 대기 중…|Image queued…|画像生成を待機中…|图片生成排队中…|Image en attente…
@@ -32,7 +32,7 @@ const referenceLimit = 10;
 const referenceBytes = 350 * 1024;
 const errorMessages = {
   access: "이미지를 만들려면 관리자 로그인이 필요합니다.",
-  references: "참고 사진은 JPEG, PNG 또는 WebP로 최대 10장까지 올려 주세요.",
+  references: "참고 사진은 장당 10MB 이하의 JPEG, PNG 또는 WebP로 최대 10장까지 올려 주세요.",
   prompt: "프롬프트를 1~1,500자로 입력해 주세요.",
   translation: "한국어 프롬프트를 영어로 번역하지 못했습니다. 다시 시도해 주세요.",
   provider: "Seedream에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
@@ -41,30 +41,6 @@ const errorMessages = {
   download: "이미지를 가져오지 못했습니다. 다시 시도해 주세요.",
 };
 const fail = code => Object.assign(new Error(code), { code });
-
-async function fitImage(file, maxBytes, maxSide) {
-  const image = await createImageBitmap(file);
-  try {
-    const { width, height } = image;
-    if (file.size <= maxBytes && imageTypes.includes(file.type)) return { blob: file, width, height };
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    let scale = Math.min(1, maxSide / Math.max(width, height));
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      canvas.width = Math.max(1, Math.round(width * scale));
-      canvas.height = Math.max(1, Math.round(height * scale));
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      for (const quality of [0.92, 0.82]) {
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", quality));
-        if (blob?.size && blob.size <= maxBytes) return { blob, width: canvas.width, height: canvas.height };
-      }
-      scale *= 0.75;
-    }
-    throw fail("image");
-  } finally {
-    image.close();
-  }
-}
 
 function dataUrl(blob) {
   return new Promise((resolve, reject) => {
@@ -80,7 +56,7 @@ async function referenceData(files, signal) {
   try {
     for (const file of files) {
       signal.throwIfAborted();
-      const { blob } = await fitImage(file, referenceBytes, 1536);
+      const { blob } = await prepareStudioPhoto(file, referenceBytes, 1536);
       references.push(await dataUrl(blob));
     }
     return references;
@@ -102,7 +78,7 @@ async function fetchResult(url) {
 
 export async function seedreamVideoSource(url) {
   try {
-    const { blob, width, height } = await fitImage(await fetchResult(url), maxImageBytes, 1920);
+    const { blob, width, height } = await prepareStudioPhoto(await fetchResult(url));
     const name = blob.type === "image/png" ? "seedream-5.5.png" : "seedream-5.5.webp";
     const file = new File([blob], name, { type: blob.type });
     return { file, width, height, name, size: file.size, url: URL.createObjectURL(file) };
@@ -165,7 +141,7 @@ async function waitForImage(job, signal, report) {
 export function createSeedreamControls(React, jsx, jsxs) {
   const VoicePrompt = createVoicePrompt(React, jsx, jsxs);
   const actionClass = "rounded-xl border border-white/20 px-3 py-2 text-sm font-bold hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-50";
-  return function SeedreamControls({ open, language, mobileDeepL, admin, canAnimate, onAnimate }) {
+  return function SeedreamControls({ open, language, admin, canAnimate, onAnimate }) {
     const text = message => copy(language, message);
     const [prompt, setPrompt] = React.useState("");
     const [references, setReferences] = React.useState([]);
@@ -187,7 +163,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
       const added = Array.from(input.files);
       input.value = "";
       if (!added.length) return;
-      if (references.length + added.length > referenceLimit || added.some(file => !imageTypes.includes(file.type) || !file.size)) {
+      if (references.length + added.length > referenceLimit || !added.every(isPhotoUpload)) {
         setError("references");
         return;
       }
@@ -216,7 +192,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
           setResult(null);
           setStatus("이미지 요청을 준비하는 중…");
           const images = await referenceData(references, signal);
-          const data = await requestSeedream({ prompt: description, background, references: images }, signal);
+          const data = await requestSeedream({ prompt: await translateKoreanPrompt(description, language), background, references: images }, signal);
           if (!data.job) throw fail("generate");
           job.current = data.job;
         }
@@ -261,7 +237,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
           jsxs("form", { className: "mt-3 space-y-3", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
             jsxs("fieldset", { disabled: busy, className: "space-y-3", children: [
               jsxs("div", { className: "text-sm text-[#C9D7EA]", children: [jsx("label", { htmlFor: "seedream-prompt", className: "block", children: text("이미지 프롬프트") }), jsx(VoicePrompt, {
-                id: "seedream-prompt", language, enabled: open, mobileDeepL, fieldRef: promptField, value: prompt,
+                id: "seedream-prompt", language, enabled: open, fieldRef: promptField, value: prompt,
                 onChange: event => setPrompt(event.target.value), onTranscript: setPrompt, onTranslation: setPrompt, required: true, maxLength: 1500,
                 rows: 4, className: "mt-1 block w-full rounded-xl border border-white/15 bg-[#0B1420] p-3 text-sm outline-none focus:border-[#54E0FF]",
               })] }),

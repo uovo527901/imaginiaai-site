@@ -334,10 +334,10 @@ ON이면 평소에는 Pod가 Paused로 머물고, Generate를 누를 때만 자�
 생성 직후 바로 일시정지|Pause immediately after generation|生成直後に一時停止|生成后立即暂停|Mettre en pause dès la fin de la génération
 분|min|分|分钟|min
 Pod 상태를 조회해서 Paused / Running인지 표시합니다.|Check whether the pod is paused or running.|Podが一時停止中か実行中か確認します。|检查 Pod 是已暂停还是运行中。|Vérifie si le pod est en pause ou en cours d’exécution.
-문장으로 장면을 적어보세요. 이미지가 없어도 프롬프트에서 캔버스 장면을 만들어냅니다.|Describe a scene in words. The prompt creates a canvas scene without an image.|場面を文章で説明しましょう。画像がなくてもプロンプトからキャンバス上に場面を作成できます。|用文字描述场景。即使没有图片，也能根据提示词在画布上创建场景。|Décrivez une scène avec des mots. Le prompt crée une scène sur le canevas sans image de départ.
+이미지 없이 문장으로 장면을 묘사하면 영상 모델이 장면을 생성합니다.|Describe a scene in words and the video model generates it without an image.|場面を文章で説明すると、画像なしで動画モデルが場面を生成します。|用文字描述场景，视频模型无需图片即可生成场景。|Décrivez une scène : le modèle vidéo la génère sans image source.
 석양 해변을 달리는 소녀, 바람에 꽃잎이 흩날린다…|A girl runs along the beach at sunset, petals swirling in the wind…|夕暮れの浜辺を走る少女、風に舞う花びら…|少女在夕阳下的海滩上奔跑，花瓣随风飞舞……|Une jeune fille court sur la plage au coucher du soleil, les pétales tourbillonnent…
 프롬프트를 먼저 적어 주세요.|Write a prompt first.|まずプロンプトを入力してください。|请先输入提示词。|Écrivez d’abord un prompt.
-영상을 올리고 바꿀 무드를 적어보세요. 캔버스에서 색감과 무드를 바꿔 다시 렌더링합니다.|Upload a video and describe the new mood. The canvas renders it with new colors and atmosphere.|動画をアップロードし、新しい雰囲気を説明してください。色合いと雰囲気を変えて再レンダリングします。|上传视频并描述新的氛围，画布会调整色彩和氛围后重新渲染。|Importez une vidéo et décrivez la nouvelle ambiance. Le rendu adapte les couleurs et l’atmosphère.
+영상을 올리고 바꾸고 싶은 조명, 시간대, 색감 또는 분위기를 적어보세요. 프롬프트가 변환 스타일보다 우선합니다.|Upload a video and describe the lighting, time of day, colors, or mood you want. The prompt takes priority over the style.|動画をアップロードし、変更したい照明、時間帯、色合いや雰囲気を説明してください。スタイルよりプロンプトが優先されます。|上传视频，并描述想要的光线、时段、色彩或氛围。提示词优先于转换风格。|Importez une vidéo et décrivez la lumière, l’heure, les couleurs ou l’ambiance voulues. Le prompt prime sur le style.
 비디오 선택|Choose a video|動画を選択|选择视频|Choisir une vidéo
 비디오를 먼저 업로드해 주세요.|Upload a video first.|まず動画をアップロードしてください。|请先上传视频。|Importez d’abord une vidéo.
 비디오 파일만 사용할 수 있어요. MP4 / WebM 파일을 선택해 주세요.|Only video files are supported. Choose an MP4 or WebM file.|動画ファイルのみ使用できます。MP4またはWebMを選択してください。|仅支持视频文件，请选择 MP4 或 WebM 文件。|Seuls les fichiers vidéo sont pris en charge. Choisissez un fichier MP4 ou WebM.

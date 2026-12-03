@@ -26,6 +26,7 @@ export const uploadLifetimeMs = 4 * 60 * 60 * 1000;
 export const uploadIdPattern = /^\d{13}-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 export const uploadFormats = new Map([
   ['video', { size: 50_000_000, types: { mp4: 'video/mp4' }, hint: 'MP4 · 최대 50 MB · 최대 30초' }],
+  ['studio-video', { size: 50_000_000, types: { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' } }],
   ['image', { size: 10_000_000, types: { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }, hint: 'JPG, PNG, WebP · 최대 10 MB' }],
   ['audio', { size: 15_000_000, types: { mp3: 'audio/mpeg', wav: 'audio/wav' }, hint: 'MP3, WAV · 최대 15 MB · 최대 30초' }],
 ]);

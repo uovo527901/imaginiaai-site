@@ -1,5 +1,5 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
+import { accessMessage, canGenerateVideo, isPhotoUpload, loadVideoAccess, prepareStudioPhoto, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
 import { chooseVideoModel, defaultVideoDuration, magiModel, studioVideoDurations, studioVideoModels, studioVideoSizes } from "./models.mjs";
 import { recordPrevis } from "./previs.mjs";
 import { setupPrevisControls } from "./previs-controls.mjs";
@@ -45,9 +45,8 @@ const modelSummary = byId("model-summary");
 const selectedModel = byId("selected-model");
 const selectedSettings = byId("selected-settings");
 const prompt = byId("prompt");
-const cancelPromptTranslation = setupPromptTranslation(prompt, translate, updateControls);
 const promptVoice = setupPromptVoice(prompt, byId("prompt-voice"), byId("prompt-voice-status"), () => language);
-byId("prompt-translate").addEventListener("click", promptVoice.cancel, { capture: true });
+const pendingPromptTranslation = setupPromptTranslation(prompt, translate, updateControls, promptVoice.stop);
 byId("previs").addEventListener("click", promptVoice.cancel);
 const autoModel = byId("auto-model");
 const creditEstimate = byId("credit-estimate");
@@ -270,25 +269,25 @@ async function syncPhoto() {
   photo.setAttribute("aria-describedby", file ? "photo-error" : "photo-help");
   updateControls();
   if (!file) return;
-  if (!isStudioPhoto(file)) {
+  if (!isPhotoUpload(file)) {
     photoError.textContent = translate(videoErrorMessage({ code: "image" }));
     photoError.hidden = false;
     return;
   }
 
-  const url = previewUrl = URL.createObjectURL(file);
-  preview.src = url;
+  let blob;
   try {
-    await preview.decode();
+    ({ blob } = await prepareStudioPhoto(file));
   } catch {
-    if (previewUrl !== url) return;
+    if (photo.files[0] !== file) return;
     clearPreview();
     photoError.textContent = "Could not read the selected photo.";
     photoError.hidden = false;
     return;
   }
-  if (previewUrl !== url) return;
-  selectedPhoto = file;
+  if (photo.files[0] !== file) return;
+  preview.src = previewUrl = URL.createObjectURL(blob);
+  selectedPhoto = blob;
   preview.hidden = false;
   updateControls();
 }
@@ -448,13 +447,12 @@ async function showVideo() {
 async function run(create, referenceClip, blenderReference) {
   if (busy) return;
   const cameraPreset = (referenceClip ? cameraControls.selected() : cameraControls.preset())?.id;
-  if (create) cancelPromptTranslation();
   busy = true;
   if (!referenceClip) clearPrevis();
   updateControls();
   try {
     if (create) {
-      const dictatedPrompt = await promptVoice.stop();
+      const dictatedPrompt = await (pendingPromptTranslation() ?? promptVoice.stop());
       const option = selectedOption();
       if (!option) return;
       const modelId = option.id;
