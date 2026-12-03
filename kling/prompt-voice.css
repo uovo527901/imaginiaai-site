@@ -8,7 +8,7 @@
   padding-block-end: 3.35rem;
 }
 
-.studio-voice-field > .studio-voice-button {
+.studio-voice-field .studio-voice-button {
   position: absolute;
   inset-inline-end: .75rem;
   inset-block-end: .25rem;
@@ -26,17 +26,17 @@
   cursor: pointer;
 }
 
-.studio-voice-field > .studio-voice-button:hover:not(:disabled),
-.studio-voice-field > .studio-voice-button[aria-pressed="true"] {
+.studio-voice-field .studio-voice-button:hover:not(:disabled),
+.studio-voice-field .studio-voice-button[aria-pressed="true"] {
   border-color: #ff9b59;
   color: #ffbc96;
 }
 
-.studio-voice-field > .studio-voice-button[aria-pressed="true"] {
+.studio-voice-field .studio-voice-button[aria-pressed="true"] {
   background: #2d2019;
 }
 
-.studio-voice-field > .studio-voice-button:focus-visible {
+.studio-voice-field .studio-voice-button:focus-visible {
   outline: 2px solid #ff9b59;
   outline-offset: 2px;
 }
@@ -48,3 +48,21 @@
 }
 
 .studio-voice-status:empty { margin: 0; }
+
+.studio-prompt-actions {
+  position: absolute;
+  inset-inline-end: .75rem;
+  inset-block-end: .25rem;
+  display: flex;
+  gap: .375rem;
+}
+
+.studio-prompt-actions > .studio-voice-button {
+  position: static;
+}
+
+.studio-deepl-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}

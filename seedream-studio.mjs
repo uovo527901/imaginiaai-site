@@ -1,6 +1,6 @@
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, maxImageBytes } from "./video-studio.mjs";
-import { createVoicePrompt, finishPromptVoice } from "./kling/prompt-voice.mjs";
+import { createVoicePrompt, finishPromptInput } from "./kling/prompt-voice.mjs";
 
 const copy = copyCatalog(`
 이미지 만들기|Make image|画像を作る|制作图片|Créer une image
@@ -165,7 +165,7 @@ async function waitForImage(job, signal, report) {
 export function createSeedreamControls(React, jsx, jsxs) {
   const VoicePrompt = createVoicePrompt(React, jsx, jsxs);
   const actionClass = "rounded-xl border border-white/20 px-3 py-2 text-sm font-bold hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-50";
-  return function SeedreamControls({ open, language, admin, canAnimate, onAnimate }) {
+  return function SeedreamControls({ open, language, mobileDeepL, admin, canAnimate, onAnimate }) {
     const text = message => copy(language, message);
     const [prompt, setPrompt] = React.useState("");
     const [references, setReferences] = React.useState([]);
@@ -197,7 +197,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
 
     async function generate(retry = false) {
       if (operation.current || !admin) return;
-      const recording = retry ? undefined : finishPromptVoice("seedream-prompt");
+      const recording = retry ? undefined : finishPromptInput("seedream-prompt");
       if (!retry && !recording && (!prompt.trim() || prompt.trim().length > 1500)) {
         setError("prompt");
         return;
@@ -261,8 +261,8 @@ export function createSeedreamControls(React, jsx, jsxs) {
           jsxs("form", { className: "mt-3 space-y-3", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
             jsxs("fieldset", { disabled: busy, className: "space-y-3", children: [
               jsxs("div", { className: "text-sm text-[#C9D7EA]", children: [jsx("label", { htmlFor: "seedream-prompt", className: "block", children: text("이미지 프롬프트") }), jsx(VoicePrompt, {
-                id: "seedream-prompt", language, enabled: open, fieldRef: promptField, value: prompt,
-                onChange: event => setPrompt(event.target.value), onTranscript: setPrompt, required: true, maxLength: 1500,
+                id: "seedream-prompt", language, enabled: open, mobileDeepL, fieldRef: promptField, value: prompt,
+                onChange: event => setPrompt(event.target.value), onTranscript: setPrompt, onTranslation: setPrompt, required: true, maxLength: 1500,
                 rows: 4, className: "mt-1 block w-full rounded-xl border border-white/15 bg-[#0B1420] p-3 text-sm outline-none focus:border-[#54E0FF]",
               })] }),
               jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text("참고 사진 (선택, 최대 10장)"), jsx("input", {

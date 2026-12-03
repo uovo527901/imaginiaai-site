@@ -10,12 +10,18 @@ const copy = copyCatalog(`
 음성 입력을 계속할 수 없습니다. 입력된 내용은 유지됩니다.|Dictation stopped. The text already entered was kept.|音声入力が停止しました。入力済みのテキストは保持されます。|语音输入已停止，已输入的文字会保留。|La dictée s’est arrêtée. Le texte déjà saisi a été conservé.
 프롬프트가 1,500자에 도달해 음성 입력을 멈췄습니다.|Voice input stopped at the 1,500-character limit.|1,500文字に達したため、音声入力を停止しました。|已达到 1,500 字符上限，语音输入已停止。|La saisie vocale s’est arrêtée à la limite de 1 500 caractères.
 한국어 프롬프트를 영어로 번역하지 못했습니다. 다시 시도해 주세요.|Couldn’t translate the Korean prompt into English. Try again.|韓国語のプロンプトを英語に翻訳できませんでした。もう一度お試しください。|无法将韩语提示词翻译成英语。请重试。|Impossible de traduire le prompt coréen en anglais. Réessayez.
+영어로 번역|Translate to English|英語に翻訳|翻译成英语|Traduire en anglais
+프롬프트를 번역하는 중…|Translating prompt…|プロンプトを翻訳中…|正在翻译提示词…|Traduction du prompt…
+프롬프트 번역을 완료했습니다.|Prompt translated.|プロンプトを翻訳しました。|提示词已翻译。|Prompt traduit.
+프롬프트를 1~1,500자로 입력해 주세요.|Enter a prompt of 1–1,500 characters.|プロンプトは1〜1,500文字で入力してください。|请输入 1 至 1,500 个字符的提示词。|Saisissez un prompt de 1 à 1 500 caractères.
 `, "ko");
 
 const limit = 1500;
 const failure = "음성 입력을 계속할 수 없습니다. 입력된 내용은 유지됩니다.";
 const atLimit = "프롬프트가 1,500자에 도달해 음성 입력을 멈췄습니다.";
 const controls = new WeakMap();
+const translations = new WeakMap();
+const translationFailure = "한국어 프롬프트를 영어로 번역하지 못했습니다. 다시 시도해 주세요.";
 
 async function requestVoice(path, type, body, timeout, sessionSignal) {
   const controller = new AbortController();
@@ -176,15 +182,19 @@ export function setupPromptVoice(prompt, button, status, language, onTranscript 
   return controller;
 }
 
-export function finishPromptVoice(id) {
-  return controls.get(document.getElementById(id))?.stop();
+export function finishPromptInput(id) {
+  const prompt = document.getElementById(id);
+  return translations.get(prompt)?.result ?? controls.get(prompt)?.stop();
 }
 
 export function createVoicePrompt(React, jsx, jsxs) {
-  return function VoicePrompt({ language, enabled = true, voiceDisabled, fieldRef, onTranscript, ...field }) {
+  return function VoicePrompt({ language, enabled = true, voiceDisabled, fieldRef, onTranscript, mobileDeepL, onTranslation, ...field }) {
     const prompt = React.useRef(null);
     const button = React.useRef(null);
     const status = React.useRef(null);
+    const [translationStatus, setTranslationStatus] = React.useState("");
+    const [translating, setTranslating] = React.useState(false);
+    const showDeepL = enabled && mobileDeepL;
     const assignPrompt = React.useCallback(element => {
       prompt.current = element;
       if (fieldRef) fieldRef.current = element;
@@ -196,17 +206,89 @@ export function createVoicePrompt(React, jsx, jsxs) {
       const control = setupPromptVoice(prompt.current, button.current, status.current,
         () => currentProps.current.language, (value, transcript) => currentProps.current.onTranscript(value, transcript));
       return control.dispose;
-    }, [enabled, language, field.id]);
+    }, [enabled, language, field.id, showDeepL]);
+    React.useEffect(() => {
+      const element = prompt.current;
+      setTranslating(false);
+      setTranslationStatus("");
+      return () => cancelTranslation(element);
+    }, [showDeepL, field.id]);
+
+    function cancelTranslation(element) {
+      const request = translations.get(element);
+      if (!request) return;
+      translations.delete(element);
+      request.controller.abort();
+    }
+
+    async function translateInPlace() {
+      const element = prompt.current;
+      if (translations.has(element)) return;
+      const controller = new AbortController();
+      const { signal } = controller;
+      const result = (async () => {
+        const source = (await controls.get(element)?.stop()) ?? element.value;
+        const original = source.trim();
+        signal.throwIfAborted();
+        if (!original || original.length > limit) {
+          throw Object.assign(new Error(copy(language, "프롬프트를 1~1,500자로 입력해 주세요.")), { code: "prompt" });
+        }
+        if (!/\p{Script=Hangul}/u.test(original)) return source;
+        const { translation } = await requestVoice("/api/studio-prompt-translation", "application/json", JSON.stringify({ prompt: original }), 12_000, signal);
+        signal.throwIfAborted();
+        if (element.value !== source || typeof translation !== "string" || !translation.trim() || translation.length > limit || /\p{Script=Hangul}/u.test(translation)) {
+          throw new Error("translation");
+        }
+        return translation;
+      })().catch(error => {
+        if (error.code === "prompt" || error.code === "voice") throw error;
+        throw Object.assign(new Error(copy(language, translationFailure)), { code: "translation" });
+      });
+      translations.set(element, { controller, result });
+      setTranslating(true);
+      setTranslationStatus(copy(language, "프롬프트를 번역하는 중…"));
+      try {
+        const value = await result;
+        if (signal.aborted) return;
+        onTranslation(value);
+        setTranslationStatus(copy(language, "프롬프트 번역을 완료했습니다."));
+      } catch (error) {
+        if (!signal.aborted) setTranslationStatus(error.message);
+      } finally {
+        if (!signal.aborted) {
+          translations.delete(element);
+          setTranslating(false);
+        }
+      }
+    }
 
     const statusId = `${field.id}-voice-status`;
+    const translationStatusId = `${field.id}-translation-status`;
+    const voiceButton = jsx("button", { ref: button, type: "button", disabled: voiceDisabled || field.disabled || translating, className: "studio-voice-button",
+      "aria-controls": field.id, "aria-describedby": statusId, "aria-pressed": false,
+      children: `🎤 ${copy(language, "음성입력")}` });
     return jsxs(React.Fragment, { children: [
       jsxs("div", { className: "studio-voice-field", children: [
-        jsx("textarea", { ...field, ref: assignPrompt }),
-        jsx("button", { ref: button, type: "button", disabled: voiceDisabled || field.disabled, className: "studio-voice-button",
-          "aria-controls": field.id, "aria-describedby": statusId, "aria-pressed": false,
-          children: `🎤 ${copy(language, "음성입력")}` }),
+        jsx("textarea", { ...field, ref: assignPrompt, onChange: showDeepL ? event => {
+          cancelTranslation(event.target);
+          setTranslating(false);
+          setTranslationStatus("");
+          field.onChange(event);
+        } : field.onChange }),
+        showDeepL ? jsxs("div", { className: "studio-prompt-actions", children: [
+          voiceButton,
+          jsxs("button", { type: "button", className: "studio-voice-button studio-deepl-button", translate: "no",
+            disabled: voiceDisabled || field.disabled || translating, onClick: translateInPlace,
+            "aria-label": `DeepL · ${copy(language, "영어로 번역")}`, "aria-controls": field.id, "aria-describedby": translationStatusId, children: [
+              jsx("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2,
+                strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true,
+                children: jsx("path", { d: "M2 5h12M8 2v3m4 0c0 6-4 10-9 12m2-8c2 3 4 5 7 6m1 6 4-9 4 9m-7-3h6" }) }),
+              "DeepL",
+            ] }),
+        ] }) : voiceButton,
       ] }),
       jsx("p", { id: statusId, ref: status, className: "studio-voice-status", role: "status", "aria-atomic": true }),
+      showDeepL && jsx("p", { id: translationStatusId, className: "studio-voice-status", role: "status", "aria-atomic": true, children: translationStatus }),
     ] });
   };
 }
@@ -217,5 +299,5 @@ export async function translateDictatedPrompt(prompt, dictated, language) {
     const { translation } = await requestVoice("/api/studio-prompt-translation", "application/json", JSON.stringify({ prompt }), 12_000);
     if (typeof translation === "string" && translation && !/\p{Script=Hangul}/u.test(translation)) return translation;
   } catch {}
-  throw new Error(copy(language, "한국어 프롬프트를 영어로 번역하지 못했습니다. 다시 시도해 주세요."));
+  throw new Error(copy(language, translationFailure));
 }
