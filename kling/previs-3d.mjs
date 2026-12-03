@@ -95,7 +95,14 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   panel.innerHTML = `
     <div class="previs-3d-views">
       <figure class="previs-3d-stage">
-        <figcaption class="previs-3d-label">01 / Stage</figcaption>
+        <figcaption>
+          <div class="previs-3d-view-options" role="group" aria-label="Stage view">
+            <button class="previs-secondary" type="button" data-stage-view="perspective" aria-pressed="false">Perspective</button>
+            <button class="previs-secondary" type="button" data-stage-view="top" aria-pressed="false">Top</button>
+            <button class="previs-secondary" type="button" data-stage-view="front" aria-pressed="false">Front</button>
+          </div>
+          <div class="previs-3d-label">01 / Stage</div>
+        </figcaption>
         <canvas tabindex="0" aria-label="3D stage" aria-describedby="previs-3d-help"></canvas>
       </figure>
       <figure class="previs-3d-shot">
@@ -177,6 +184,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   if (!standalone) mountStageView(panel);
   const controls = find(".previs-3d-controls");
   const top = find("[data-top]");
+  const stageViewButtons = [...panel.querySelectorAll("[data-stage-view]")];
   const cameraHeight = find("[data-height]");
   const heightLabel = find("[data-height-label]");
   const timeLabel = find("[data-time]");
@@ -313,13 +321,24 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     markStageEdited();
     update();
   });
-  top.addEventListener("click", () => {
-    if (transformDrag || orbitOrigin) finishDrag();
-    const topDown = top.getAttribute("aria-pressed") === "false";
-    top.setAttribute("aria-pressed", String(topDown));
-    scene.setStageView(topDown);
+  function syncStageView() {
+    top.setAttribute("aria-pressed", String(scene.stageView === "top"));
+    for (const button of stageViewButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.stageView === scene.stageView));
+    }
+  }
+
+  function changeStageView(view) {
+    if (activePointer !== undefined) finishDrag();
+    scene.setStageView(view);
+    syncStageView();
     draw(selectedFrame);
-  });
+  }
+
+  top.addEventListener("click", () => changeStageView(scene.stageView === "top" ? "overview" : "top"));
+  for (const button of stageViewButtons) {
+    button.addEventListener("click", () => changeStageView(button.dataset.stageView));
+  }
   find("[data-aim]").addEventListener("click", () => {
     scene.aimAt(selectedFrame);
     markStageEdited();
@@ -418,8 +437,9 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
       if (!horizontal && !vertical) return;
       orbitOrigin.x = event.clientX;
       orbitOrigin.y = event.clientY;
-      if (top.getAttribute("aria-pressed") === "true") top.setAttribute("aria-pressed", "false");
+      const previousView = scene.stageView;
       scene.orbitStage(horizontal, vertical, selectedObject);
+      if (scene.stageView !== previousView) syncStageView();
       return;
     }
     if ((transformDrag ? transformDrag(event) : scene.drag(event, selectedObject, selectedFrame)) === false) return;
@@ -442,6 +462,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     const controller = operation = new AbortController();
     const { signal } = controller;
     controls.disabled = true;
+    for (const button of stageViewButtons) button.disabled = true;
     report(mode === "export" ? "Recording the camera path…" : "");
     if (mode === "apply") reportApply("무대 배치와 카메라 경로를 적용하는 중…");
     try {
@@ -478,6 +499,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     } finally {
       operation = undefined;
       controls.disabled = false;
+      for (const button of stageViewButtons) button.disabled = false;
       viewTime = selectedFrame;
       if (deferredStage) {
         const stageToRestore = deferredStage;

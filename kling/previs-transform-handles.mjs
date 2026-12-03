@@ -14,7 +14,7 @@ function svgElement(name, attributes) {
   return node;
 }
 
-export function createTransformHandles(canvas, camera) {
+export function createTransformHandles(canvas) {
   const overlay = svgElement("svg", { "aria-hidden": "true", "pointer-events": "none", width: "100%" });
   Object.assign(overlay.style, { position: "absolute", left: "0", bottom: "0", display: "none" });
   canvas.parentElement.style.position = "relative";
@@ -50,7 +50,7 @@ export function createTransformHandles(canvas, camera) {
   const origin = new THREE.Vector2();
   let layout = [];
 
-  function render(shape) {
+  function render(shape, camera) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     layout = [];
