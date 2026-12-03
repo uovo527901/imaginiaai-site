@@ -190,7 +190,7 @@ export function finishPromptInput(id) {
 }
 
 export function createVoicePrompt(React, jsx, jsxs) {
-  return function VoicePrompt({ language, enabled = true, voiceDisabled, fieldRef, onTranscript, onTranslation, ...field }) {
+  return function VoicePrompt({ language, enabled = true, voiceDisabled, fieldRef, onTranscript, onTranslation, touchTranslation = true, ...field }) {
     const prompt = React.useRef(null);
     const button = React.useRef(null);
     const status = React.useRef(null);
@@ -221,6 +221,16 @@ export function createVoicePrompt(React, jsx, jsxs) {
       if (!request) return;
       translations.delete(element);
       request.controller.abort();
+    }
+
+    function translateOnTouch(event) {
+      if (!event.cancelable || event.touches.length || event.changedTouches.length !== 1 ||
+        !window.matchMedia("(max-width: 1024px) and (any-pointer: coarse)").matches) return;
+      const { clientX, clientY } = event.changedTouches[0];
+      if (!event.currentTarget.contains(document.elementFromPoint(clientX, clientY))) return;
+      event.preventDefault();
+      prompt.current?.blur();
+      void translateInPlace();
     }
 
     async function translateInPlace() {
@@ -281,6 +291,7 @@ export function createVoicePrompt(React, jsx, jsxs) {
           voiceButton,
           jsxs("button", { type: "button", className: "studio-voice-button studio-deepl-button", translate: "no",
             disabled: voiceDisabled || field.disabled || translating, onClick: translateInPlace,
+            onTouchEnd: touchTranslation && !(voiceDisabled || field.disabled || translating) ? translateOnTouch : undefined,
             "aria-label": `DeepL · ${copy(language, "영어로 번역")}`, "aria-controls": field.id, "aria-describedby": translationStatusId, children: [
               jsx("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2,
                 strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true,
