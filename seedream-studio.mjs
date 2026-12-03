@@ -163,9 +163,8 @@ async function waitForImage(job, signal, report) {
 
 export function createSeedreamControls(React, jsx, jsxs) {
   const actionClass = "rounded-xl border border-white/20 px-3 py-2 text-sm font-bold hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-50";
-  return function SeedreamControls({ language, admin, canAnimate, videoButton, onAnimate }) {
+  return function SeedreamControls({ open, language, admin, canAnimate, onAnimate }) {
     const text = message => copy(language, message);
-    const [open, setOpen] = React.useState(false);
     const [prompt, setPrompt] = React.useState("");
     const [references, setReferences] = React.useState([]);
     const [background, setBackground] = React.useState("opaque");
@@ -252,12 +251,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
       }
     }
 
-    return jsxs(React.Fragment, { children: [
-      jsxs("div", { className: "grid grid-cols-2 gap-2", children: [videoButton, jsx("button", {
-        type: "button", className: `${actionClass} mt-4`, "aria-expanded": open, "aria-controls": "seedream-studio-panel",
-        onClick: () => setOpen(!open), children: text("이미지 만들기"),
-      })] }),
-      jsxs("section", { id: "seedream-studio-panel", hidden: !open, "aria-labelledby": "seedream-studio-title",
+    return jsxs("section", { id: "seedream-studio-panel", hidden: !open, "aria-labelledby": "seedream-studio-title",
         className: "mt-4 rounded-2xl border border-white/15 bg-[#060B12] p-4", children: [
           jsx("h3", { id: "seedream-studio-title", className: "font-bold", lang: "en", children: "Seedream 5.5" }),
           jsxs("form", { className: "mt-3 space-y-3", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
@@ -298,7 +292,6 @@ export function createSeedreamControls(React, jsx, jsxs) {
             ] }),
           ] }),
         ],
-      }),
-    ] });
+    });
   };
 }

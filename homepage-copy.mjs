@@ -224,6 +224,7 @@ Text to Video|Text to Video|テキストから動画|文生视频|Texte vers vid
 Video to Video|Video to Video|動画から動画|视频转视频|Vidéo vers vidéo
 Character Studio|Character Studio|キャラクタースタジオ|角色工作室|Studio de personnages
 Story Mode|Story Mode|ストーリーモード|故事模式|Mode histoire
+이미지 만들기|Make image|画像を作る|制作图片|Créer une image
 업로드한 이미지에서 시작해 카메라 무브와 액션을 입힙니다.|Start with an uploaded image and add camera movement and action.|アップロードした画像にカメラの動きとアクションを加えます。|从上传的图片出发，添加运镜和动作。|Ajoutez des mouvements de caméra et de l’action à une image importée.
 문장만으로 장면을 만듭니다. 레퍼런스 없이 처음부터 생성합니다.|Create a scene from words alone, without a reference image.|文章だけで、参考画像なしに場面を一から作成します。|只用文字从头创建场景，无需参考图片。|Créez une scène à partir de texte seul, sans image de référence.
 기존 영상의 무드와 스타일을 바꾸어 다시 렌더링합니다.|Change the mood and style of an existing video and render it again.|既存の動画の雰囲気やスタイルを変えて再レンダリングします。|改变现有视频的氛围和风格并重新渲染。|Changez l’ambiance et le style d’une vidéo, puis effectuez un nouveau rendu.
