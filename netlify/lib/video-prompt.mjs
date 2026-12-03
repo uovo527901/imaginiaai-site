@@ -3,7 +3,7 @@ import { cameraPresets } from "../../kling/previs-camera.mjs";
 const presetInstructions = new Set(cameraPresets.map(preset => preset.instruction));
 const hasNonLatinLetters = text => /(?=\p{L})\P{Script=Latin}/u.test(text);
 
-export async function englishVideoPrompt(prompt, key = process.env.DEEPL_AUTH_KEY?.trim()) {
+export async function englishVideoPrompt(prompt, { autoDetect = false, key = process.env.DEEPL_AUTH_KEY?.trim() } = {}) {
   const parts = [];
   for (const line of prompt.split("\n")) {
     const preset = presetInstructions.has(line.trim());
@@ -22,7 +22,7 @@ export async function englishVideoPrompt(prompt, key = process.env.DEEPL_AUTH_KE
       headers: { Authorization: `DeepL-Auth-Key ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         text: source,
-        ...(source.every(text => /\p{Script=Hangul}/u.test(text)) && { source_lang: "KO" }),
+        ...(!autoDetect && source.every(text => /\p{Script=Hangul}/u.test(text)) && { source_lang: "KO" }),
         target_lang: "EN-US",
       }),
       signal: AbortSignal.timeout(8_000),
@@ -33,6 +33,7 @@ export async function englishVideoPrompt(prompt, key = process.env.DEEPL_AUTH_KE
     if (!Array.isArray(translations) || translations.length !== source.length) return null;
     for (const [index, part] of translatable.entries()) {
       const item = translations[index];
+      if (autoDetect && item?.detected_source_language === "EN") continue;
       const text = typeof item?.text === "string" ? item.text.trim() : "";
       if (!text || hasNonLatinLetters(text)) return null;
       if (item.detected_source_language !== "EN" || hasNonLatinLetters(source[index])) {

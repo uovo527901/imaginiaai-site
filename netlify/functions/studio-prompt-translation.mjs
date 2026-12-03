@@ -24,7 +24,7 @@ export default async function studioPromptTranslation(request) {
   }
   const prompt = typeof input?.prompt === "string" ? input.prompt.trim() : "";
   if (!prompt || prompt.length > maxPromptLength) return reply({ error: "input" }, 400);
-  const translation = await englishVideoPrompt(prompt);
+  const translation = await englishVideoPrompt(prompt, { autoDetect: input.autoDetect === true });
   if (!translation) return reply({ error: "unavailable" }, 502);
   if (translation.length > maxPromptLength) return reply({ error: "translation-length" }, 422);
   return reply({ translation });
