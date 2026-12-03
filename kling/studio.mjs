@@ -1,6 +1,6 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
 import { accessMessage, canGenerateVideo, isStudioPhoto, loadVideoAccess, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVideoModels } from "./models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVideoDurations, studioVideoModels } from "./models.mjs";
 import { recordPrevis } from "./previs.mjs";
 import { setupPrevisControls } from "./previs-controls.mjs";
 import { encodePrevisMp4 } from "./previs-export.mjs";
@@ -120,7 +120,7 @@ let appliedStage;
 let pendingStage;
 
 function selectedOption() {
-  const modelId = selection === "auto" ? chooseVideoModel(selection, access, defaultVideoDuration, prompt.value) : selection;
+  const modelId = selection === "auto" ? chooseVideoModel(selection, access, prompt.value) : selection;
   return studioVideoModels.find(option => option.id === modelId);
 }
 
@@ -134,18 +134,18 @@ function selectedRatio(option) {
   return selection === "auto" && option.id === magiModel ? option.settings.ratio : ratios.querySelector(":checked").value;
 }
 
-function selectedDuration(option) {
-  return selection === "auto" ? option.settings.duration : Number(durationOptions.querySelector(":checked").value);
+function selectedDuration() {
+  return Number(durationOptions.querySelector(":checked").value);
 }
 
 function presetText(option) {
   const { resolution, generate_audio: audio } = option.settings;
   const ratio = selectedRatio(option);
-  return [ratio === "original" ? translate("원본 비율") : ratio, resolution, `${selectedDuration(option)}s`, translate(audio ? "오디오 켜짐" : "오디오 꺼짐")].join(" · ");
+  return [ratio === "original" ? translate("원본 비율") : ratio, resolution, `${selectedDuration()}s`, translate(audio ? "오디오 켜짐" : "오디오 꺼짐")].join(" · ");
 }
 
-function renderDurations(option) {
-  durationOptions.replaceChildren(...(option?.durations ?? []).map(duration => {
+function renderDurations() {
+  durationOptions.replaceChildren(...studioVideoDurations.map(duration => {
     const label = document.createElement("label");
     const input = document.createElement("input");
     const value = document.createElement("span");
@@ -153,7 +153,7 @@ function renderDurations(option) {
     input.type = "radio";
     input.name = "duration";
     input.value = duration;
-    input.checked = duration === option.settings.duration;
+    input.checked = duration === defaultVideoDuration;
     value.textContent = translate("{count}초", { count: duration });
     selectedLabel.className = "duration-selected";
     selectedLabel.setAttribute("aria-hidden", "true");
@@ -169,7 +169,6 @@ function setSelection(value, moveToForm = false) {
   const option = studioVideoModels.find(model => model.id === value);
   const ratio = option?.settings.ratio ?? "original";
   ratios.querySelector(`[value="${ratio}"]`).checked = true;
-  renderDurations(option);
   updateControls();
   if (moveToForm) {
     selectedModel.focus({ preventScroll: true });
@@ -233,14 +232,13 @@ function updateControls() {
     checkmark.hidden = selectedLabel.hidden = !selected;
   }
   modelSummary.hidden = !manualSelection;
-  durations.hidden = !manualSelection;
   if (manualSelection) {
     selectedModel.textContent = translate("지금 선택한 모델: {model}", { model: option.name });
     selectedSettings.textContent = presetText(option);
   }
   ratios.hidden = isMagi && !manualSelection;
   magiRatioHelp.hidden = !isMagi || selectedRatio(option) !== "original";
-  const help = manualSelection ? translate("얼굴 유지 프롬프트 자동 적용") : isMagi ? presetText(option) : translate("5초 · 무음 · 얼굴 유지 프롬프트 자동 적용");
+  const help = manualSelection ? translate("얼굴 유지 프롬프트 자동 적용") : isMagi ? presetText(option) : translate("{count}초 · 무음 · 얼굴 유지 프롬프트 자동 적용", { count: selectedDuration() });
   promptHelp.lastChild.data = ` · ${help}`;
   const estimate = isMagi ? translate("무료 3회 가능, 1 크레딧") : paid
     ? [!needsLogin && translate(paidMessage), translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits })].filter(Boolean).join(" ")
@@ -564,7 +562,7 @@ async function run(create, referenceClip, blenderReference) {
       const isMagi = modelId === magiModel;
       const settings = {
         model: selection, expectedModel: modelId,
-        ...(selection !== "auto" && { duration: selectedDuration(option) }),
+        duration: selectedDuration(),
         ...(cameraPreset && !stageReference && !blenderReference?.camera && { cameraPreset }),
         ...(blenderReference?.camera && { blenderCamera: blenderReference.camera }),
         ...(stageReference && { stagePrevis: true }),
@@ -644,6 +642,7 @@ previsVideo.addEventListener("error", () => {
 retryAccess.addEventListener("click", refreshAccess);
 check.addEventListener("click", () => { if (jobId) void run(false); });
 watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
+renderDurations();
 setSelection(selection);
 if (photo.files.length) void syncPhoto();
 void refreshAccess();
