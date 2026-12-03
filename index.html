@@ -3113,12 +3113,11 @@ a{
 
   .home-navbar-brand {
     justify-self: start;
-    font-size: 0.9375rem;
   }
 
-  .home-navbar-wordmark {
-    color: #fff;
-    background: transparent;
+  .home-navbar-brand-icon {
+    width: auto;
+    height: 1.75rem;
   }
 
   .home-navbar-toggle,
@@ -3277,13 +3276,7 @@ a{
       white-space: normal;
     }
 
-    .home-navbar-brand {
-      gap: 0.25rem;
-      font-size: 0.875rem;
-    }
-
     .home-navbar-brand-icon {
-      width: 1.375rem;
       height: 1.375rem;
     }
 
@@ -3752,7 +3745,7 @@ function Ml(){Tn(null),gz(!0)}function Vl(){if(Pv)return;gz(!1)}function ft(){Pl
       t("button",{type:"button",onClick:()=>{setDeepLError(false);setDeepLAttempt((attempt)=>attempt+1)},children:deepLStatus("다시 시도","Retry")})]})
   ]}),
   t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"home-navbar-shell sticky z-50 m-0 border-b border-white/10 p-0",children:u("div",{ref:navbarRef,className:"home-navbar",lang:pageLanguage,onKeyDown:(event)=>{if(event.key==="Escape")closeMobileMenu()},children:[
-    u("a",{href:siteLanguageUrl("/",navbarLanguage),className:"home-navbar-brand flex items-center gap-2 font-bold tracking-tight",children:[t("img",{src:"/toastai-logo.svg",alt:"",className:"home-navbar-brand-icon h-7 w-7 shrink-0"}),t("span",{className:"home-navbar-wordmark",children:"toastai"})]}),
+    t("a",{href:siteLanguageUrl("/",navbarLanguage),className:"home-navbar-brand",children:t("img",{src:"/toastai-navbar-logo.png",alt:"TOASTAI",width:84,height:28,className:"home-navbar-brand-icon"})}),
     t("button",{ref:mobileMenuToggleRef,type:"button",className:"home-navbar-toggle","aria-label":navbarLabels.menu,"aria-controls":"home-navbar-panel","aria-expanded":mobileMenuOpen,onClick:()=>setMobileMenuOpen((open)=>!open),children:
       t("svg",{"aria-hidden":"true",width:20,height:20,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",children:t("path",{d:"M3 5h14M3 10h14M3 15h14"})})
     }),
