@@ -128,9 +128,13 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   rig.add(heading);
   rig.traverse(object => object.layers.set(guideLayer));
 
-  const stage = new THREE.OrthographicCamera(-6, 6, 5, -5, .1, 50);
-  stage.layers.enable(guideLayer);
-  const handles = createTransformHandles(stageCanvas, stage);
+  const orthographicStage = new THREE.OrthographicCamera(-6, 6, 5, -5, .1, 50);
+  const perspectiveStage = new THREE.PerspectiveCamera(50, 1, .1, 100);
+  orthographicStage.layers.enable(guideLayer);
+  perspectiveStage.layers.enable(guideLayer);
+  let stage = orthographicStage;
+  let stageView;
+  const handles = createTransformHandles(stageCanvas);
   const orbitOffset = new THREE.Vector3();
   const orbitAngles = new THREE.Spherical();
   const shot = new THREE.PerspectiveCamera(43, shotAspect, .1, 35);
@@ -179,37 +183,56 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   )));
   const selection = guide(new THREE.BoxHelper(rig, selectionColor));
 
-  function setStageView(topDown) {
-    stage.position.set(...(topDown ? [stageTarget.x, 12, stageTarget.z] : [-6.7, 6, 9]));
-    stage.up.set(...(topDown ? [0, 0, -1] : [0, 1, 0]));
+  function setStageView(view) {
+    stageView = view;
+    stage = view === "perspective" ? perspectiveStage : orthographicStage;
+    if (view === "top") stage.position.set(stageTarget.x, 12, stageTarget.z);
+    else if (view === "front") stage.position.set(stageTarget.x, stageTarget.y, 12);
+    else stage.position.set(-6.7, 6, 9);
+    stage.up.set(...(view === "top" ? [0, 0, -1] : [0, 1, 0]));
     stage.lookAt(stageTarget);
     stage.updateMatrixWorld();
     resize();
   }
-  setStageView(false);
+  setStageView("overview");
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = stageCanvas;
     if (!width || !height) return;
     const aspect = width / height;
+    const perspective = stage.isPerspectiveCamera;
+    const distance = perspective ? stage.position.distanceTo(stageTarget) : 0;
+    const halfFovTangent = perspective ? Math.tan(THREE.MathUtils.degToRad(stage.fov / 2)) : 0;
+    let fittedDistance = stage.near;
     let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
     for (const [horizontal, vertical, depth] of [
       [-6, 0, backOfStage], [6, 0, backOfStage], [-6, 0, 6.5], [6, 0, 6.5],
       [6, 4.25, backOfStage], [-6, 4.25, backOfStage],
     ]) {
       overviewPoint.set(horizontal, vertical, depth).applyMatrix4(stage.matrixWorldInverse);
+      if (perspective) {
+        const extent = Math.max(Math.abs(overviewPoint.x) / aspect, Math.abs(overviewPoint.y));
+        fittedDistance = Math.max(fittedDistance, distance + overviewPoint.z + 1.08 * extent / halfFovTangent);
+        continue;
+      }
       left = Math.min(left, overviewPoint.x);
       right = Math.max(right, overviewPoint.x);
       bottom = Math.min(bottom, overviewPoint.y);
       top = Math.max(top, overviewPoint.y);
     }
-    const halfHeight = Math.max(top - bottom, (right - left) / aspect) * .54;
-    const centerX = (left + right) / 2;
-    const centerY = (bottom + top) / 2;
-    stage.left = centerX - halfHeight * aspect;
-    stage.right = centerX + halfHeight * aspect;
-    stage.top = centerY + halfHeight;
-    stage.bottom = centerY - halfHeight;
+    if (perspective) {
+      stage.aspect = aspect;
+      stage.position.sub(stageTarget).setLength(fittedDistance).add(stageTarget);
+      stage.updateMatrixWorld();
+    } else {
+      const halfHeight = Math.max(top - bottom, (right - left) / aspect) * .54;
+      const centerX = (left + right) / 2;
+      const centerY = (bottom + top) / 2;
+      stage.left = centerX - halfHeight * aspect;
+      stage.right = centerX + halfHeight * aspect;
+      stage.top = centerY + halfHeight;
+      stage.bottom = centerY - halfHeight;
+    }
     stage.updateProjectionMatrix();
     stageRenderer.setSize(width, height, false);
   }
@@ -274,11 +297,12 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   }
 
   function renderStage(selectedObject) {
-    handles.render(selectedObject?.isMesh ? selectedObject : undefined);
+    handles.render(selectedObject?.isMesh ? selectedObject : undefined, stage);
     stageRenderer.render(scene, stage);
   }
 
   function orbitStage(horizontal, vertical, selectedObject) {
+    if (stage.isOrthographicCamera) stageView = "overview";
     orbitAngles.setFromVector3(orbitOffset.subVectors(stage.position, stageTarget));
     orbitAngles.theta -= horizontal * .008;
     orbitAngles.phi -= vertical * .008;
@@ -387,6 +411,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
 
   return {
     resize, render, checkPath, setStageView,
+    get stageView() { return stageView; },
     snapshot() {
       return {
         frames: frames.map(({ position, rotation }) => ({ position: position.toArray(), rotation: rotation.toArray() })),
@@ -464,7 +489,9 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       if (!object) return;
       if (object === wall) return wall;
       const position = objectPosition(object, frameIndex);
-      dragPlane.constant = -position.y;
+      const front = stageView === "front";
+      dragPlane.normal.set(0, front ? 0 : 1, front ? 1 : 0);
+      dragPlane.constant = -dragPlane.normal.dot(position);
       if (!mouseRay.ray.intersectPlane(dragPlane, intersection)) return;
       offset.subVectors(position, intersection);
       if (object.isMesh) {
