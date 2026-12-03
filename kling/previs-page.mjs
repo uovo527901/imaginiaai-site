@@ -1,70 +1,73 @@
-const panel = document.querySelector("[data-previs-content]");
-const home = document.querySelector(".previs-3d-home");
-let pendingApply;
+const pageTitle = "3D Previs · toastai";
 
-function findStudio() {
-  const studio = window.opener;
-  try {
-    if (studio && !studio.closed && studio.location.origin === location.origin
-      && /^\/(?:kling|seedance)(?:\/(?:index\.html)?)?$/.test(studio.location.pathname)) return studio;
-  } catch {
-    return;
-  }
+function mountPrevisPage(page, beginApply) {
+  page.innerHTML = `
+    <section class="previs-3d" aria-labelledby="previs-title">
+      <a class="previs-3d-home" href="/" lang="ko">← 홈</a>
+      <header class="previs-3d-heading">
+        <div><p class="previs-3d-label">3D Previs · STUDIO / CAMERA BLOCKING</p><h1 id="previs-title">3D Previs</h1></div>
+        <span class="previs-3d-label">2 SEC · 16:9</span>
+      </header>
+      <div data-previs-content><p role="status">Loading 3D Previs…</p></div>
+    </section>`;
+  const panel = page.querySelector("[data-previs-content]");
+  import("./previs-3d.mjs").then(({ mountPrevis3d }) => {
+    mountPrevis3d(panel, beginApply, { standalone: true });
+  }).catch(() => {
+    panel.innerHTML = '<p role="alert">Could not open 3D Previs. Check your connection and make sure WebGL 2 is enabled, then reload this page.</p>';
+  });
+  return page.querySelector(".previs-3d-home");
 }
 
-function receive(port, wait) {
-  return new Promise(resolve => {
-    const finish = state => {
-      clearTimeout(timeout);
-      port.close();
-      resolve(state);
-    };
-    const timeout = setTimeout(finish, wait);
-    port.onmessage = ({ data }) => finish(data);
+function isNavigationClick(event) {
+  return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+export function setupStudioPrevis(launch, applyRecording) {
+  const studio = document.querySelectorAll("body > :is(.bar, main, footer):not([hidden])");
+  const studioTitle = document.title;
+  let page;
+  let home;
+  let pendingApply;
+  let returning = false;
+
+  function showPrevis(show) {
+    for (const element of studio) element.hidden = show;
+    page.hidden = !show;
+    document.title = show ? pageTitle : studioTitle;
+    (show ? home : launch).focus({ preventScroll: true });
+  }
+
+  launch.addEventListener("click", event => {
+    if (!isNavigationClick(event)) return;
+    event.preventDefault();
+    if (!page) {
+      page = document.createElement("main");
+      page.className = "previs-3d-page";
+      page.lang = "en";
+      home = mountPrevisPage(page, () => recording => { pendingApply = applyRecording(recording); });
+      home.addEventListener("click", async event => {
+        if (!isNavigationClick(event)) return;
+        event.preventDefault();
+        if (returning) return;
+        returning = true;
+        await pendingApply;
+        if (returning && history.state?.studioPrevis) history.back();
+      });
+      document.body.append(page);
+    }
+    home.href = location.href;
+    history.pushState({ studioPrevis: true }, "", launch.href);
+    showPrevis(true);
+    window.scrollTo(0, 0);
+  });
+
+  window.addEventListener("popstate", event => {
+    returning = false;
+    const show = Boolean(event.state?.studioPrevis);
+    if (page && page.hidden === show) showPrevis(show);
   });
 }
 
-function readStage(studio) {
-  const { port1: reply, port2: request } = new MessageChannel();
-  const stage = receive(reply, 1_500);
-  studio.postMessage({ type: "previs-3d:read" }, location.origin, [request]);
-  return stage;
-}
-
-function beginApply() {
-  const studio = findStudio();
-  if (!studio) return;
-  const { port1: sender, port2: receiver } = new MessageChannel();
-  studio.postMessage({ type: "previs-3d:apply" }, location.origin, [receiver]);
-  return recording => {
-    pendingApply = recording.then(result => {
-      const acknowledgement = receive(sender, 15_000);
-      sender.postMessage(result ?? null);
-      return acknowledgement;
-    });
-  };
-}
-
-home.addEventListener("click", async event => {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const studio = findStudio();
-  if (!studio) return;
-  event.preventDefault();
-  await pendingApply;
-  if (findStudio() !== studio) {
-    location.assign(home.href);
-    return;
-  }
-  studio.focus();
-  window.close();
-});
-
-try {
-  const studio = findStudio();
-  const [{ mountPrevis3d }, initialStage] = await Promise.all([
-    import("./previs-3d.mjs"), studio && readStage(studio),
-  ]);
-  mountPrevis3d(panel, studio && beginApply, { standalone: true, initialStage });
-} catch {
-  panel.innerHTML = '<p role="alert">Could not open 3D Previs. Check your connection and make sure WebGL 2 is enabled, then reload this page.</p>';
-}
+const standalone = document.querySelector(".previs-3d-page");
+if (standalone) mountPrevisPage(standalone);

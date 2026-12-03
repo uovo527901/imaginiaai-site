@@ -4,6 +4,7 @@ import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioVi
 import { recordPrevis } from "./previs.mjs";
 import { setupPrevisControls } from "./previs-controls.mjs";
 import { encodePrevisMp4 } from "./previs-export.mjs";
+import { setupStudioPrevis } from "./previs-page.mjs";
 import { mountBlenderUploads } from "./blender-uploads.mjs";
 import { setupPromptTranslation } from "./prompt-translation.mjs";
 import { setupPromptVoice } from "./prompt-voice.mjs";
@@ -626,29 +627,7 @@ function applyStageRecording(recording) {
   return pending;
 }
 
-window.addEventListener("message", ({ origin, source, data, ports }) => {
-  if (origin !== location.origin || source?.opener !== window || ports.length !== 1) return;
-  const [port] = ports;
-  if (data?.type === "previs-3d:read") {
-    port.postMessage(appliedStage?.state ?? null);
-    port.close();
-  } else if (data?.type === "previs-3d:apply") {
-    const recording = new Promise(resolve => {
-      const timeout = setTimeout(() => {
-        port.close();
-        resolve();
-      }, 15_000);
-      port.onmessage = ({ data: result }) => {
-        clearTimeout(timeout);
-        resolve(result?.clip instanceof Blob && result.clip.size && result.state ? result : undefined);
-      };
-    });
-    void applyStageRecording(recording).then(() => {
-      port.postMessage(null);
-      port.close();
-    });
-  }
-});
+setupStudioPrevis(document.querySelector(".previs-3d-launch"), applyStageRecording);
 
 previs3dToggle.addEventListener("click", () => {
   previs3dPanel.focus({ preventScroll: true });
