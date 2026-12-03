@@ -126,11 +126,15 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const blenderCamera = studio ? args.blenderCamera : undefined;
   const blenderMotion = blenderCamera === undefined ? null : cameraGuide(blenderCamera);
   if (blenderCamera !== undefined && !blenderMotion) return reply(400, "reference", "The Blender camera path is invalid. Upload it again before generating.");
+  const cameraPreset = studio ? args.cameraPreset : undefined;
+  const preset = cameraPresets.find(preset => preset.id === cameraPreset);
+  if (cameraPreset !== undefined && !preset) return reply(400, "reference", "Choose a valid camera preset before generating.");
+  const cameraMotion = blenderMotion || (!stagePrevis && preset && `Camera motion: ${preset.instruction}.`);
   return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
     const scenePrompt = blenderMotion || stagePrevis ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
     const text = scenePrompt ? await englishVideoPrompt(scenePrompt) : "Animate the input photo.";
     if (!text) return null;
-    const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${blenderMotion ? ` ${blenderMotion}` : ""}`;
+    const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${cameraMotion ? ` ${cameraMotion}` : ""}`;
     if (referenceBytes) {
       const motion = stagePrevis
         ? "Use the 3D Previs video as the guide for camera motion and staging. Match its camera path, framing and relative timing over the full shot. Keep the people and props in the reference positions, with the same relative sizes and orientations. Treat the gray people and shapes as blocking stand-ins, not as the desired appearance. Use the input photo for the subject and scene appearance, and do not reproduce the grid or mockup materials. Follow the video if another camera instruction conflicts."
