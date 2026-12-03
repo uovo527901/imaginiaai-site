@@ -2756,20 +2756,19 @@ body{
 @media (min-width:768px) and (hover:hover) and (pointer:fine), (min-width:768px) and (any-pointer:none){
   .home-hero-background{
     position:relative;
-    height:max(0px, calc(100svh - max(48px, var(--safe-area-scroll-padding-top, 0px))));
-    container-type:size;
   }
 
   .home-hero-background > div{
-    inset:50% auto auto 50%;
-    width:min(100%, calc(100cqh * var(--home-hero-video-ratio)));
+    inset:0 auto auto 0;
+    width:100%;
     height:auto;
     aspect-ratio:var(--home-hero-video-ratio);
-    transform:translate(-50%,-50%);
+    transform:none;
     opacity:0;
   }
 
   .home-hero-background > [data-active]{
+    position:relative;
     opacity:1;
   }
 
@@ -2781,8 +2780,9 @@ body{
     position:absolute;
     inset:0;
     min-height:0;
+    max-height:var(--home-hero-layout-height);
     container-type:size;
-    --home-hero-layout-height:min(100svh, 100cqh);
+    --home-hero-layout-height:max(0px, calc(100svh - max(48px, var(--safe-area-scroll-padding-top, 0px))));
   }
 }
 
