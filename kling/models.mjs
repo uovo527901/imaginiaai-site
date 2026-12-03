@@ -1,6 +1,8 @@
 export const magiModel = "magi-2";
 export const defaultVideoDuration = 5;
 export const studioVideoDurations = [defaultVideoDuration, 10];
+export const defaultVideoRatio = "16:9";
+export const studioVideoSizes = { "16:9": "16:9 가로", "9:16": "9:16 세로", "1:1": "1:1 정사각형" };
 export const magiSettings = { duration: defaultVideoDuration, ratio: "16:9", resolution: "1080p", generate_audio: true };
 export const studioRatios = ["16:9", "9:16", "1:1", "original"];
 export const magiRatios = ["16:9", "9:16", "1:1", "21:9", "4:3", "3:4"];

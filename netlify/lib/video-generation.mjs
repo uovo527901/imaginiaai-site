@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoDurations, studioVideoModels } from "../../kling/models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoDurations, studioVideoModels, studioVideoSizes } from "../../kling/models.mjs";
 import { previsMp4Limit } from "../../kling/previs-export.mjs";
 import { cameraKeyframes, cameraPresets } from "../../kling/previs-camera.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest, uploadMagiReference } from "./magi-video.mjs";
@@ -116,6 +116,7 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const ratio = args.ratio ?? option?.settings.ratio;
   if (option && !option.durations.includes(duration)) return reply(400, "duration");
   if (option && !(modelId === magiModel ? magiRatios : studioRatios).includes(ratio)) return reply(400, "ratio");
+  if (!studio && args.ratio !== undefined && (typeof args.ratio !== "string" || !Object.hasOwn(studioVideoSizes, args.ratio))) return reply(400, "ratio");
   const reference = studio ? args.previs : undefined;
   const referenceBytes = reference === undefined ? null : previsBytes(reference);
   if (reference !== undefined && !referenceBytes) return reply(400, "reference", "The Previs MP4 is invalid. Record the preview again before generating.");
@@ -132,6 +133,7 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
     const text = scenePrompt ? await englishVideoPrompt(scenePrompt) : "Animate the input photo.";
     if (!text) return null;
     const durationGuide = args.duration === undefined ? "" : ` Fit the entire scene into the selected ${duration}-second video, regardless of any other requested total length.`;
+    const portraitGuide = ratio === "9:16" ? " Frame the shot for a vertical 9:16 canvas. Reframe or pull back as needed to keep faces fully within the picture without cropping them." : "";
     const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${cameraMotion ? ` ${cameraMotion}` : ""}${durationGuide}`;
     if (referenceBytes) {
       const motion = stagePrevis
@@ -139,19 +141,20 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
         : "Use the reference video only for its camera path. Match the direction, framing changes, and relative timing throughout the full shot. Do not copy the reference video's mockup, grid, or background. Use the input photo for the subject and scene.";
       if (modelId === magiModel) {
         const asset = await uploadMagiReference(keys.magi, referenceBytes).catch(() => { throw new PrevisReferenceError(); });
-        return magiPayload(args.image, `${safePrompt} ${motion}`, { duration, ratio }, asset);
+        return magiPayload(args.image, `${safePrompt} ${motion}${portraitGuide}`, { duration, ratio }, asset);
       }
       const aspect_ratio = ratio === "original" ? "auto" : ratio;
       const referenceGuide = stagePrevis ? "Use @Video1 as the camera-motion and staging reference." : "Use @Video1 as the camera-motion reference.";
       if (modelId === "seedance-2.5") {
         const { image_url, ...settings } = models.get(modelId).payload(args.image, duration);
         const photoGuide = stagePrevis ? "Use @Image1 for the subject and scene appearance." : "Use @Image1 as the starting composition.";
-        return { ...settings, aspect_ratio, task: "reference", image_urls: [image_url], video_urls: [reference], prompt: `${safePrompt} ${photoGuide} ${referenceGuide} ${motion}` };
+        return { ...settings, aspect_ratio, task: "reference", image_urls: [image_url], video_urls: [reference], prompt: `${safePrompt} ${photoGuide} ${referenceGuide} ${motion}${portraitGuide}` };
       }
-      return { start_image_url: args.image, video_urls: [reference], prompt: `${safePrompt} ${referenceGuide} ${motion}`,
+      return { start_image_url: args.image, video_urls: [reference], prompt: `${safePrompt} ${referenceGuide} ${motion}${portraitGuide}`,
         aspect_ratio, duration, resolution: option.settings.resolution, hdr: false, keep_audio: true };
     }
-    return modelId === magiModel ? magiPayload(args.image, safePrompt, { duration, ratio }) : { ...models.get(modelId).payload(args.image, duration), prompt: safePrompt };
+    const generationPrompt = safePrompt + portraitGuide;
+    return modelId === magiModel ? magiPayload(args.image, generationPrompt, { duration, ratio }) : { ...models.get(modelId).payload(args.image, duration), prompt: generationPrompt };
   }, null, referenceBytes ? referenceEndpoints.get(modelId) : undefined);
 }
 

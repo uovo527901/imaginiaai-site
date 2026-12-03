@@ -74,21 +74,21 @@
           <p id="prompt-voice-status" class="hint" role="status" aria-atomic="true"></p>
           <p id="prompt-limit" class="hint">프롬프트를 1~1,500자로 입력해 주세요.</p>
           <p id="prompt-help" class="hint"><code>keep face exactly the same</code> · 5초 · 무음 · 얼굴 유지 프롬프트 자동 적용</p>
-          <fieldset id="ratio-select">
-            <legend>영상 비율</legend>
-            <div class="ratio-options">
-              <label><input type="radio" name="aspect-ratio" value="16:9"><span>16:9 가로</span></label>
-              <label><input type="radio" name="aspect-ratio" value="9:16"><span>9:16 세로</span></label>
-              <label><input type="radio" name="aspect-ratio" value="1:1"><span>1:1 정사각형</span></label>
-              <label><input type="radio" name="aspect-ratio" value="original" checked><span>원본 비율</span></label>
-            </div>
-          </fieldset>
-          <p id="magi-ratio-help" class="hint" hidden>원본 비율을 선택하면 가장 가까운 지원 비율을 사용합니다.</p>
           <p id="credit-estimate" class="credit-estimate" aria-live="polite"></p>
-          <fieldset id="duration-setting">
-            <legend>영상 길이</legend>
-            <div id="duration-options" class="duration-options"></div>
-          </fieldset>
+          <div class="video-settings">
+            <fieldset id="duration-setting">
+              <legend>영상 길이</legend>
+              <div id="duration-options" class="duration-options"></div>
+            </fieldset>
+            <fieldset id="ratio-select">
+              <legend>사이즈</legend>
+              <div class="ratio-options">
+                <label><input type="radio" name="aspect-ratio" value="16:9" checked><span>16:9 가로</span></label>
+                <label><input type="radio" name="aspect-ratio" value="9:16"><span>9:16 세로</span></label>
+                <label><input type="radio" name="aspect-ratio" value="1:1"><span>1:1 정사각형</span></label>
+              </div>
+            </fieldset>
+          </div>
           <div class="studio-actions">
             <button id="submit" type="submit" lang="en" aria-describedby="credit-estimate" disabled>Generate</button>
             <button id="previs" class="previs-secondary" type="button" lang="en" title="A free, rough camera-motion preview of your photo. No credits used." disabled>Preview with Previs</button>
