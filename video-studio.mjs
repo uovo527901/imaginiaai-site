@@ -1,4 +1,5 @@
 import { copyCatalog } from "./site-language.mjs";
+import { uploadChunkBytes, uploadFormats } from "./academy/tool-config.mjs";
 import { studioVideoSizes } from "./kling/models.mjs";
 
 export const videoModels = [
@@ -6,9 +7,14 @@ export const videoModels = [
   { id: "kling-4", name: "Kling 4" },
 ];
 export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
-export const maxImageBytes = 2 * 1024 * 1024;
+export const maxImageBytes = 2_000_000 - 1;
+export const maxPhotoUploadBytes = 10 * 1024 * 1024;
 
 const videoCopy = `
+10MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.|Upload one JPEG, PNG, or WebP photo up to 10 MB.|10MB以下のJPEG、PNG、WebP写真を1枚選んでください。|请上传一张不超过 10 MB 的 JPEG、PNG 或 WebP 照片。|Importez une photo JPEG, PNG ou WebP de 10 Mo maximum.
+변화 강도|Change strength|変化の強さ|变化强度|Intensité de transformation
+동영상을 업로드하는 중…|Uploading the source video…|元の動画をアップロード中…|正在上传源视频…|Téléversement de la vidéo source…
+동영상을 업로드하지 못했습니다. 50MB 이하의 MP4, MOV 또는 WebM 파일로 다시 시도해 주세요.|Could not upload the video. Try an MP4, MOV, or WebM file up to 50 MB.|動画をアップロードできませんでした。50MB以下のMP4、MOV、WebMで再試行してください。|无法上传视频，请重试不超过50MB的MP4、MOV或WebM文件。|Impossible de téléverser la vidéo. Réessayez avec un fichier MP4, MOV ou WebM de 50 Mo maximum.
 사이즈|Size|サイズ|尺寸|Format
 영상 비율|Aspect ratio|動画の比率|视频比例|Format vidéo
 16:9 가로|16:9 Landscape|16:9 横長|16:9 横屏|16:9 Paysage
@@ -41,7 +47,6 @@ const videoCopy = `
 1분이 지났지만 아직 처리 중입니다. 완료되면 자동으로 재생됩니다.|It’s been a minute and the video is still processing. It will play automatically when ready.|1分経過しましたが、まだ処理中です。完了後に自動再生します。|已超过一分钟，仍在处理。完成后会自动播放。|Le traitement dépasse une minute. La vidéo se lancera automatiquement une fois prête.
 무음 영상을 준비하는 중…|Preparing the silent video…|無音の動画を準備中…|正在准备无声视频…|Préparation de la vidéo sans son…
 영상이 완성되었습니다.|Your video is ready.|動画が完成しました。|视频已生成。|Votre vidéo est prête.
-2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.|Upload one JPEG, PNG, or WebP photo up to 2 MB.|2MB以下のJPEG、PNG、WebP写真を1枚選んでください。|请上传一张不超过 2 MB 的 JPEG、PNG 或 WebP 照片。|Importez une photo JPEG, PNG ou WebP de 2 Mo maximum.
 프롬프트를 1~1,500자로 입력해 주세요.|Enter a prompt between 1 and 1,500 characters.|プロンプトは1〜1,500文字で入力してください。|请输入 1 至 1,500 字符的提示词。|Saisissez un prompt de 1 à 1 500 caractères.
 영상을 생성하지 못했습니다. 사진과 프롬프트를 확인하거나 잠시 후 다시 시도해 주세요.|Couldn’t generate the video. Check the photo and prompt or try again shortly.|動画を生成できませんでした。写真とプロンプトを確認するか、しばらくしてからお試しください。|无法生成视频，请检查照片和提示词，或稍后再试。|Impossible de générer la vidéo. Vérifiez la photo et le prompt, ou réessayez dans un instant.
 영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.|Couldn’t check the video. Checking again won’t use another attempt.|動画の状態を確認できませんでした。再確認しても生成回数は減りません。|无法查询视频状态，再次查询不会消耗生成次数。|Impossible de vérifier la vidéo. Réessayer la vérification ne décompte pas un essai.
@@ -96,7 +101,7 @@ const errors = {
   access: accessMessage({ error: true }),
   provider: accessMessage({ admin: true, available: false }),
   quota: accessMessage({ admin: true, available: false, code: "quota" }),
-  image: "2MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.",
+  image: "10MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.",
   prompt: "프롬프트를 1~1,500자로 입력해 주세요.",
   submit: "영상을 생성하지 못했습니다. 사진과 프롬프트를 확인하거나 잠시 후 다시 시도해 주세요.",
   status: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
@@ -107,6 +112,7 @@ const errors = {
   selection: "선택 가능한 모델이 변경되었습니다. 사용료를 확인하고 다시 눌러 주세요.",
   translation: "Could not translate the prompt into English. No video request was sent. Try again.",
   reference: "The Previs MP4 could not be used as a reference. No video was generated.",
+  "video-upload": "동영상을 업로드하지 못했습니다. 50MB 이하의 MP4, MOV 또는 WebM 파일로 다시 시도해 주세요.",
 };
 
 export function videoErrorMessage(error) {
@@ -165,6 +171,34 @@ export function watchVideoAccess(refresh, shouldPoll) {
 }
 
 export const isStudioPhoto = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxImageBytes;
+export const isPhotoUpload = photo => !!photo && imageTypes.includes(photo.type) && photo.size > 0 && photo.size <= maxPhotoUploadBytes;
+
+export async function prepareStudioPhoto(photo, maxBytes = maxImageBytes, maxSide = 1920) {
+  if (!imageTypes.includes(photo?.type) || !photo.size) throw fail("image");
+  const url = URL.createObjectURL(photo);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (photo.size <= maxBytes) return { blob: photo, width, height };
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    let scale = Math.min(1, maxSide / Math.max(width, height));
+    for (let attempt = 0; attempt < 7; attempt++, scale *= 0.75) {
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.92, 0.82, 0.65]) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", quality));
+        if (blob?.size && blob.size <= maxBytes) return { blob, width: canvas.width, height: canvas.height };
+      }
+    }
+    throw fail("image");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 export function queueVideo(model, photo, prompt, report, duration, ratio) {
   return queueVideoJob({ model, duration, ratio }, photo, prompt, report);
@@ -172,6 +206,32 @@ export function queueVideo(model, photo, prompt, report, duration, ratio) {
 
 export function queueStudioVideo(settings, photo, prompt, report, reference) {
   return queueVideoJob({ ...settings, studio: true }, photo, prompt, report, reference);
+}
+
+export async function queueTextVideo(model, prompt, duration, ratio) {
+  return (await action("video.generate", { model, kind: "text", prompt, duration, ratio })).jobId;
+}
+
+export async function queueRestyledVideo(file, prompt, style, strength, duration, ratio, report) {
+  const format = uploadFormats.get("studio-video");
+  const extension = file.name.split(".").pop().toLowerCase();
+  const type = Object.hasOwn(format.types, extension) ? format.types[extension] : undefined;
+  if (!type || file.size < 12 || file.size > format.size) throw fail("video-upload");
+  if (!prompt || prompt.length > 1500) throw fail("prompt");
+  report("동영상을 업로드하는 중…");
+  const path = "/.netlify/functions/academy-tool-uploads";
+  const send = async (url, method, contentType, body) => {
+    try {
+      const response = await fetch(url, { method, credentials: "same-origin", cache: "no-store", headers: { "Content-Type": contentType }, body, signal: AbortSignal.timeout(25_000) });
+      if (response.ok) return await response.json();
+    } catch {}
+    throw fail("video-upload");
+  };
+  const { id: videoId } = await send(path, "POST", "application/json", JSON.stringify({ kind: "studio-video", type, size: file.size }));
+  for (let offset = 0; offset < file.size; offset += uploadChunkBytes) {
+    await send(`${path}?${new URLSearchParams({ id: videoId, part: offset / uploadChunkBytes })}`, "PUT", "application/octet-stream", file.slice(offset, offset + uploadChunkBytes));
+  }
+  return (await action("video.generate", { kind: "restyle", videoId, prompt, style, strength, duration, ratio })).jobId;
 }
 
 function mediaDataUrl(blob, code) {

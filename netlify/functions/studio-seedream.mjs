@@ -21,9 +21,9 @@ function validReference(image) {
   return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
 }
 
-function resultPath(data) {
+function resultPath(data, endpoint) {
   if (typeof data?.request_id !== "string") return null;
-  const fallback = `${app}/requests/${data.request_id}`;
+  const fallback = `${app}/v5.5/${endpoint}/requests/${data.request_id}`;
   if (!jobPattern.test(fallback)) return null;
   if (typeof data.response_url !== "string" || !data.response_url.startsWith(`${queue}/`)) return fallback;
   const path = data.response_url.slice(queue.length + 1);
@@ -68,7 +68,7 @@ async function submit(input, key) {
     output_format: "png",
     num_images: 1,
   });
-  const job = resultPath(data);
+  const job = resultPath(data, endpoint);
   if (!job) return reply({ error: [401, 402, 403, 404].includes(status) ? "provider" : "generate" }, 502);
   return reply({ job }, 202);
 }

@@ -3,6 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
+import { completeUpload, toolStore } from "./academy-tool-media.mjs";
 import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoDurations, studioVideoModels, studioVideoSizes } from "../../kling/models.mjs";
 import { previsMp4Limit } from "../../kling/previs-export.mjs";
 import { cameraKeyframes, cameraPresets } from "../../kling/previs-camera.mjs";
@@ -23,7 +24,9 @@ const homeModels = new Map([
     payload: (image, duration = defaultVideoDuration) => ({ start_image_url: image, duration, resolution: "1080p", hdr: false, generate_audio: false }),
   }],
 ]);
-const models = new Map([...homeModels, ...academyToolModels]);
+const restyleModel = "studio-restyle";
+const restyleStyles = new Set(["Cinematic", "Anime", "Horror", "Action", "Ghibli", "Pixar", "Realistic"]);
+const models = new Map([...homeModels, ...academyToolModels, [restyleModel, { app: "fal-ai/wan", endpoint: "v2.2-a14b/video-to-video" }]]);
 const referenceEndpoints = new Map([
   ["seedance-2.5", "flash/reference-to-video"],
   ["kling-4", "reference-to-video"],
@@ -101,11 +104,12 @@ function studioModels(admin, falToken, magiToken) {
 async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const selection = args.model ?? (studio ? "auto" : undefined);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
+  const textOnly = !studio && args.kind === "text";
   const validSelection = studio ? selection === "auto" || studioVideoModels.some(model => model.id === selection) : homeModels.has(selection);
   if (!validSelection) return reply(400, "model");
   if (!admin && (!studio || (selection !== "auto" && selection !== magiModel))) return reply(403, "paid");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
-  if (!validImage(args.image)) return reply(400, "image");
+  if (!textOnly && !validImage(args.image)) return reply(400, "image");
   if ((!studio || selection === "auto") && args.duration !== undefined && !studioVideoDurations.includes(args.duration)) return reply(400, "duration");
   const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, prompt) : keys.fal && selection;
   if (!modelId) return reply(503, "provider", studio && (selection === magiModel || args.expectedModel === magiModel) && !keys.magi
@@ -130,10 +134,14 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const cameraMotion = blenderMotion || (!stagePrevis && preset && `Camera motion: ${preset.instruction}.`);
   return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
     const scenePrompt = blenderMotion || stagePrevis ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
-    const text = scenePrompt ? await englishVideoPrompt(scenePrompt) : "Animate the input photo.";
+    const text = scenePrompt ? (studio || /\p{Script=Hangul}/u.test(scenePrompt) ? await englishVideoPrompt(scenePrompt) : scenePrompt) : "Animate the input photo.";
     if (!text) return null;
     const durationGuide = args.duration === undefined ? "" : ` Fit the entire scene into the selected ${duration}-second video, regardless of any other requested total length.`;
     const portraitGuide = ratio === "9:16" ? " Frame the shot for a vertical 9:16 canvas. Reframe or pull back as needed to keep faces fully within the picture without cropping them." : "";
+    if (textOnly) {
+      const settings = { aspect_ratio: ratio ?? "16:9", prompt: `${text}${durationGuide}${portraitGuide}`, resolution: modelId === "kling-4" ? "1080p" : "480p" };
+      return modelId === "kling-4" ? { ...settings, duration, hdr: false } : { ...settings, duration: String(duration), generate_audio: false, codec: "H264", output_format: "mp4" };
+    }
     const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${cameraMotion ? ` ${cameraMotion}` : ""}${durationGuide}`;
     if (referenceBytes) {
       const motion = stagePrevis
@@ -155,7 +163,39 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
     }
     const generationPrompt = safePrompt + portraitGuide;
     return modelId === magiModel ? magiPayload(args.image, generationPrompt, { duration, ratio }) : { ...models.get(modelId).payload(args.image, duration), prompt: generationPrompt };
-  }, null, referenceBytes ? referenceEndpoints.get(modelId) : undefined);
+  }, null, referenceBytes ? referenceEndpoints.get(modelId) : textOnly ? (modelId === "kling-4" ? "text-to-video" : "flash/text-to-video") : undefined);
+}
+
+async function startRestyle(sql, args, { admin, key, day, scope, origin }) {
+  if (!admin) return reply(403, "paid");
+  if (!key) return reply(503, "provider");
+  const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
+  if (!prompt || prompt.length > 1500) return reply(400, "prompt");
+  if (!studioVideoDurations.includes(args.duration)) return reply(400, "duration");
+  if (!Object.hasOwn(studioVideoSizes, args.ratio)) return reply(400, "ratio");
+  if (!Number.isInteger(args.strength) || args.strength < 0 || args.strength > 100) return reply(400, "option");
+  const store = toolStore();
+  const manifest = await completeUpload(store, args.videoId, "studio-video");
+  const extension = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" }[manifest?.type];
+  if (!extension) return reply(400, "video-upload");
+  const filename = `source.${extension}`;
+  const video = new URL(`${toolMediaPath}${args.videoId}/${filename}`, origin).href;
+  return submitJob(sql, restyleModel, key, day, scope, async () => {
+    const english = /\p{Script=Hangul}/u.test(prompt) ? await englishVideoPrompt(prompt) : prompt;
+    if (!english) return null;
+    const motion = "Preserve the subjects' identities, movement, action timing, and camera motion from the source video. Visually apply the requested changes throughout the shot. If the request changes lighting, time of day, colors, or atmosphere, follow the request rather than keeping those aspects of the source.";
+    const style = restyleStyles.has(args.style) ? ` Optional visual style reference: ${args.style}. Ignore it wherever it conflicts with the requested edit.` : "";
+    const framing = args.ratio === "9:16" ? " Reframe as needed to keep faces fully visible in the vertical frame." : "";
+    await store.setJSON(`uploads/${args.videoId}/manifest`, { ...manifest, extension: filename });
+    return {
+      video_url: video,
+      prompt: `Primary edit instructions (highest priority):\n${english}\n\n${motion}${framing}${style}`,
+      strength: args.strength / 100,
+      aspect_ratio: args.ratio,
+      num_frames: args.duration * 16 + 1,
+      frames_per_second: 16,
+    };
+  });
 }
 
 async function reserveJob(sql, id, modelId, day, scope, backgroundId) {
@@ -201,7 +241,7 @@ async function submitJob(sql, modelId, key, day, scope, preparePayload, backgrou
   if (typeof providerId !== "string" || !providerPattern.test(providerId)) {
     console.warn("[video] submission failed", modelId, status);
     if (status >= 400 && status < 500) await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
-    if (referenceEndpoint && [400, 415, 422].includes(status)) {
+    if (referenceEndpoint && referenceEndpoint.endsWith("reference-to-video") && [400, 415, 422].includes(status)) {
       return reply(502, "reference", "The selected model did not accept the Previs reference. No video was generated.");
     }
     return reply(502, [401, 402, 403].includes(status) ? "provider" : "submit", modelId === magiModel
@@ -214,7 +254,8 @@ async function submitJob(sql, modelId, key, day, scope, preparePayload, backgrou
 export async function falJobStatus(modelId, providerId, key) {
   const model = models.get(modelId);
   if (!model || typeof providerId !== "string" || !providerPattern.test(providerId)) return reply(404, "job");
-  const path = `${model.app}/requests/${providerId}`;
+  const app = modelId === restyleModel ? `${model.app}/${model.endpoint}` : model.app;
+  const path = `${app}/requests/${providerId}`;
   const signal = AbortSignal.timeout(12_000);
   const state = await fal(`${path}/status`, key, {}, signal);
   if (state.startExpired || state.status === 404) return reply(200, { status: "failed" });
@@ -307,7 +348,9 @@ export async function videoAction(action, args, cookie, sqlOverride, origin, ip)
     const day = dateFormat.format(new Date());
     if (!admin && !ip) return checkingAccess ? reply(200, { ...access, available: false, code: "quota" }) : reply(503, "quota");
     const scope = admin ? null : createHash("sha256").update(`${day}:${studio ? "video-studio:" : ""}${ip}`).digest("hex");
-    if (generatingVideo) return await startJob(sql, args, { admin, keys, studio, day, scope });
+    if (generatingVideo) return !studio && args.kind === "restyle"
+      ? await startRestyle(sql, args, { admin, key: keys.fal, day, scope, origin })
+      : await startJob(sql, args, { admin, keys, studio, day, scope });
     if (action === "video.tool.generate") {
       const tool = await prepareToolGeneration(args, origin);
       if (tool.error) return reply(400, tool.error);
