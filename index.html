@@ -3459,6 +3459,47 @@ function HomeHeroBackground() {
     if (firstPlayer?.paused) firstPlayer.play().catch(() => {});
   }, []);
 
+  Y.useEffect(() => {
+    const hero = players.current[0]?.closest("#top > section");
+    const navbar = document.querySelector(".home-navbar-shell");
+    if (!hero || !navbar) return;
+
+    const desktop = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)");
+    let downwardSteps = 0;
+
+    const handleWheel = (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.shiftKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.target.closest("select")) return;
+      if (event.currentTarget === navbar && hero.getBoundingClientRect().bottom <= navbar.getBoundingClientRect().bottom) return;
+
+      if (downwardSteps === 3) {
+        event.preventDefault();
+      } else if (event.deltaY < 0) {
+        downwardSteps = 0;
+      } else if (downwardSteps || window.scrollY <= 0) {
+        downwardSteps += 1;
+      }
+    };
+
+    const removeWheelListeners = () => {
+      hero.removeEventListener("wheel", handleWheel);
+      navbar.removeEventListener("wheel", handleWheel);
+    };
+    const updateWheelListeners = () => {
+      if (desktop.matches) {
+        hero.addEventListener("wheel", handleWheel, { passive: false });
+        navbar.addEventListener("wheel", handleWheel, { passive: false });
+      } else {
+        removeWheelListeners();
+      }
+    };
+    updateWheelListeners();
+    desktop.addEventListener("change", updateWheelListeners);
+    return () => {
+      desktop.removeEventListener("change", updateWheelListeners);
+      removeWheelListeners();
+    };
+  }, []);
+
   return u("div", {
     "aria-hidden": true,
     className: "home-hero-background pointer-events-none absolute inset-0 overflow-hidden",
