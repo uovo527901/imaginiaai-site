@@ -28,8 +28,8 @@ img { display: block; max-width: 100%; }
 
 .academy-bar { position: sticky; z-index: 2; top: 0; border-bottom: 1px solid var(--line); background: var(--base); }
 .bar-inner { display: flex; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; min-height: 3.875rem; padding-block: .45rem; }
-.academy-brand { display: inline-flex; align-items: center; gap: .55rem; font-size: 1.25rem; font-weight: 800; letter-spacing: -.05em; }
-.academy-brand img { flex: none; border-radius: .35rem; }
+.academy-brand { display: inline-flex; align-items: center; }
+.academy-brand img { flex: none; }
 .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem clamp(.85rem, 2.4vw, 2rem); color: #fff; font-size: .84rem; font-weight: 800; }
 .site-nav a { white-space: nowrap; }
 .site-nav a:hover { color: var(--accent); }
@@ -232,8 +232,7 @@ img { display: block; max-width: 100%; }
 @media (max-width: 34rem) {
   .bar-inner { align-items: start; flex-direction: column; gap: .38rem; padding-block: .55rem; }
   .site-nav { gap: .2rem .85rem; font-size: .76rem; }
-  .academy-brand { font-size: 1.02rem; }
-  .academy-brand img { width: 1.45rem; height: 1.45rem; }
+  .academy-brand img { width: auto; height: 1.45rem; }
   .suite-hero { grid-template-columns: 1fr; gap: 1rem; }
   .quick-links { margin-top: 1rem; }
   .hero-art { padding: .4rem .5rem .65rem; }

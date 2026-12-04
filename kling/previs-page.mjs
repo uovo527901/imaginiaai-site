@@ -3,7 +3,10 @@ const pageTitle = "3D Previs · toastai";
 function mountPrevisPage(page, beginApply) {
   page.innerHTML = `
     <section class="previs-3d" aria-labelledby="previs-title">
-      <a class="previs-3d-home" href="/" lang="ko">← 홈</a>
+      <div class="previs-3d-page-nav">
+        <a href="/"><img src="/toast-ai-home-logo.svg?v=6" width="108" height="28" alt="TOAST AI"></a>
+        <a class="previs-3d-home" href="/" lang="ko">← 홈</a>
+      </div>
       <header class="previs-3d-heading">
         <div><p class="previs-3d-label">3D Previs · STUDIO / CAMERA BLOCKING</p><h1 id="previs-title">3D Previs</h1></div>
         <span class="previs-3d-label">2 SEC · 16:9</span>
