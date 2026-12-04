@@ -2796,6 +2796,12 @@ body{
   text-align:right;
 }
 
+@media (min-width:768px) and (hover:hover) and (pointer:fine){
+  .home-hero-copy{
+    top:var(--home-hero-locked-scroll,0px);
+  }
+}
+
 .home-hero-title{
   font-size:clamp(2rem,4.8vw,3.85rem);
   line-height:1.05;
@@ -3464,8 +3470,20 @@ function HomeHeroBackground() {
     const navbar = document.querySelector(".home-navbar-shell");
     if (!hero || !navbar) return;
 
+    const copy = hero.querySelector(".home-hero-copy");
     const desktop = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)");
     let downwardSteps = 0;
+    let copyScrollTimer;
+
+    const stopCopyTracking = () => {
+      window.removeEventListener("scroll", alignLockedCopy);
+      window.clearTimeout(copyScrollTimer);
+    };
+    const alignLockedCopy = () => {
+      copy.style.setProperty("--home-hero-locked-scroll", `${window.scrollY}px`);
+      window.clearTimeout(copyScrollTimer);
+      copyScrollTimer = window.setTimeout(stopCopyTracking, 200);
+    };
 
     const handleWheel = (event) => {
       if (event.defaultPrevented || event.ctrlKey || event.shiftKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.target.closest("select")) return;
@@ -3477,12 +3495,17 @@ function HomeHeroBackground() {
         downwardSteps = 0;
       } else if (downwardSteps || window.scrollY <= 0) {
         downwardSteps += 1;
+        if (downwardSteps === 3 && copy) {
+          window.addEventListener("scroll", alignLockedCopy, { passive: true });
+          alignLockedCopy();
+        }
       }
     };
 
     const removeWheelListeners = () => {
       hero.removeEventListener("wheel", handleWheel);
       navbar.removeEventListener("wheel", handleWheel);
+      stopCopyTracking();
     };
     const updateWheelListeners = () => {
       if (desktop.matches) {
