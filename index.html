@@ -3447,17 +3447,43 @@ const homeNavbarLabels = {
 };
 
 const homeHeroClips = [
-  { src: "/hero-media/robot-battle.mp4", poster: "/hero-media/robot-battle.webp", fullBleed: true, aspectRatio: 1 },
-  { src: "/hero-media/highway-earthquake.mp4", fullBleed: true, aspectRatio: 1 },
-  { src: "/hero-media/helicopter-explosion.mp4", aspectRatio: 4 / 3 },
-  { src: "/hero-media/busan-tsunami.mp4", fullBleed: true, aspectRatio: 4 / 3 },
+  { src: "/hero-media/robot-battle.mp4", poster: "/hero-media/robot-battle.webp", fullBleed: true, aspectRatio: 1, eyeZones: [[.33, .19, .58, .31], [.42, .24, .58, .345]] },
+  { src: "/hero-media/highway-earthquake.mp4", fullBleed: true, aspectRatio: 1, eyeZones: [[.32, .33, .69, .40], [.47, .17, .58, .34], [.26, .18, .43, .39]] },
+  { src: "/hero-media/helicopter-explosion.mp4", aspectRatio: 4 / 3, eyeZones: [[.42, .30, .56, .36], [.44, .31, .58, .46]] },
+  { src: "/hero-media/busan-tsunami.mp4", fullBleed: true, aspectRatio: 4 / 3, eyeZones: [[.39, .29, .55, .37], [.30, .31, .46, .53], [.38, .34, .53, .43]] },
 ];
+
+function homeHeroEyeSafeOffset(copy, video, eyeZones, currentOffset, preferredOffset, minimumOffset) {
+  const frame = video.getBoundingClientRect();
+  const text = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  const blockedOffsets = [];
+
+  while (text.nextNode()) {
+    if (!text.currentNode.textContent.trim()) continue;
+    range.selectNodeContents(text.currentNode);
+    for (const line of range.getClientRects()) {
+      for (const [left, top, right, bottom] of eyeZones) {
+        if (line.right <= frame.left + left * frame.width || line.left >= frame.left + right * frame.width) continue;
+        blockedOffsets.push([
+          Math.floor(currentOffset + frame.top + top * frame.height - line.bottom),
+          Math.ceil(currentOffset + frame.top + bottom * frame.height - line.top),
+        ]);
+      }
+    }
+  }
+
+  const overlapsEyes = offset => blockedOffsets.some(([above, below]) => offset > above && offset < below);
+  if (!overlapsEyes(preferredOffset)) return preferredOffset;
+  return Math.max(minimumOffset, ...blockedOffsets.flat().filter(offset => offset < preferredOffset && !overlapsEyes(offset)));
+}
 
 function HomeHeroBackground() {
   const [clipIndex, setClipIndex] = Y.useState(0);
   const [clipRatios, setClipRatios] = Y.useState({});
   const players = Y.useRef([]);
   const lastPlaybackTime = Y.useRef(0);
+  const refreshLockedCopy = Y.useRef(null);
   const activeSlot = clipIndex % 2;
 
   Y.useEffect(() => {
@@ -3465,22 +3491,41 @@ function HomeHeroBackground() {
     if (firstPlayer?.paused) firstPlayer.play().catch(() => {});
   }, []);
 
+  Y.useLayoutEffect(() => {
+    refreshLockedCopy.current?.();
+  }, [clipIndex, clipRatios]);
+
   Y.useEffect(() => {
     const hero = players.current[0]?.closest("#top > section");
     const navbar = document.querySelector(".home-navbar-shell");
     if (!hero || !navbar) return;
 
     const copy = hero.querySelector(".home-hero-copy");
+    const title = copy?.querySelector(".home-hero-title");
     const desktop = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)");
     let downwardSteps = 0;
+    let firstStepScroll = 0;
+    let copyOffset = 0;
     let copyScrollTimer;
 
     const stopCopyTracking = () => {
       window.removeEventListener("scroll", alignLockedCopy);
       window.clearTimeout(copyScrollTimer);
     };
+    const positionLockedCopy = () => {
+      if (!desktop.matches) return;
+      const titleTop = title.getBoundingClientRect().top - copyOffset;
+      const visibleTitleOffset = Math.ceil(navbar.getBoundingClientRect().bottom - titleTop);
+      const preferredOffset = Math.max(firstStepScroll, visibleTitleOffset);
+      const video = hero.querySelector(".home-hero-background > [data-active] video");
+      const clip = homeHeroClips.find(({ src }) => src === video?.getAttribute("src"));
+      copyOffset = clip
+        ? homeHeroEyeSafeOffset(copy, video, clip.eyeZones, copyOffset, preferredOffset, visibleTitleOffset)
+        : preferredOffset;
+      copy.style.setProperty("--home-hero-locked-scroll", `${copyOffset}px`);
+    };
     const alignLockedCopy = () => {
-      copy.style.setProperty("--home-hero-locked-scroll", `${window.scrollY}px`);
+      positionLockedCopy();
       window.clearTimeout(copyScrollTimer);
       copyScrollTimer = window.setTimeout(stopCopyTracking, 200);
     };
@@ -3495,7 +3540,10 @@ function HomeHeroBackground() {
         downwardSteps = 0;
       } else if (downwardSteps || window.scrollY <= 0) {
         downwardSteps += 1;
-        if (downwardSteps === 3 && copy) {
+        if (downwardSteps === 2) firstStepScroll = window.scrollY;
+        if (downwardSteps === 3 && title) {
+          refreshLockedCopy.current = positionLockedCopy;
+          window.addEventListener("resize", positionLockedCopy);
           window.addEventListener("scroll", alignLockedCopy, { passive: true });
           alignLockedCopy();
         }
@@ -3519,6 +3567,8 @@ function HomeHeroBackground() {
     desktop.addEventListener("change", updateWheelListeners);
     return () => {
       desktop.removeEventListener("change", updateWheelListeners);
+      window.removeEventListener("resize", positionLockedCopy);
+      refreshLockedCopy.current = null;
       removeWheelListeners();
     };
   }, []);
