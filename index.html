@@ -3436,7 +3436,7 @@ import "./auth.js";
 import { accessMessage, accessNeedsLogin, canGenerateVideo, imageTypes, isPhotoUpload, loadHomeVideoAccess, prepareStudioPhoto, queueRestyledVideo, queueTextVideo, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "./video-studio.mjs";
 import { defaultVideoDuration, defaultVideoRatio, studioVideoDurations, studioVideoSizes } from "./kling/models.mjs";
 import { createSeedreamControls, seedreamVideoSource } from "./seedream-studio.mjs";
-import { createNanoBananaCard, nanoBananaVideoSource } from "./nano-banana-studio.mjs";
+import { createNanoBananaCard, nanoBananaCardId, nanoBananaVideoSource } from "./nano-banana-studio.mjs";
 import { createVoicePrompt, finishPromptInput, translateKoreanPrompt } from "./kling/prompt-voice.mjs";
 
 const homeNavbarLabels = {
@@ -4108,7 +4108,8 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
       t("a",{className:"hover:text-white",href:"#gallery",children:navbarLabels.gallery}),
       t("a",{hidden:true,className:"hover:text-white",href:"#pricing",children:translate("요금제")}),
       t("a",{hidden:true,className:"hover:text-white",href:"#how",children:translate("사용법")}),
-      t("a",{className:"hover:text-white",href:siteLanguageUrl("/academy/",navbarLanguage),translate:"no",children:navbarLabels.academy})
+      t("a",{className:"hover:text-white",href:siteLanguageUrl("/academy/",navbarLanguage),translate:"no",children:navbarLabels.academy}),
+      u("a",{className:"hover:text-white",href:`#${nanoBananaCardId}`,lang:"en",children:["Nano Banana 3",t("span",{className:"home-navbar-new",children:"NEW"})]})
     ]}),
     u("div",{className:"home-navbar-actions",children:[
       t("a",{hidden:true,href:"#pricing",className:"home-navbar-control rounded-full border border-white/20 bg-white/[0.03]",children:translate("요금제")}),

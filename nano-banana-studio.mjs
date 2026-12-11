@@ -1,6 +1,8 @@
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
 
+export const nanoBananaCardId = "nano-banana-3";
+
 const copy = copyCatalog(`
 이미지 만들기 / 이미지 고치기, 얼굴과 상품 일관성 유지|Create or edit images while keeping faces and products consistent|画像の生成・編集、顔と商品の一貫性を維持|生成或编辑图片，保持人脸和商品一致|Créez ou retouchez des images en préservant la cohérence des visages et des produits
 텍스트로 이미지 만들기|Create an image from text|テキストから画像を作る|用文字生成图片|Créer une image à partir d’un texte
@@ -141,9 +143,10 @@ export function createNanoBananaCard(React, jsx, jsxs) {
     }
 
     const modes = { text: "텍스트로 이미지 만들기", edit: "이미지 업로드해서 고치기" };
-    return jsxs("details", { className: "mt-4 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
+    return jsxs("details", { id: nanoBananaCardId, className: "mt-4 scroll-mt-24 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
       jsxs("summary", { className: "cursor-pointer text-[#C9D7EA]", children: [
         jsx("span", { className: "text-lg font-bold text-white", lang: "en", children: "Nano Banana 3" }),
+        jsx("span", { className: "home-navbar-new", lang: "en", children: "NEW" }),
         jsx("span", { className: "mt-1 block text-sm", children: text("이미지 만들기 / 이미지 고치기, 얼굴과 상품 일관성 유지") }),
       ] }),
       jsxs("form", { className: "mt-4", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
