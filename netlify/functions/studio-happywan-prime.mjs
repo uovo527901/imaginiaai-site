@@ -40,8 +40,9 @@ async function fal(path, key, payload) {
 
 async function submit(input, key) {
   const { mode, duration, resolution, ratio, audio } = { ...happyWanDefaults, ...input };
-  const prompt = typeof input?.prompt === "string" ? input.prompt.trim() : "";
-  if (typeof mode !== "string" || !Object.hasOwn(happyWanModes, mode) || !prompt || prompt.length > happyWanMaxPromptLength ||
+  const prompt = input.prompt;
+  if (typeof mode !== "string" || !Object.hasOwn(happyWanModes, mode) || typeof prompt !== "string" ||
+      !prompt.trim() || prompt.length > happyWanMaxPromptLength ||
       !happyWanResolutions.includes(resolution) || typeof audio !== "boolean" ||
       (happyWanHasDuration(mode) && !happyWanDurations.includes(duration)) ||
       (!happyWanUsesVideo(mode) && !happyWanRatios.includes(ratio))) return reply({ error: "input" }, 400);

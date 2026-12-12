@@ -80,7 +80,6 @@ export function createHappyWanCard(React, jsx, jsxs) {
     const text = source => copy(language, source);
     const [mode, setMode] = React.useState("text-to-video");
     const [settings, setSettings] = React.useState(happyWanDefaults);
-    const [prompt, setPrompt] = React.useState("");
     const [image, setImage] = React.useState(null);
     const [referenceImages, setReferenceImages] = React.useState("");
     const [referenceVideos, setReferenceVideos] = React.useState("");
@@ -91,6 +90,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
     const [retryJob, setRetryJob] = React.useState("");
     const active = React.useRef(null);
     const card = React.useRef(null);
+    const promptInput = React.useRef(null);
     const imageInput = React.useRef(null);
 
     React.useEffect(() => {
@@ -121,7 +121,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
       setStatus("영상 제출 중…");
       try {
         if (!job) {
-          const input = { mode, prompt: prompt.trim(), ...settings };
+          const input = { mode, prompt: promptInput.current.value, ...settings };
           if (mode === "image-to-video") {
             if (!isPhotoUpload(image)) throw new Error("image");
             try {
@@ -199,7 +199,10 @@ export function createHappyWanCard(React, jsx, jsxs) {
           happyWanUsesVideo(mode) && field("원본 영상 HTTPS URL", "input", {
             type: "url", required: true, maxLength: 4096, value: video, onChange: event => setVideo(event.target.value),
           }),
-          field("영상 프롬프트", "textarea", { disabled: false, required: true, maxLength: happyWanMaxPromptLength, rows: 3, value: prompt, onChange: event => setPrompt(event.target.value) }),
+          jsxs("label", { className: labelClass, children: [text("영상 프롬프트"), jsx("textarea", {
+            ref: promptInput, name: "prompt", className: `${fieldClass} pointer-events-auto`,
+            required: true, maxLength: happyWanMaxPromptLength, rows: 3,
+          })] }),
           happyWanHasDuration(mode) && jsxs("fieldset", { className: labelClass, children: [
             jsx("legend", { children: text("길이") }),
             jsx("div", { className: "mt-1 flex flex-wrap gap-2", children: happyWanDurations.map(duration => {
