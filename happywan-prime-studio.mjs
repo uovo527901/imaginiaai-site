@@ -202,11 +202,15 @@ export function createHappyWanCard(React, jsx, jsxs) {
           field("영상 프롬프트", "textarea", { required: true, maxLength: happyWanMaxPromptLength, rows: 3, value: prompt, onChange: event => setPrompt(event.target.value) }),
           happyWanHasDuration(mode) && jsxs("fieldset", { className: labelClass, children: [
             jsx("legend", { children: text("길이") }),
-            jsx("div", { className: "mt-1 flex flex-wrap gap-2", children: happyWanDurations.map(duration => jsx("button", {
-              type: "button", className: `${actionClass} aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15`,
-              "aria-pressed": settings.duration === duration, onClick: () => setSetting("duration", duration),
-              children: videoText(language, "{count}초", { count: duration }),
-            }, duration)) }),
+            jsx("div", { className: "mt-1 flex flex-wrap gap-2", children: happyWanDurations.map(duration => {
+              const selected = settings.duration === duration;
+              return jsx("button", {
+                type: "button", className: actionClass,
+                style: selected ? { backgroundColor: "#2563EB", borderColor: "#2563EB", color: "#FFFFFF" } : undefined,
+                "aria-pressed": selected, onClick: () => setSetting("duration", duration),
+                children: videoText(language, "{count}초", { count: duration }),
+              }, duration);
+            }) }),
           ] }),
           jsxs("div", { className: "grid max-w-[640px] grid-cols-2 items-end gap-3 sm:grid-cols-4", children: [
             selector("resolution", "화질", happyWanResolutions),
