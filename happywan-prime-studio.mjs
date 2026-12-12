@@ -164,10 +164,10 @@ export function createHappyWanCard(React, jsx, jsxs) {
     const busy = !!status;
     const setSetting = (name, value) => setSettings(current => ({ ...current, [name]: value }));
     const selector = (name, label, choices) => jsxs("label", { className: labelClass, children: [text(label), jsx("select", {
-      className: fieldClass, value: settings[name], onChange: event => setSetting(name, event.target.value),
+      className: fieldClass, value: settings[name], disabled: busy, onChange: event => setSetting(name, event.target.value),
       children: choices.map(value => jsx("option", { value, children: value }, value)),
     })] });
-    const field = (label, element, props) => jsxs("label", { className: labelClass, children: [text(label), jsx(element, { className: fieldClass, ...props })] });
+    const field = (label, element, props) => jsxs("label", { className: labelClass, children: [text(label), jsx(element, { className: fieldClass, disabled: busy, ...props })] });
 
     return jsxs("details", { id: happyWanCardId, ref: card, className: "mt-4 scroll-mt-24 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
       jsxs("summary", { className: "cursor-pointer text-[#C9D7EA]", children: [
@@ -176,10 +176,10 @@ export function createHappyWanCard(React, jsx, jsxs) {
         jsx("span", { className: "mt-1 block text-sm", children: text("텍스트, 사진, 레퍼런스로 영상 만들기 · 영상 편집 및 연장") }),
       ] }),
       jsxs("form", { className: "mt-4", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
-        jsxs("fieldset", { disabled: busy, className: "space-y-3", children: [
+        jsxs("fieldset", { className: "space-y-3", children: [
           jsx("div", { className: "flex flex-wrap gap-2", children: Object.entries(happyWanModes).map(([value, label]) => jsx("button", {
             type: "button", lang: "en", "aria-pressed": mode === value, className: `${actionClass} aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15`,
-            onClick: () => { setMode(value); setError(""); }, children: label,
+            disabled: busy, onClick: () => { setMode(value); setError(""); }, children: label,
           }, value)) }),
           mode === "image-to-video" && jsxs("div", { children: [
             field(messages.image, "input", {
@@ -199,7 +199,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
           happyWanUsesVideo(mode) && field("원본 영상 HTTPS URL", "input", {
             type: "url", required: true, maxLength: 4096, value: video, onChange: event => setVideo(event.target.value),
           }),
-          field("영상 프롬프트", "textarea", { required: true, maxLength: happyWanMaxPromptLength, rows: 3, value: prompt, onChange: event => setPrompt(event.target.value) }),
+          field("영상 프롬프트", "textarea", { disabled: false, required: true, maxLength: happyWanMaxPromptLength, rows: 3, value: prompt, onChange: event => setPrompt(event.target.value) }),
           happyWanHasDuration(mode) && jsxs("fieldset", { className: labelClass, children: [
             jsx("legend", { children: text("길이") }),
             jsx("div", { className: "mt-1 flex flex-wrap gap-2", children: happyWanDurations.map(duration => {
@@ -216,7 +216,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
             selector("resolution", "화질", happyWanResolutions),
             !happyWanUsesVideo(mode) && selector("ratio", "화면 비율", happyWanRatios),
             jsx("button", { type: "button", className: `${actionClass} min-h-10 aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15`,
-              "aria-label": text("소리"), "aria-pressed": settings.audio, onClick: () => setSetting("audio", !settings.audio),
+              "aria-label": text("소리"), "aria-pressed": settings.audio, disabled: busy, onClick: () => setSetting("audio", !settings.audio),
               children: text(settings.audio ? "소리 켜짐" : "소리 꺼짐"),
             }),
           ] }),

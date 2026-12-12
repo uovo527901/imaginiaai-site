@@ -8,7 +8,7 @@ const queue = "https://queue.fal.run";
 const app = "alibaba/happy-wan";
 const requestIdPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const jobPattern = new RegExp(`^${app}(?:/prime/(?:${Object.keys(happyWanModes).join("|")}))?/requests/([\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12})$`, "i");
-const maxBodyBytes = Math.ceil(happyWanMaxImageBytes / 3) * 4 + 128 * 1024;
+const maxBodyBytes = Math.ceil(happyWanMaxImageBytes / 3) * 4 + 128 * 1024 + happyWanMaxPromptLength * 6;
 const identityInstruction = "Use the uploaded image as the first frame and fixed visual reference. Animate only the requested motion. Preserve the exact same person, facial identity and facial features, hairstyle, clothing, background, and scene composition throughout. Do not replace, restyle, or redesign the subject, clothing, or setting.";
 const reply = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -53,7 +53,8 @@ async function submit(input, key) {
   if (mode === "image-to-video") {
     if (!validImage(input.image)) return reply({ error: "image" }, 400);
     payload.start_image_url = input.image;
-    payload.prompt = `${identityInstruction}\n\nRequested motion: ${prompt}`;
+    const photoPrompt = `${identityInstruction}\n\nRequested motion: ${prompt}`;
+    if (photoPrompt.length <= happyWanMaxPromptLength) payload.prompt = photoPrompt;
   } else if (mode === "reference-to-video") {
     const { referenceImages = [], referenceVideos = [] } = input;
     if (!Array.isArray(referenceImages) || referenceImages.length > happyWanMaxReferenceImages ||
