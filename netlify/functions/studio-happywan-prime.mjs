@@ -1,6 +1,7 @@
 import { hasAdminSession } from "./gallery.mjs";
 import {
   happyWanDefaults, happyWanDurations, happyWanHasDuration, happyWanMaxImageBytes, happyWanMaxPromptLength,
+  happyWanMaxReferenceFileBytes, happyWanMaxReferenceFiles,
   happyWanMaxReferenceImages, happyWanMaxReferenceVideos, happyWanModes, happyWanRatios, happyWanResolutions, happyWanUsesVideo,
 } from "../../happywan-prime-config.mjs";
 
@@ -12,12 +13,12 @@ const maxBodyBytes = Math.ceil(happyWanMaxImageBytes / 3) * 4 + 128 * 1024 + hap
 const identityInstruction = "Use the uploaded image as the first frame and fixed visual reference. Animate only the requested motion. Preserve the exact same person, facial identity and facial features, hairstyle, clothing, background, and scene composition throughout. Do not replace, restyle, or redesign the subject, clothing, or setting.";
 const reply = (body, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-function validImage(image) {
+function validImage(image, maxBytes = happyWanMaxImageBytes) {
   if (typeof image !== "string") return false;
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image);
   if (!match || match[2].length % 4 !== 0) return false;
   const bytes = Buffer.from(match[2], "base64");
-  if (bytes.length < 12 || bytes.length > happyWanMaxImageBytes) return false;
+  if (bytes.length < 12 || bytes.length > maxBytes) return false;
   if (match[1] === "jpeg") return bytes.subarray(0, 3).toString("hex") === "ffd8ff";
   if (match[1] === "png") return bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
   return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
@@ -57,14 +58,17 @@ async function submit(input, key) {
     const photoPrompt = `${identityInstruction}\n\nRequested motion: ${prompt}`;
     if (photoPrompt.length <= happyWanMaxPromptLength) payload.prompt = photoPrompt;
   } else if (mode === "reference-to-video") {
-    const { referenceImages = [], referenceVideos = [] } = input;
-    if (!Array.isArray(referenceImages) || referenceImages.length > happyWanMaxReferenceImages ||
+    const { referenceFiles = [], referenceImages = [], referenceVideos = [] } = input;
+    if (!Array.isArray(referenceFiles) || referenceFiles.length > happyWanMaxReferenceFiles ||
+        !referenceFiles.every(file => validImage(file, happyWanMaxReferenceFileBytes))) return reply({ error: "referenceFiles" }, 400);
+    if (!Array.isArray(referenceImages) || referenceFiles.length + referenceImages.length > happyWanMaxReferenceImages ||
         !Array.isArray(referenceVideos) || referenceVideos.length > happyWanMaxReferenceVideos ||
-        !(referenceImages.length || referenceVideos.length)) return reply({ error: "reference" }, 400);
+        !(referenceFiles.length || referenceImages.length || referenceVideos.length)) return reply({ error: "reference" }, 400);
     const images = referenceImages.map(httpsUrl);
     const videos = referenceVideos.map(httpsUrl);
     if (images.includes(null) || videos.includes(null)) return reply({ error: "reference" }, 400);
-    if (images.length) payload.reference_image_urls = images;
+    if (referenceFiles.length && referenceFiles.length + images.length < 2) return reply({ error: "referenceMinimum" }, 400);
+    if (referenceFiles.length || images.length) payload.reference_image_urls = [...referenceFiles, ...images];
     if (videos.length) payload.reference_video_urls = videos;
   } else if (happyWanUsesVideo(mode)) {
     payload.video_url = httpsUrl(input.video);

@@ -2,6 +2,7 @@ import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto, videoText } from "./video-studio.mjs";
 import {
   happyWanDefaults, happyWanDurations, happyWanHasDuration, happyWanMaxImageBytes, happyWanMaxPromptLength,
+  happyWanMaxReferenceFileBytes, happyWanMaxReferenceFiles,
   happyWanModes, happyWanRatios, happyWanResolutions, happyWanUsesVideo,
 } from "./happywan-prime-config.mjs";
 
@@ -18,6 +19,8 @@ const copy = copyCatalog(`
 소리 꺼짐|Sound off|音声オフ|声音关闭|Son désactivé
 10MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.|Upload one JPEG, PNG, or WebP image up to 10 MB.|10 MB以下のJPEG、PNG、WebP画像を1枚アップロードしてください。|请上传一张不超过 10 MB 的 JPEG、PNG 或 WebP 图片。|Importez une image JPEG, PNG ou WebP de 10 Mo maximum.
 사진을 첫 프레임으로 사용하고 얼굴, 옷, 배경을 유지하도록 요청합니다.|The photo is used as the first frame, with instructions to preserve the face, clothing, and background.|写真を最初のフレームに使い、顔・服装・背景を維持するよう指示します。|照片将用作第一帧，并要求保留脸部、服装和背景。|La photo sert de première image, avec des instructions pour préserver le visage, les vêtements et l’arrière-plan.
+레퍼런스 사진 파일 (최대 3장, 장당 10MB 이하의 JPEG, PNG, WebP)|Reference photos (up to 3 JPEG, PNG, or WebP files, 10 MB each)|参照画像ファイル（JPEG、PNG、WebPを最大3枚、1枚につき10 MB以下）|参考图片文件（最多 3 张 JPEG、PNG 或 WebP 图片，每张不超过 10 MB）|Photos de référence (jusqu’à 3 fichiers JPEG, PNG ou WebP de 10 Mo chacun)
+선택한 파일 지우기|Clear selected files|選択したファイルを消去|清除所选文件|Effacer les fichiers sélectionnés
 레퍼런스 이미지 URL (한 줄에 하나)|Reference image URLs (one per line)|参照画像URL（1行に1つ）|参考图片 URL（每行一个）|URL des images de référence (une par ligne)
 레퍼런스 영상 URL (한 줄에 하나)|Reference video URLs (one per line)|参照動画URL（1行に1つ）|参考视频 URL（每行一个）|URL des vidéos de référence (une par ligne)
 원본 영상 HTTPS URL|Source video HTTPS URL|元動画のHTTPS URL|源视频的 HTTPS URL|URL HTTPS de la vidéo source
@@ -29,7 +32,9 @@ const copy = copyCatalog(`
 영상 생성 중…|Generating video…|動画を生成中…|正在生成视频…|Génération de la vidéo…
 영상을 만들려면 관리자 로그인이 필요합니다.|Sign in as an admin to generate videos.|動画を作るには管理者ログインが必要です。|请以管理员身份登录后生成视频。|Connectez-vous en tant qu’administrateur pour générer des vidéos.
 프롬프트와 영상 설정을 확인해 주세요.|Check your prompt and video settings.|プロンプトと動画設定を確認してください。|请检查提示词和视频设置。|Vérifiez le prompt et les réglages vidéo.
-공개적으로 접근 가능한 이미지 또는 영상 HTTPS URL을 입력해 주세요.|Enter at least one publicly accessible HTTPS image or video URL.|公開されている画像または動画のHTTPS URLを入力してください。|请输入至少一个可公开访问的图片或视频 HTTPS URL。|Saisissez au moins une URL HTTPS publique d’image ou de vidéo.
+사진 파일을 선택하거나 공개적으로 접근 가능한 이미지 또는 영상 HTTPS URL을 입력해 주세요.|Select photo files or enter a publicly accessible HTTPS image or video URL.|写真ファイルを選択するか、公開されている画像または動画のHTTPS URLを入力してください。|请选择图片文件，或输入可公开访问的图片或视频 HTTPS URL。|Sélectionnez des fichiers photo ou saisissez une URL HTTPS publique d’image ou de vidéo.
+장당 10MB 이하의 JPEG, PNG 또는 WebP 사진을 최대 3장 선택해 주세요.|Choose up to 3 JPEG, PNG, or WebP photos, each no larger than 10 MB.|1枚10 MB以下のJPEG、PNG、WebP画像を最大3枚選んでください。|请选择最多 3 张图片，格式为 JPEG、PNG 或 WebP，每张不超过 10 MB。|Choisissez jusqu’à 3 photos JPEG, PNG ou WebP de 10 Mo maximum chacune.
+파일을 사용할 때는 레퍼런스 사진이 2장 이상 필요합니다. 파일이나 이미지 URL을 추가해 주세요.|When using files, add at least 2 reference images in total. Add another file or image URL.|ファイルを使う場合は、参照画像が合計2枚以上必要です。別のファイルか画像URLを追加してください。|使用文件时，至少需要 2 张参考图片。请再添加一个文件或图片 URL。|Avec des fichiers, ajoutez au moins 2 images de référence au total. Ajoutez un fichier ou une URL d’image.
 공개적으로 접근 가능한 원본 영상 HTTPS URL을 입력해 주세요.|Enter a publicly accessible HTTPS source video URL.|公開されている元動画のHTTPS URLを入力してください。|请输入可公开访问的源视频 HTTPS URL。|Saisissez une URL HTTPS publique de la vidéo source.
 HappyWan Prime에 연결하지 못했습니다.|Couldn’t connect to HappyWan Prime.|HappyWan Primeに接続できませんでした。|无法连接到 HappyWan Prime。|Impossible de joindre HappyWan Prime.
 영상을 생성하지 못했습니다. 프롬프트와 입력 파일을 확인해 주세요.|Couldn’t generate the video. Check your prompt and input media.|動画を生成できませんでした。プロンプトと入力素材を確認してください。|无法生成视频，请检查提示词和输入素材。|Impossible de générer la vidéo. Vérifiez le prompt et les médias fournis.
@@ -42,7 +47,9 @@ const messages = {
   access: "영상을 만들려면 관리자 로그인이 필요합니다.",
   input: "프롬프트와 영상 설정을 확인해 주세요.",
   image: "10MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.",
-  reference: "공개적으로 접근 가능한 이미지 또는 영상 HTTPS URL을 입력해 주세요.",
+  reference: "사진 파일을 선택하거나 공개적으로 접근 가능한 이미지 또는 영상 HTTPS URL을 입력해 주세요.",
+  referenceFiles: "장당 10MB 이하의 JPEG, PNG 또는 WebP 사진을 최대 3장 선택해 주세요.",
+  referenceMinimum: "파일을 사용할 때는 레퍼런스 사진이 2장 이상 필요합니다. 파일이나 이미지 URL을 추가해 주세요.",
   video: "공개적으로 접근 가능한 원본 영상 HTTPS URL을 입력해 주세요.",
   provider: "HappyWan Prime에 연결하지 못했습니다.",
   generate: "영상을 생성하지 못했습니다. 프롬프트와 입력 파일을 확인해 주세요.",
@@ -76,11 +83,22 @@ async function requestVideo(input, signal) {
 }
 
 export function createHappyWanCard(React, jsx, jsxs) {
+  function ReferenceThumbnail({ file }) {
+    const [url, setUrl] = React.useState();
+    React.useEffect(() => {
+      const preview = URL.createObjectURL(file);
+      setUrl(preview);
+      return () => URL.revokeObjectURL(preview);
+    }, [file]);
+    return jsx("img", { src: url, alt: file.name, className: "h-16 w-16 rounded-lg border border-white/15 object-cover" });
+  }
+
   return function HappyWanCard({ language, admin, nanoBananaImage }) {
     const text = source => copy(language, source);
     const [mode, setMode] = React.useState("text-to-video");
     const [settings, setSettings] = React.useState(happyWanDefaults);
     const [image, setImage] = React.useState(null);
+    const [referenceFiles, setReferenceFiles] = React.useState([]);
     const [referenceImages, setReferenceImages] = React.useState("");
     const [referenceVideos, setReferenceVideos] = React.useState("");
     const [video, setVideo] = React.useState("");
@@ -92,6 +110,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
     const card = React.useRef(null);
     const promptInput = React.useRef(null);
     const imageInput = React.useRef(null);
+    const referenceInput = React.useRef(null);
 
     React.useEffect(() => {
       if (window.location.hash !== `#${happyWanCardId}` || !card.current) return;
@@ -131,7 +150,17 @@ export function createHappyWanCard(React, jsx, jsxs) {
           } else if (mode === "reference-to-video") {
             input.referenceImages = splitUrls(referenceImages);
             input.referenceVideos = splitUrls(referenceVideos);
-            if (!input.referenceImages.length && !input.referenceVideos.length) throw new Error("reference");
+            if (referenceFiles.length) {
+              if (referenceFiles.length + input.referenceImages.length < 2) throw new Error("referenceMinimum");
+              input.referenceFiles = [];
+              try {
+                for (const file of referenceFiles) {
+                  const { blob } = await prepareStudioPhoto(file, happyWanMaxReferenceFileBytes);
+                  signal.throwIfAborted();
+                  input.referenceFiles.push(await toDataUrl(blob));
+                }
+              } catch { throw new Error("referenceFiles"); }
+            } else if (!input.referenceImages.length && !input.referenceVideos.length) throw new Error("reference");
           } else if (happyWanUsesVideo(mode)) {
             input.video = video.trim();
           }
@@ -192,9 +221,32 @@ export function createHappyWanCard(React, jsx, jsxs) {
             image && jsx("p", { className: "mt-1 text-xs [overflow-wrap:anywhere]", children: image.name }),
             jsx("p", { className: "mt-1 text-xs text-[#9AAFC8]", children: text("사진을 첫 프레임으로 사용하고 얼굴, 옷, 배경을 유지하도록 요청합니다.") }),
           ] }),
-          mode === "reference-to-video" && jsxs("div", { className: "grid gap-3 sm:grid-cols-2", children: [
-            field("레퍼런스 이미지 URL (한 줄에 하나)", "textarea", { rows: 2, value: referenceImages, onChange: event => setReferenceImages(event.target.value) }),
-            field("레퍼런스 영상 URL (한 줄에 하나)", "textarea", { rows: 2, value: referenceVideos, onChange: event => setReferenceVideos(event.target.value) }),
+          mode === "reference-to-video" && jsxs("div", { className: "space-y-3", children: [
+            jsxs("div", { children: [
+              field("레퍼런스 사진 파일 (최대 3장, 장당 10MB 이하의 JPEG, PNG, WebP)", "input", {
+                ref: referenceInput, type: "file", multiple: true, accept: imageTypes.join(","), onChange: event => {
+                  const files = Array.from(event.target.files);
+                  const invalid = files.length > happyWanMaxReferenceFiles || !files.every(isPhotoUpload);
+                  if (invalid) event.target.value = "";
+                  setReferenceFiles(invalid ? [] : files);
+                  setError(invalid ? "referenceFiles" : "");
+                },
+              }),
+              !!referenceFiles.length && jsxs("div", { className: "mt-2 flex flex-wrap items-center gap-2", children: [
+                ...referenceFiles.map((file, index) => jsx(ReferenceThumbnail, { file }, index)),
+                jsx("button", {
+                  type: "button", className: actionClass, disabled: busy, onClick: () => {
+                    referenceInput.current.value = "";
+                    setReferenceFiles([]);
+                    setError("");
+                  }, children: text("선택한 파일 지우기"),
+                }),
+              ] }),
+            ] }),
+            jsxs("div", { className: "grid gap-3 sm:grid-cols-2", children: [
+              field("레퍼런스 이미지 URL (한 줄에 하나)", "textarea", { rows: 2, value: referenceImages, onChange: event => setReferenceImages(event.target.value) }),
+              field("레퍼런스 영상 URL (한 줄에 하나)", "textarea", { rows: 2, value: referenceVideos, onChange: event => setReferenceVideos(event.target.value) }),
+            ] }),
           ] }),
           happyWanUsesVideo(mode) && field("원본 영상 HTTPS URL", "input", {
             type: "url", required: true, maxLength: 4096, value: video, onChange: event => setVideo(event.target.value),
