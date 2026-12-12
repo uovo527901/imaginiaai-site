@@ -11,6 +11,8 @@ export const happyWanRatios = ["16:9", "9:16", "1:1", "4:3", "21:9"];
 export const happyWanDefaults = { duration: 10, resolution: "720p", ratio: "16:9", audio: true };
 export const happyWanMaxImageBytes = 1_999_999;
 export const happyWanMaxPromptLength = 25_000;
+export const happyWanMaxReferenceFileBytes = 600_000;
+export const happyWanMaxReferenceFiles = 3;
 export const happyWanMaxReferenceImages = 50;
 export const happyWanMaxReferenceVideos = 10;
 
