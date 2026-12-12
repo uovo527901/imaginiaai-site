@@ -1,5 +1,5 @@
 import { copyCatalog } from "./site-language.mjs";
-import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
+import { imageTypes, isPhotoUpload, prepareStudioPhoto, videoText } from "./video-studio.mjs";
 import {
   happyWanDefaults, happyWanDurations, happyWanHasDuration, happyWanMaxImageBytes, happyWanMaxPromptLength,
   happyWanModes, happyWanRatios, happyWanResolutions, happyWanUsesVideo,
@@ -76,7 +76,7 @@ async function requestVideo(input, signal) {
 }
 
 export function createHappyWanCard(React, jsx, jsxs) {
-  return function HappyWanCard({ language, admin }) {
+  return function HappyWanCard({ language, admin, nanoBananaImage }) {
     const text = source => copy(language, source);
     const [mode, setMode] = React.useState("text-to-video");
     const [settings, setSettings] = React.useState(happyWanDefaults);
@@ -91,6 +91,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
     const [retryJob, setRetryJob] = React.useState("");
     const active = React.useRef(null);
     const card = React.useRef(null);
+    const imageInput = React.useRef(null);
 
     React.useEffect(() => {
       if (window.location.hash !== `#${happyWanCardId}` || !card.current) return;
@@ -99,6 +100,16 @@ export function createHappyWanCard(React, jsx, jsxs) {
       return () => cancelAnimationFrame(frame);
     }, []);
     React.useEffect(() => () => active.current?.abort(), []);
+    React.useLayoutEffect(() => {
+      if (!nanoBananaImage) return;
+      if (imageInput.current) imageInput.current.value = "";
+      setImage(nanoBananaImage);
+      setMode("image-to-video");
+      setSettings(current => ({ ...current, duration: 45, resolution: "720p", ratio: "16:9" }));
+      card.current.open = true;
+      const frame = requestAnimationFrame(() => card.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      return () => cancelAnimationFrame(frame);
+    }, [nanoBananaImage]);
 
     async function generate(job) {
       if (!admin || active.current) return;
@@ -153,8 +164,8 @@ export function createHappyWanCard(React, jsx, jsxs) {
     const busy = !!status;
     const setSetting = (name, value) => setSettings(current => ({ ...current, [name]: value }));
     const selector = (name, label, choices) => jsxs("label", { className: labelClass, children: [text(label), jsx("select", {
-      className: fieldClass, value: settings[name], onChange: event => setSetting(name, name === "duration" ? Number(event.target.value) : event.target.value),
-      children: choices.map(value => jsx("option", { value, children: name === "duration" ? `${value}s` : value }, value)),
+      className: fieldClass, value: settings[name], onChange: event => setSetting(name, event.target.value),
+      children: choices.map(value => jsx("option", { value, children: value }, value)),
     })] });
     const field = (label, element, props) => jsxs("label", { className: labelClass, children: [text(label), jsx(element, { className: fieldClass, ...props })] });
 
@@ -172,7 +183,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
           }, value)) }),
           mode === "image-to-video" && jsxs("div", { children: [
             field(messages.image, "input", {
-              type: "file", required: !image, accept: imageTypes.join(","), onChange: event => {
+              ref: imageInput, type: "file", required: !image, accept: imageTypes.join(","), onChange: event => {
                 const file = event.target.files?.[0];
                 setImage(isPhotoUpload(file) ? file : null);
                 setError(file && !isPhotoUpload(file) ? "image" : "");
@@ -189,8 +200,15 @@ export function createHappyWanCard(React, jsx, jsxs) {
             type: "url", required: true, maxLength: 4096, value: video, onChange: event => setVideo(event.target.value),
           }),
           field("영상 프롬프트", "textarea", { required: true, maxLength: happyWanMaxPromptLength, rows: 3, value: prompt, onChange: event => setPrompt(event.target.value) }),
+          happyWanHasDuration(mode) && jsxs("fieldset", { className: labelClass, children: [
+            jsx("legend", { children: text("길이") }),
+            jsx("div", { className: "mt-1 flex flex-wrap gap-2", children: happyWanDurations.map(duration => jsx("button", {
+              type: "button", className: `${actionClass} aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15`,
+              "aria-pressed": settings.duration === duration, onClick: () => setSetting("duration", duration),
+              children: videoText(language, "{count}초", { count: duration }),
+            }, duration)) }),
+          ] }),
           jsxs("div", { className: "grid max-w-[640px] grid-cols-2 items-end gap-3 sm:grid-cols-4", children: [
-            happyWanHasDuration(mode) && selector("duration", "길이", happyWanDurations),
             selector("resolution", "화질", happyWanResolutions),
             !happyWanUsesVideo(mode) && selector("ratio", "화면 비율", happyWanRatios),
             jsx("button", { type: "button", className: `${actionClass} min-h-10 aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15`,

@@ -1,6 +1,7 @@
 import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
 import { accessMessage, canGenerateVideo, isPhotoUpload, loadVideoAccess, prepareStudioPhoto, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, studioVideoDurations, studioVideoModels, studioVideoSizes } from "./models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, studioVideoDurations, studioVideoModels, studioVideoSizes, videoDurationPresets } from "./models.mjs";
+import { nanoBananaHandoffError, nanoBananaVideoSource, takeNanoBananaStudioImage } from "../nano-banana-studio.mjs";
 import { recordPrevis } from "./previs.mjs";
 import { setupPrevisControls } from "./previs-controls.mjs";
 import { encodePrevisMp4 } from "./previs-export.mjs";
@@ -132,7 +133,7 @@ function presetText(option) {
 }
 
 function renderDurations() {
-  durationOptions.replaceChildren(...studioVideoDurations.map(duration => {
+  durationOptions.replaceChildren(...videoDurationPresets.map(duration => {
     const label = document.createElement("label");
     const input = document.createElement("input");
     const value = document.createElement("span");
@@ -141,7 +142,7 @@ function renderDurations() {
     input.name = "duration";
     input.value = duration;
     input.checked = duration === defaultVideoDuration;
-    value.textContent = translate("{count}초", { count: duration });
+    value.textContent = duration < 60 ? translate("{count}초", { count: duration }) : translate("{count}분", { count: duration / 60 });
     selectedLabel.className = "duration-selected";
     selectedLabel.setAttribute("aria-hidden", "true");
     selectedLabel.textContent = translate("선택됨");
@@ -203,6 +204,13 @@ const canGenerate = option => !!option && canGenerateVideo(access) && access.mod
 
 function updateControls() {
   const option = selectedOption();
+  const supportedDurations = selection === "auto" ? studioVideoDurations : option?.durations ?? studioVideoDurations;
+  const durationInputs = durationOptions.querySelectorAll('input[name="duration"]');
+  for (const input of durationInputs) {
+    input.disabled = !supportedDurations.includes(Number(input.value));
+    input.parentElement.title = input.disabled ? translate("이 모델에서 지원하지 않는 길이입니다.") : "";
+  }
+  if (!supportedDurations.includes(selectedDuration())) durationInputs[0].checked = true;
   const isMagi = option?.id === magiModel;
   const paid = !!option && !isMagi;
   const paidMessage = "이 모델은 유료 전용입니다.";
@@ -290,6 +298,25 @@ async function syncPhoto() {
   selectedPhoto = blob;
   preview.hidden = false;
   updateControls();
+}
+
+async function restoreNanoBananaPhoto() {
+  const previous = photo.files[0];
+  try {
+    const image = takeNanoBananaStudioImage();
+    if (!image) return;
+    const { file } = await nanoBananaVideoSource(image);
+    if (photo.files[0] !== previous) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    photo.files = transfer.files;
+    await syncPhoto();
+  } catch {
+    if (photo.files[0] !== previous) return;
+    photoError.textContent = nanoBananaHandoffError(language);
+    photoError.hidden = false;
+    photo.setAttribute("aria-describedby", "photo-help photo-error");
+  }
 }
 
 function discardPrevisVideo() {
@@ -580,4 +607,5 @@ watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
 renderDurations();
 setSelection(selection);
 if (photo.files.length) void syncPhoto();
+void restoreNanoBananaPhoto();
 void refreshAccess();

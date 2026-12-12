@@ -4,7 +4,7 @@ import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
 import { completeUpload, toolStore } from "./academy-tool-media.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, studioRatios, studioVideoDurations, studioVideoModels, studioVideoSizes } from "../../kling/models.mjs";
+import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, restyleVideoDurations, studioRatios, studioVideoDurations, studioVideoModels, studioVideoSizes } from "../../kling/models.mjs";
 import { previsMp4Limit } from "../../kling/previs-export.mjs";
 import { cameraKeyframes, cameraPresets } from "../../kling/previs-camera.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest, uploadMagiReference } from "./magi-video.mjs";
@@ -171,7 +171,7 @@ async function startRestyle(sql, args, { admin, key, day, scope, origin }) {
   if (!key) return reply(503, "provider");
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
-  if (!studioVideoDurations.includes(args.duration)) return reply(400, "duration");
+  if (!restyleVideoDurations.includes(args.duration)) return reply(400, "duration");
   if (!Object.hasOwn(studioVideoSizes, args.ratio)) return reply(400, "ratio");
   if (!Number.isInteger(args.strength) || args.strength < 0 || args.strength > 100) return reply(400, "option");
   const store = toolStore();

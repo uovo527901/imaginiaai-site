@@ -1,7 +1,14 @@
-import { copyCatalog } from "./site-language.mjs";
+import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
 
 export const nanoBananaCardId = "nano-banana-3";
+const studioHandoffKey = "imaginia:nano-banana-video";
+const videoTargets = {
+  "seedance-2.5": "Seedance 2.5로 영상 만들기",
+  "happywan-prime": "HappyWan Prime으로 영상 만들기",
+  "kling-4": "Kling으로 영상 만들기",
+  "magi-2": "Magi-2로 영상 만들기",
+};
 
 const copy = copyCatalog(`
 이미지 만들기 / 이미지 고치기, 얼굴과 상품 일관성 유지|Create or edit images while keeping faces and products consistent|画像の生成・編集、顔と商品の一貫性を維持|生成或编辑图片，保持人脸和商品一致|Créez ou retouchez des images en préservant la cohérence des visages et des produits
@@ -21,9 +28,13 @@ Nano Banana 3에 연결하지 못했습니다.|Couldn’t connect to Nano Banana
 이미지 상태를 확인하지 못했습니다.|Couldn’t check the image status.|画像の状態を確認できませんでした。|无法查看图片状态。|Impossible de vérifier l’état de l’image.
 상태 다시 확인|Check status again|状態を再確認|重新查看状态|Vérifier à nouveau
 Nano Banana 3 결과 이미지|Nano Banana 3 result|Nano Banana 3の結果画像|Nano Banana 3 结果图片|Image produite par Nano Banana 3
-이 이미지로 영상 만들기|Make video with this image|この画像で動画を作る|用这张图片制作视频|Créer une vidéo avec cette image
-Seedance로 이미지를 보내는 중…|Sending image to Seedance…|Seedanceへ画像を送信中…|正在将图片发送到 Seedance…|Envoi de l’image à Seedance…
-Seedance로 이미지를 보내지 못했습니다. 다시 시도해 주세요.|Couldn’t send the image to Seedance. Try again.|Seedanceへ画像を送信できませんでした。再試行してください。|无法将图片发送到 Seedance，请重试。|Impossible d’envoyer l’image à Seedance. Réessayez.
+영상 만들기|Make video|動画を作る|制作视频|Créer une vidéo
+Seedance 2.5로 영상 만들기|Make video with Seedance 2.5|Seedance 2.5で動画を作る|使用 Seedance 2.5 制作视频|Créer avec Seedance 2.5
+HappyWan Prime으로 영상 만들기|Make video with HappyWan Prime|HappyWan Primeで動画を作る|使用 HappyWan Prime 制作视频|Créer avec HappyWan Prime
+Kling으로 영상 만들기|Make video with Kling|Klingで動画を作る|使用 Kling 制作视频|Créer avec Kling
+Magi-2로 영상 만들기|Make video with Magi-2|Magi-2で動画を作る|使用 Magi-2 制作视频|Créer avec Magi-2
+이미지를 보내는 중…|Sending image…|画像を送信中…|正在发送图片…|Envoi de l’image…
+이미지를 보내지 못했습니다. 다시 시도해 주세요.|Couldn’t send the image. Try again.|画像を送信できませんでした。再試行してください。|无法发送图片，请重试。|Impossible d’envoyer l’image. Réessayez.
 `, "ko");
 
 const errorMessages = {
@@ -33,8 +44,9 @@ const errorMessages = {
   provider: "Nano Banana 3에 연결하지 못했습니다.",
   generate: "이미지 처리에 실패했습니다. 프롬프트와 사진을 확인해 주세요.",
   status: "이미지 상태를 확인하지 못했습니다.",
-  handoff: "Seedance로 이미지를 보내지 못했습니다. 다시 시도해 주세요.",
+  handoff: "이미지를 보내지 못했습니다. 다시 시도해 주세요.",
 };
+export const nanoBananaHandoffError = language => copy(language, errorMessages.handoff);
 
 const toDataUrl = blob => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -56,7 +68,9 @@ async function requestImage(input, signal) {
 }
 
 export async function nanoBananaVideoSource(url) {
-  const response = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(25_000) });
+  const target = new URL(url);
+  if (target.protocol !== "https:" || target.username || target.password) throw new Error("handoff");
+  const response = await fetch(target, { credentials: "omit", signal: AbortSignal.timeout(25_000) });
   if (!response.ok) throw new Error("handoff");
   const image = await response.blob();
   const type = imageTypes.includes(image.type) ? image.type : "image/jpeg";
@@ -64,7 +78,23 @@ export async function nanoBananaVideoSource(url) {
   const extension = blob.type === "image/jpeg" ? "jpg" : blob.type.split("/")[1];
   const name = `nano-banana-3.${extension}`;
   const file = new File([blob], name, { type: blob.type });
-  return { file, width, height, name, size: file.size, url: URL.createObjectURL(file) };
+  return { file, width, height, name, size: file.size };
+}
+
+export function openNanoBananaStudio(image, model, language) {
+  const destination = siteLanguageUrl(`/kling/?model=${model}&from=${nanoBananaCardId}#studio`, language);
+  window.sessionStorage.setItem(studioHandoffKey, image);
+  window.location.assign(destination);
+}
+
+export function takeNanoBananaStudioImage() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("from") !== nanoBananaCardId) return null;
+  url.searchParams.delete("from");
+  window.history.replaceState(window.history.state, "", url);
+  const image = window.sessionStorage.getItem(studioHandoffKey);
+  window.sessionStorage.removeItem(studioHandoffKey);
+  return image;
 }
 
 export function createNanoBananaCard(React, jsx, jsxs) {
@@ -131,13 +161,13 @@ export function createNanoBananaCard(React, jsx, jsxs) {
       }
     }
 
-    async function animate(event) {
-      if (!canAnimate || handingOff || !result) return;
+    async function animate(event, model) {
+      if (!canAnimate || busy || handingOff || !result) return;
       const card = event.currentTarget.closest("details");
       setError("");
       setHandingOff(true);
       try {
-        if (await onAnimate(result)) card.open = false;
+        if (await onAnimate(result, model)) card.open = false;
       } catch { setError("handoff"); }
       finally { setHandingOff(false); }
     }
@@ -175,12 +205,17 @@ export function createNanoBananaCard(React, jsx, jsxs) {
         ] }),
       ] }),
       !admin && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages.access) }),
-      jsx("p", { role: "status", className: "mt-2 text-sm text-[#C9D7EA]", children: text(handingOff ? "Seedance로 이미지를 보내는 중…" : status) }),
+      jsx("p", { role: "status", className: "mt-2 text-sm text-[#C9D7EA]", children: text(handingOff ? "이미지를 보내는 중…" : status) }),
       error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages[error] || errorMessages.generate) }),
       retryJob && jsx("button", { type: "button", disabled: busy || !admin, onClick: () => void generate(retryJob), className: `${actionClass} mt-2`, children: text("상태 다시 확인") }),
       result && jsxs("div", { className: "mt-3", children: [
         jsx("img", { src: result, alt: text("Nano Banana 3 결과 이미지"), className: "mx-auto max-h-[32rem] max-w-full rounded-xl object-contain" }),
-        jsx("button", { type: "button", disabled: !canAnimate || handingOff, onClick: animate, className: `${actionClass} mt-3`, children: text("이 이미지로 영상 만들기") }),
+        jsx("div", { role: "group", "aria-label": text("영상 만들기"), className: "mt-3 flex flex-wrap gap-2", children:
+          Object.entries(videoTargets).map(([model, label]) => jsx("button", {
+            type: "button", disabled: !canAnimate || busy || handingOff, onClick: event => animate(event, model),
+            className: actionClass, children: text(label),
+          }, model)),
+        }),
       ] }),
     ] });
   };

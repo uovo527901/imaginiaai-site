@@ -68,10 +68,11 @@ const videoCopy = `
 현재 이용 불가|Currently unavailable|現在利用できません|暂不可用|Indisponible pour le moment
 영상 길이|Video length|動画の長さ|视频时长|Durée de la vidéo
 {count}초|{count} sec|{count} 秒|{count} 秒|{count} s
+{count}분|{count} min|{count} 分|{count} 分钟|{count} min
+이 모델에서 지원하지 않는 길이입니다.|This model does not support this duration.|このモデルではこの長さに対応していません。|此模型不支持该时长。|Ce modèle ne prend pas en charge cette durée.
 1080p · 25fps · 무음 · 얼굴 유지 프롬프트 자동 적용|1080p · 25 fps · Silent · Face-preservation instruction added automatically|1080p · 25fps · 無音 · 顔を維持する指示を自動追加|1080p · 25fps · 无声 · 自动添加保留面部特征的提示|1080p · 25 i/s · Sans son · Consigne de préservation du visage ajoutée automatiquement
 원본 비율을 선택하면 가장 가까운 지원 비율을 사용합니다.|Original ratio uses the closest supported format.|元の比率を選ぶと、最も近い対応形式が使われます。|选择原始比例时，将使用最接近的支持比例。|Le format d’origine utilise le format pris en charge le plus proche.
 이 모델은 유료 전용입니다.|This option is paid only.|このモデルは有料限定です。|此选项仅供付费使用。|Cette option est réservée à l’usage payant.
-영상 길이는 5초 또는 10초를 선택해 주세요.|Choose a video length of 5 or 10 seconds.|動画の長さは5秒または10秒を選択してください。|请选择 5 秒或 10 秒的视频时长。|Choisissez une durée de 5 ou 10 secondes.
 지원되는 영상 비율을 선택해 주세요.|Choose a supported aspect ratio.|対応する動画の比率を選択してください。|请选择受支持的视频比例。|Choisissez un format vidéo pris en charge.
 선택 가능한 모델이 변경되었습니다. 사용료를 확인하고 다시 눌러 주세요.|Available options have changed. Review the credit estimate and try again.|利用できるモデルが変更されました。必要なクレジットを確認して再試行してください。|可用模型已更改。请确认所需积分后重试。|Les options disponibles ont changé. Vérifiez le nombre de crédits, puis réessayez.
 `;
@@ -107,7 +108,7 @@ const errors = {
   status: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
   job: "영상 상태를 확인하지 못했습니다. 다시 확인하면 새 생성 횟수는 차감되지 않습니다.",
   paid: "이 모델은 유료 전용입니다.",
-  duration: "영상 길이는 5초 또는 10초를 선택해 주세요.",
+  duration: "이 모델에서 지원하지 않는 길이입니다.",
   ratio: "지원되는 영상 비율을 선택해 주세요.",
   selection: "선택 가능한 모델이 변경되었습니다. 사용료를 확인하고 다시 눌러 주세요.",
   translation: "Could not translate the prompt into English. No video request was sent. Try again.",
