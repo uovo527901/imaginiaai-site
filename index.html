@@ -3130,6 +3130,8 @@ a{
 <style>
   .home-navigation-layout {
     --home-sidebar-width: 14.75rem;
+    --home-tool-accent: #ffb34d;
+    --home-tool-ink: #291607;
   }
 
   .home-navigation-layout[data-compact="false"] {
@@ -3225,6 +3227,13 @@ a{
 
   .home-navbar-menu > a:hover {
     background: var(--home-nav-hover, rgba(255, 255, 255, 0.08));
+  }
+
+  .home-navbar-menu:not(:has(> a:active)) > a[aria-current="location"],
+  .home-navbar .home-navbar-menu > a:active {
+    background: var(--home-tool-accent);
+    color: var(--home-tool-ink);
+    box-shadow: 0 0 12px #ffad4833;
   }
 
   .home-navbar-menu > a > svg {
@@ -3536,6 +3545,13 @@ const readNavbarQuota=()=>window.ImaginiaAuth?.remainingToday()??null;
 const [navbarQuota,setNavbarQuota]=Y.useState(readNavbarQuota);
 const [navbarLanguage,setNavbarLanguage]=Y.useState(readSiteLanguage);
 const [mobileMenuOpen,setMobileMenuOpen]=Y.useState(false);
+const [menuLocation,setMenuLocation]=Y.useState(()=>window.location.hash);
+const currentMenuLocation=(hash)=>menuLocation===hash?"location":undefined;
+Y.useEffect(()=>{
+  const syncMenuLocation=()=>setMenuLocation(window.location.hash);
+  window.addEventListener("hashchange",syncMenuLocation);
+  return ()=>window.removeEventListener("hashchange",syncMenuLocation);
+},[]);
 const [homeTheme,setHomeTheme]=Y.useState(()=>document.documentElement.dataset.homeTheme);
 const [themeStatus,setThemeStatus]=Y.useState("idle");
 async function changeHomeTheme(nextTheme) {
@@ -3989,17 +4005,17 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
     t("a",{href:siteLanguageUrl("/",navbarLanguage),className:"home-navbar-brand",translate:"no",children:
       t("img",{src:homeTheme==="light"?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})}),
     u("nav",{className:"home-navbar-menu text-[#9AAFC8]","aria-label":navbarLabels.menu,children:[
-      u("a",{href:"#mode-nav",children:[homeNavIcon("studio"),t("span",{children:translate("스튜디오")})]}),
+      u("a",{href:"#mode-nav","aria-current":currentMenuLocation("#mode-nav"),children:[homeNavIcon("studio"),t("span",{children:translate("스튜디오")})]}),
       t("a",{hidden:true,className:"hover:text-white",href:"#mode-nav",children:translate("모드")}),
       u("a",{href:siteLanguageUrl("/kling/",navbarLanguage),lang:"en",children:[homeNavIcon("kling"),u("span",{children:["Kling Studio",t("span",{className:"home-navbar-new",lang:deepLCopy?pageLanguage:undefined,children:deepLCopy?translate("NEW"):"NEW"})]})]}),
-      u("a",{href:`#${happyWanCardId}`,lang:"en",onClick:()=>{const card=document.getElementById(happyWanCardId);if(card)card.open=true},children:[homeNavIcon("happyWan"),u("span",{children:["HappyWan Prime",t("span",{className:"home-navbar-new",children:"NEW"})]})]}),
+      u("a",{href:`#${happyWanCardId}`,"aria-current":currentMenuLocation(`#${happyWanCardId}`),lang:"en",onClick:()=>{const card=document.getElementById(happyWanCardId);if(card)card.open=true},children:[homeNavIcon("happyWan"),u("span",{children:["HappyWan Prime",t("span",{className:"home-navbar-new",children:"NEW"})]})]}),
       u("a",{href:siteLanguageUrl("/kling/?model=magi-2#model-select",navbarLanguage),lang:"en",children:[homeNavIcon("magi"),t("span",{children:"Magi-2"})]}),
       u("a",{href:siteLanguageUrl("/seedance/",navbarLanguage),lang:"en",children:[homeNavIcon("seedance"),u("span",{children:["Seedance 2.5",t("span",{className:"home-navbar-new",lang:deepLCopy?pageLanguage:undefined,children:deepLCopy?translate("NEW"):"NEW"})]})]}),
-      u("a",{href:"#gallery",children:[homeNavIcon("gallery"),t("span",{children:navbarLabels.gallery})]}),
+      u("a",{href:"#gallery","aria-current":currentMenuLocation("#gallery"),children:[homeNavIcon("gallery"),t("span",{children:navbarLabels.gallery})]}),
       t("a",{hidden:true,className:"hover:text-white",href:"#how",children:translate("사용법")}),
       u("a",{href:siteLanguageUrl("/academy/",navbarLanguage),translate:"no",children:[homeNavIcon("academy"),t("span",{children:navbarLabels.academy})]}),
-      u("a",{href:`#${nanoBananaCardId}`,lang:"en",children:[homeNavIcon("nanoBanana"),u("span",{children:["Nano Banana 3",t("span",{className:"home-navbar-new",children:"NEW"})]})]}),
-      u("a",{href:"#pricing",onClick:scrollToPricing,children:[homeNavIcon("pricing"),t("span",{children:pricingText(pageLanguage,"Pricing")})]})
+      u("a",{href:`#${nanoBananaCardId}`,"aria-current":currentMenuLocation(`#${nanoBananaCardId}`),lang:"en",children:[homeNavIcon("nanoBanana"),u("span",{children:["Nano Banana 3",t("span",{className:"home-navbar-new",children:"NEW"})]})]}),
+      u("a",{href:"#pricing","aria-current":currentMenuLocation("#pricing"),onClick:(event)=>{scrollToPricing(event);setMenuLocation(window.location.hash)},children:[homeNavIcon("pricing"),t("span",{children:pricingText(pageLanguage,"Pricing")})]})
     ]}),
     ]}),
     u("div",{className:"home-navbar-actions",children:[
