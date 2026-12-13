@@ -3128,8 +3128,16 @@ a{
 }
 </style>
 <style>
+  .home-navigation-layout {
+    --home-sidebar-width: 14.75rem;
+  }
+
+  .home-navigation-layout[data-compact="false"] {
+    padding-inline-start: var(--home-sidebar-width);
+  }
+
   .home-navbar-shell {
-    background: #080808;
+    background: var(--home-nav-background, #080808);
   }
 
   @media (max-width: 639px) {
@@ -3139,11 +3147,9 @@ a{
   }
 
   .home-navbar {
-    --home-nav-gap: clamp(0.375rem, calc(0.375rem + (100vw - 1280px) * 0.02), 1.25rem);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    display: flex;
     align-items: center;
-    gap: var(--home-nav-gap);
+    justify-content: flex-end;
     min-height: 50px;
     padding-inline: clamp(0.625rem, 2vw, 1.5rem);
     font-size: 1rem;
@@ -3151,10 +3157,12 @@ a{
   }
 
   .home-navbar-brand {
-    justify-self: start;
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
+    min-height: 2.75rem;
+    margin: 0.25rem 0 0.875rem;
+    padding-inline: 0.5rem;
     color: #fff;
     font-weight: 800;
     line-height: 1;
@@ -3179,46 +3187,49 @@ a{
   }
 
   .home-navbar-toggle,
+  .home-navbar-backdrop,
   .home-hero-tagline-mobile {
     display: none;
   }
 
   .home-navbar-panel {
-    display: contents;
-  }
-
-  .home-navbar-menu,
-  .home-navbar-actions {
+    position: fixed;
+    inset-block: var(--safe-area-inset-top, 0px) 0;
+    inset-inline-start: 0;
     display: flex;
-    align-items: center;
-    gap: var(--home-nav-gap);
+    flex-direction: column;
+    inline-size: var(--home-sidebar-width);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem 0.625rem 2.5rem;
+    border-inline-end: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--home-nav-background, #080808);
   }
 
   .home-navbar-menu {
-    min-width: 0;
-    justify-content: space-between;
-    overflow-x: auto;
-    padding-block: 0.125rem;
-    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
   }
 
-  .home-navbar-menu::-webkit-scrollbar {
-    display: none;
-  }
-
-  .home-navbar-menu-links {
-    display: contents;
-  }
-
-  .home-navbar-menu-links > *,
   .home-navbar-menu > a {
-    flex: none;
-  }
-
-  .home-navbar-menu-links > a,
-  .home-navbar-menu > a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.625rem;
+    padding-inline: 0.5rem;
+    border-radius: 0.625rem;
     color: #fff;
     font-weight: 400;
+  }
+
+  .home-navbar-menu > a:hover {
+    background: var(--home-nav-hover, rgba(255, 255, 255, 0.08));
+  }
+
+  .home-navbar-menu > a > svg {
+    flex: none;
+    opacity: 0.75;
   }
 
   .home-navbar-new {
@@ -3234,7 +3245,12 @@ a{
   }
 
   .home-navbar-actions {
-    justify-self: end;
+    position: relative;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.375rem;
   }
 
   .home-navbar-control {
@@ -3244,6 +3260,11 @@ a{
     gap: 0.25rem;
     min-height: 2rem;
     padding-inline: 0.625rem;
+  }
+
+  .home-navbar-create {
+    background: #205dff;
+    color: #fff;
   }
 
   .home-navbar-language {
@@ -3295,34 +3316,23 @@ a{
   }
 
   .home-mobile-deepl {
-    position: fixed;
-    right: max(1rem, env(safe-area-inset-right));
-    bottom: max(1rem, env(safe-area-inset-bottom));
-    z-index: 45;
+    flex: none;
     color: #fff;
   }
 
-  .home-deepl-toggle,
   .home-deepl-options {
     border: 1px solid #425978;
     background: #101d30;
     box-shadow: 0 4px 14px #0008;
   }
 
-  .home-deepl-toggle {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-left: auto;
-    border-radius: 50%;
-  }
-
   .home-deepl-options {
+    position: absolute;
+    inset-block-start: calc(100% + 0.625rem);
+    inset-inline-end: 0;
     width: min(13rem, calc(100vw - 2rem));
     max-height: min(55svh, 24rem);
     overflow: auto;
-    margin-bottom: .5rem;
     border-radius: .75rem;
   }
 
@@ -3362,15 +3372,9 @@ a{
   }
 
   .home-navbar[data-compact="true"] {
-    position: relative;
-    --home-nav-gap: 0.5rem;
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding-inline: 0.75rem;
-    white-space: normal;
-  }
-
-  :where(.home-navbar[data-compact="true"]) .home-navbar-brand-icon {
-    height: 1.375rem;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
   }
 
   :where(.home-navbar[data-compact="true"]) .home-navbar-toggle {
@@ -3382,57 +3386,42 @@ a{
   }
 
   :where(.home-navbar[data-compact="true"]) .home-navbar-toggle[aria-expanded="true"] {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--home-nav-hover, rgba(255, 255, 255, 0.08));
+  }
+
+  :where(.home-navbar[data-compact="true"]) .home-navbar-backdrop {
+    position: fixed;
+    inset: var(--safe-area-scroll-padding-top, 0px) 0 0;
+    display: block;
+    background: rgba(0, 0, 0, 0.45);
   }
 
   :where(.home-navbar[data-compact="true"]) .home-navbar-panel {
-    position: absolute;
-    inset: 100% 0 auto;
-    display: block;
-    max-height: calc(100dvh - var(--safe-area-scroll-padding-top, 0px));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0.5rem 0.75rem 0.75rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    background: #080808;
+    inset-block-start: var(--safe-area-scroll-padding-top, 0px);
+    inline-size: min(var(--home-sidebar-width), 100%);
+    transition: transform 180ms ease-out;
   }
 
   :where(.home-navbar[data-compact="true"]) .home-navbar-panel[data-menu-open="false"] {
-    display: none;
-  }
-
-  :where(.home-navbar[data-compact="true"]) :is(.home-navbar-menu, .home-navbar-menu-links, .home-navbar-actions) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.25rem;
-  }
-
-  :where(.home-navbar[data-compact="true"]) :is(.home-navbar-menu, .home-navbar-menu-links) {
-    display: flex;
-    overflow: visible;
-    padding-block: 0;
+    visibility: hidden;
+    transform: translateX(-100%);
   }
 
   :where(.home-navbar[data-compact="true"]) .home-navbar-actions {
-    margin-top: 0.5rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    gap: 0.25rem;
   }
 
-  :where(.home-navbar[data-compact="true"]) :is(.home-navbar-menu > a, .home-navbar-menu-links > a, .home-navbar-panel .home-navbar-control) {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    min-height: 2.75rem;
-    padding-inline: 0.625rem;
+  :where(.home-navbar[data-compact="true"]) .home-navbar-control:not(.home-navbar-theme) {
+    min-width: 0;
+    padding-inline: 0.375rem;
+    text-align: center;
+    white-space: normal;
   }
 
-  :where(.home-navbar[data-compact="true"]) .home-navbar-panel [hidden] {
-    display: none;
-  }
-
-  :where(.home-navbar[data-compact="true"]) .home-navbar-theme button {
-    min-height: 2rem;
+  @media (prefers-reduced-motion: reduce) {
+    .home-navbar-panel {
+      transition: none;
+    }
   }
 
   @media (max-width: 767px), (max-width: 960px) and (pointer: coarse) and (orientation: landscape) {
@@ -3482,8 +3471,8 @@ import { applySiteLanguage, formatSavedDate, homeCopy, homeMessage, homeText } f
 import { mobileDeepLLanguages } from "./mobile-home-languages.mjs";
 import { readSiteLanguage, siteLanguageUrl } from "./site-language.mjs";
 import "./auth.js";
-import { accessMessage, accessNeedsLogin, canGenerateVideo, imageTypes, isPhotoUpload, loadHomeVideoAccess, prepareStudioPhoto, queueRestyledVideo, queueTextVideo, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "./video-studio.mjs";
-import { defaultVideoDuration, defaultVideoRatio, restyleVideoDurations, studioVideoDurations, studioVideoSizes, videoDurationPresets } from "./kling/models.mjs";
+import { accessMessage, accessNeedsLogin, canGenerateVideo, extendedVideoPolling, imageTypes, isPhotoUpload, loadHomeVideoAccess, prepareStudioPhoto, queueRestyledVideo, queueTextVideo, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "./video-studio.mjs";
+import { defaultVideoDuration, defaultVideoRatio, extendedHomeDuration, restyleVideoDurations, studioVideoDurations, studioVideoSizes, videoDurationPresets } from "./kling/models.mjs";
 import { createSeedreamControls, seedreamVideoSource } from "./seedream-studio.mjs";
 import { createNanoBananaCard, nanoBananaCardId, nanoBananaVideoSource, openNanoBananaStudio } from "./nano-banana-studio.mjs";
 import { createHappyWanCard, happyWanCardId } from "./happywan-prime-studio.mjs";
@@ -3494,11 +3483,11 @@ import { createHomeAcademyShowcase, showcaseSessionEvent } from "./home-academy-
 import { pricingText } from "./pricing-config.mjs";
 
 const homeNavbarLabels = {
-  ko: { menu: "주 메뉴", gallery: "갤러리", academy: "Academy", admin: "관리자", active: "켜짐", language: "언어", login: "로그인", logout: "로그아웃" },
-  en: { menu: "Main menu", gallery: "Gallery", academy: "Academy", admin: "Admin", active: "On", language: "Language", login: "Login", logout: "Log out" },
-  ja: { menu: "メインメニュー", gallery: "ギャラリー", academy: "学ぶ", admin: "管理者", active: "オン", language: "言語", login: "ログイン", logout: "ログアウト" },
-  zh: { menu: "主菜单", gallery: "画廊", academy: "Academy / 学习", admin: "管理员", active: "已开启", language: "语言", login: "登录", logout: "退出登录" },
-  fr: { menu: "Menu principal", gallery: "Galerie", academy: "Académie", admin: "Admin", active: "Actif", language: "Langue", login: "Connexion", logout: "Déconnexion" },
+  ko: { menu: "주 메뉴", gallery: "갤러리", academy: "Academy", admin: "관리자", active: "켜짐", language: "언어", login: "로그인", logout: "로그아웃", create: "지금 만들기" },
+  en: { menu: "Main menu", gallery: "Gallery", academy: "Academy", admin: "Admin", active: "On", language: "Language", login: "Login", logout: "Log out", create: "Create now" },
+  ja: { menu: "メインメニュー", gallery: "ギャラリー", academy: "学ぶ", admin: "管理者", active: "オン", language: "言語", login: "ログイン", logout: "ログアウト", create: "今すぐ作成" },
+  zh: { menu: "主菜单", gallery: "画廊", academy: "Academy / 学习", admin: "管理员", active: "已开启", language: "语言", login: "登录", logout: "退出登录", create: "立即创作" },
+  fr: { menu: "Menu principal", gallery: "Galerie", academy: "Académie", admin: "Admin", active: "Actif", language: "Langue", login: "Connexion", logout: "Déconnexion", create: "Créer maintenant" },
 };
 
 const homeThemeLabels = {
@@ -3520,13 +3509,27 @@ Error generating stack: `+z.message+`
 var bz=[{id:"g-war-cinematic",genre:"war",style:"Cinematic",image:L5,likes:1284,views:18420},{id:"g-war-pixar",genre:"war",style:"Pixar",image:s5,likes:964,views:12110},{id:"g-war-ghibli",genre:"war",style:"Ghibli",image:J5,likes:1102,views:14980},{id:"g-concert",genre:"entertainment",style:"Cinematic",image:R5,likes:2431,views:32840},{id:"g-star",genre:"entertainment",style:"Pixar",image:w5,likes:1876,views:21400},{id:"g-soccer-cinematic",genre:"sports",style:"Cinematic",image:H5,likes:2093,views:27650},{id:"g-soccer-pixar",genre:"sports",style:"Pixar",image:E5,likes:1540,views:18230},{id:"g-fantasy",genre:"fantasy",style:"Ghibli",image:o5,likes:1768,views:20120},{id:"g-neon",genre:"sf",style:"Cinematic",image:B5,likes:1932,views:24890},{id:"g-romance",genre:"romance",style:"Ghibli",image:N5,likes:2210,views:26400},{id:"g-jungle",genre:"adventure",style:"Pixar",image:h5,likes:1420,views:16940},{id:"g-baseball",genre:"sports",style:"Ghibli",image:T5,likes:1675,views:19370}].map((work)=>({...work,...galleryTranslations[work.id]})),ff=bz.map((work)=>({key:work.id,image:work.image}));
 function Kf(A){return ff.find((n)=>n.key===A)?.image||ff[0]?.image||""}var RX={exhibitBannerTitle:"내 작품 전시하기",exhibitBannerDesc:"내 작품을 갤러리에 전시하세요. 제목·장르·스타일·설명·이미지를 정하면 저장되어 새로고침해도 남아요.",exhibitBannerBtn:"내 작품 전시하기",uploadExhibitBtn:"업로드 / 내 작품 전시하기",editBtn:"수정",removeBtn:"내리기",restoreBtn:"다시 올리기",saveBtn:"저장",savingBtn:"저장 중…",descLabel:"설명",descPlaceholder:"작품에 대한 짧은 설명을 적어보세요…",imageLabel:"이미지",imageNote:"사진 업로드는 아직 지원하지 않아요. 아래 갤러리 이미지 중 하나를 고르면 선택이 저장돼요.",needTitle:"제목을 입력해 주세요.",savedMsg:"저장됐어요! 갤러리가 업데이트됐고 새로고침해도 그대로 남아요.",saveFailed:"저장하지 못했어요: ",confirmRemoveTitle:"이 작품을 갤러리에서 내릴까요?",confirmRemoveDesc:"내린 작품으로 이동해요. 언제든 다시 올릴 수 있어요.",confirmYes:"네, 내릴게요",confirmNo:"그대로 둘게요",archivedTitle:"내린 작품",archivedDesc:"갤러리에서 내린 작품들이에요. 다시 올리기를 누르면 갤러리에 다시 나타나요.",archivedEmpty:"내린 작품이 아직 없어요.",cancelBtn:"취소",newBadge:"NEW"},galleryDescriptionPlaceholders={en:"Write a short description of this work…",ko:"작품에 대한 짧은 설명을 적어보세요…",ja:"作品の短い説明を書いてください…",zh:"写一段作品简介…",fr:"Écrivez une courte description de cette œuvre…"},wX={destinationLabel:"보낼 곳 / 전시 위치",destinationMain:"갤러리 메인",destinationFeatured:"Featured 전시 (메인 전시)",destinationGenre:"장르별 전시 (선택한 장르)",sendBtn:"보내기 / 전시하기",previewHeading:"어디에 전시되는지 확인하세요",previewWillMain:"갤러리 메인에 전시됩니다.",previewWillFeatured:"Featured / 메인 전시에 전시됩니다.",previewWillGenre:"선택한 장르 전시에 전시됩니다.",backBtn:"폼으로 돌아가기",step1:"1단계 · 정보 입력",step2:"2단계 · 저장 전 미리보기"},HX={setupTitle:"관리자 비밀번호 설정",setupDesc:"먼저 비밀번호를 설정하세요. 비밀번호를 아는 사람만 Admin에 들어갈 수 있어요.",loginTitle:"관리자 비밀번호 입력",loginDesc:"Admin에 들어가려면 관리자 비밀번호를 입력하세요.",changeTitle:"비밀번호 변경",changeDesc:"현재 비밀번호를 입력하고 새 비밀번호를 입력하세요.",currentLabel:"현재 비밀번호",newLabel:"새 비밀번호",confirmLabel:"새 비밀번호 확인",passwordLabel:"관리자 비밀번호",setupBtn:"설정 / 저장",loginBtn:"관리자 모드 열기",changeBtn:"비밀번호 변경",cancelBtn:"취소",checkMsg:"비밀번호를 확인해주세요",wrongMsg:"비밀번호가 틀렸습니다",changedMsg:"변경됐어요",savedMsg:"관리자 비밀번호가 저장됐어요.",saveFailed:"저장하지 못했어요: ",savingBtn:"저장 중…",lockBtn:"관리자 모드 나가기 / 잠그기",changePasswordBtn:"비밀번호 변경",unlockHint:"비밀번호는 코드에 적어두지 않고, 해시 형태로 저장돼요."},EX={title:"Gallery / 전시장",subtitle:"다른 사람들이 만든 작품을 구경하고, 내 작품도 전시해보세요",featured:"Featured 전시장",featuredDesc:"전시장에서 가장 화려한 작품을 크게 전시합니다.",exhibitMine:"내 작품 전시하기",exhibitTitle:"내 작품 전시하기",exhibitDesc:"이미지나 비디오를 올리고 제목·장르·스타일을 입력하세요. 갤러리 맨 앞에 내 작품으로 추가됩니다.",titleLabel:"제목",genreLabel:"장르",styleLabel:"스타일",fileLabel:"이미지 / 비디오 파일",fileHint:"JPG · PNG · WebP · MP4 · WebM",submit:"전시하기",submitting:"전시 중…",cancel:"취소",searchPlaceholder:"제목으로 검색…",genreAll:"전체 장르",styleAll:"전체 스타일",sortLatest:"최신순",sortPopular:"인기순",sortLabel:"정렬",likesLabel:"좋아요",viewsLabel:"조회수",makeWithStyle:"이 스타일로 만들기",likeBtn:"좋아요",likedBtn:"좋아요 완료",empty:"해당 작품이 없습니다",emptyHint:"다른 장르·스타일·검색어를 시도해보세요.",needFile:"이미지나 비디오 파일을 먼저 선택해 주세요.",needTitle:"제목을 입력해 주세요.",saved:"전시됐어요! 내 작품이 갤러리 맨 앞에 추가됐습니다.",saveFailed:"전시하지 못했어요: ",detailDesc:"작품 설명",genres:{war:"전쟁",entertainment:"연예",sports:"스포츠",sf:"SF",fantasy:"판타지",romance:"로맨스",adventure:"모험"},styles:{Cinematic:"시네마틱",Pixar:"픽사",Ghibli:"지브리"},totalLabel:"작품",mineBadge:"내 작품"},C5={navStudio:"Studio",navModes:"Modes",navGallery:"Gallery",navPricing:"Pricing",navHow:"How it works",navAdmin:"Admin",adminOnNotice:"관리자 모드가 켜졌어요 — 갤러리에서 전시 / 수정 / 내리기가 가능해요.",adminOffNotice:"관리자 모드가 꺼졌어요 — 갤러리는 보기만 가능해요.",navLogin:"로그인",navGoStudio:"Studio로 이동",navLogout:"로그아웃",navLoggedIn:"로그인됨",navClose:"닫기",heroTagline:"고마워, 토스트! 나를 깨워 줘서.",heroTry:"toastai 체험하기",heroMoved:"스튜디오로 이동했어요 — 아래에서 내 이미지를 업로드하세요.",studioEyebrow:"01 · STUDIO",studioTitle:"Image to Video AI",studioDesc:"내 이미지 1장을 업로드하고 프롬프트를 적어 생성하세요. 결과는 아래 라이브러리에 저장됩니다.",studioAvg:"평균 2분 · 최대 10초",uploadTitle:"내 이미지 업로드",uploadDesc:"파일 선택 또는 드래그앤드롭으로 이미지 1장을 올리세요. 샘플 이미지는 사용하지 않아요.",dropIdle:"이미지를 여기로 끌어다 놓으세요",dropActive:"여기에 놓으면 바로 업로드돼요",reading:"이미지를 읽고 있어요…",chooseFile:"파일 선택",formats:"또는 파일 선택 버튼을 눌러 내 기기에서 이미지 1장을 골라보세요. JPG · PNG · WebP",uploadedFile:"업로드된 파일",sizeLabel:"크기",resolutionLabel:"해상도",replaceBtn:"교체하기",deleteBtn:"삭제하기",onlyImage:"이미지 파일만 업로드할 수 있어요. JPG, PNG, WebP 같은 이미지 파일을 선택해 주세요.",cannotRead:"이 이미지 파일을 읽을 수 없어요. 다른 이미지 파일을 선택해 주세요.",readError:"파일을 읽는 중 문제가 생겼어요. 다시 선택해 주세요.",promptTitle:"프롬프트",promptDesc:"움직임, 카메라, 빛, 감정을 구체적으로 적을수록 좋아요.",promptLabel:"Video prompt",styleLabel:"Style",durationLabel:"Duration",secondUnit:"초",generateBtn:"Generate video",generatingBtn:"생성 중…",needUpload:"이미지를 먼저 업로드해 주세요",startPoint:"업로드한 이미지 자체가 생성의 시작점이 됩니다.",defaultPrompt:"해변을 따라 전력 질주하는 장면, 카메라가 옆에서 함께 달리고, 모래가 튀고, 햇빛이 반짝인다.",previewTitle:"결과 프리뷰",previewEmpty:"아직 결과가 없어요",previewEmptyDesc:"이미지를 업로드하고 프롬프트를 입력한 뒤 Generate를 눌러보세요.",previewReady:"프리뷰가 준비됐어요",savedMsg:"라이브러리에 저장됐어요. 이미지 파일 자체는 저장되지 않고, 생성 정보만 저장돼요.",videoTestGuide:"테스트 방법: 이미지를 올리고 Generate를 누르면 브라우저에서 실제 5초 영상이 만들어집니다.",videoReadyLabel:"실제 영상이 준비됐어요 — 재생을 눌러보세요",videoPlay:"재생",videoPause:"일시정지",videoReplay:"다시 보기",videoDownload:".webm 다운로드",videoFailed:"이 브라우저에서는 영상 녹화가 지원되지 않아요. 다른 브라우저에서 시도해 주세요.",videoFile:"영상 파일",videoGenerating:"실제 영상을 녹화하고 있어요…",regenerate:"다시 생성",deleteResult:"결과 삭제",clearPrompt:"프롬프트 지우기",showFull:"전체 프롬프트 보기",collapse:"접기",startImage:"시작 이미지",libraryTitle:"저장된 생성 기록",libraryEmpty:"저장된 생성이 아직 없어요. 첫 생성을 만들면 여기에 나타납니다.",fileLabel:"파일",reuseBtn:"다시 쓰기",deletedMsg:"선택한 생성을 삭제했어요.",reuseNeedUpload:"이미지를 다시 업로드한 뒤 생성해 주세요.",saveFailedPrefix:"프리뷰는 준비됐지만 저장이 되지 않았어요: ",deleteFailedPrefix:"삭제하지 못했어요: ",loadFailedPrefix:"라이브러리를 불러오지 못했어요: ",countSuffix:"개",progressLabels:["업로드한 이미지를 분석하고 있어요","카메라 무브를 설계하고 있어요","움직임을 렌더링하고 있어요","마지막 색감과 디테일을 다듬고 있어요"],modeDescs:{"Image to Video":"업로드한 이미지에서 시작해 카메라 무브와 액션을 입힙니다.","Text to Video":"문장만으로 장면을 만듭니다. 레퍼런스 없이 처음부터 생성합니다.","Video to Video":"기존 영상의 무드와 스타일을 바꾸어 다시 렌더링합니다.","Character Studio":"캐릭터의 얼굴, 의상, 표정을 일관되게 유지합니다.","Story Mode":"여러 컷을 이어 하나의 짧은 이야기 구조로 만듭니다."},modesEyebrow:"02 · MODES",modesTitle:"하나의 스튜디오, 다섯 가지 시작",tipTitle:"빠른 시작 팁",tipDesc:"움직임은 한 번에 하나씩. “카메라가 천천히 다가가고, 인물이 고개를 돌린다”처럼 순서대로 적어보세요.",startWith:"이 모드로 시작",characterEyebrow:"CHARACTER STUDIO",characterTitle:"캐릭터를 끝까지 같은 인물로",characterDesc:"얼굴, 의상의 질감, 상처와 빛의 방향을 기억해 다음 컷에서도 이어지게 합니다. 표정만 바꾸고, 인물은 바꾸지 마세요.",characterPoints:["일관된 얼굴과 의상","표정 · 포즈 · 시선 조절","장면별 의상 유지"],characterBanner:"CHARACTER · 캐릭터 일관성",storyEyebrow:"STORY MODE",storyTitle:"컷이 모여 이야기가 되도록",storyDesc:"업로드한 이미지에서 시작해 장소와 감정을 바꾸고, 움직임의 절정을 만든 뒤 따뜻하게 마무리하세요. 네 컷의 리듬이 하나의 짧은 이야기가 됩니다.",storySteps:["1. 시작 — 인물을 보여준다","2. 전환 — 장소와 감정이 바뀐다","3. 절정 — 움직임이 폭발한다","4. 마무리 — 따뜻하게 가라앉는다"],storyBanner:"시작 → 전환 → 절정 → 마무리",galleryEyebrow:"03 · GALLERY",galleryTitle:"Prompt ideas",galleryDesc:"마음에 드는 아이디어를 눌러 스튜디오 프롬프트로 가져가세요. 이미지는 직접 업로드해 주세요.",galleryUse:"이 프롬프트 사용하기",galleryItems:[{title:"해변 달리기",desc:"카메라가 옆에서 함께 달리고, 모래가 튀고, 햇빛이 반짝인다.",prompt:"해변을 따라 전력 질주하는 장면, 카메라가 옆에서 함께 달리고, 모래가 튀고, 햇빛이 반짝인다."},{title:"조용한 카페",desc:"김 오르는 커피잔, 창가 빛이 천천히 움직인다.",prompt:"카페 창가에서 커피잔의 김이 천천히 오르고, 오후 빛이 테이블 위를 천천히 움직인다."},{title:"벚꽃 바람",desc:"꽃잎이 바람에 흩날리며 화면을 채운다.",prompt:"벚꽃잎이 바람에 흩날리고, 카메라가 꽃잎 사이를 천천히 통과한다."},{title:"인물 클로즈업",desc:"고개를 천천히 돌리며 미소 짓는 순간.",prompt:"인물이 천천히 고개를 돌려 카메라를 바라보며 미소 짓고, 머리카락이 바람에 살짝 흔들린다."}],howEyebrow:"04 · HOW IT WORKS",howTitle:"세 단계면 충분해요",howSteps:[{title:"이미지를 업로드한다",desc:"파일 선택이나 드래그앤드롭으로 내 이미지 1장을 올립니다."},{title:"프롬프트를 쓴다",desc:"움직임과 카메라, 빛을 문장으로 설명합니다."},{title:"생성하고 저장한다",desc:"프리뷰를 확인하고 라이브러리에 저장해 다시 씁니다."}],pricingEyebrow:"05 · PRICING",pricingTitle:"Pricing",pricingDesc:"먼저 만들어보고, 필요할 때 확장하세요.",pricingSelected:"선택된 플랜",pricingNote:"결제는 이 페이지에서 진행되지 않아요.",selectedPlan:"선택한 플랜",choosePlan:"이 플랜 선택",plans:[{name:"Starter",price:"Free",desc:"처음 만들어보는 분",feats:["월 5회 생성","4초 영상","워터마크 포함"]},{name:"Creator",price:"$19 / 월",desc:"꾸준히 만드는 분",feats:["월 60회 생성","10초 영상 · HD","캐릭터 일관성"]},{name:"Studio",price:"$49 / 월",desc:"팀과 시리즈물",feats:["월 200회 생성","스토리 모드","우선 렌더링"]}],footerTag:"AI Video Generator · 다크 테마 #060B12",backToTop:"맨 위로",loginWelcome:"Welcome to toastai",loginSubtitle:"원하는 방법으로 계속하고, 이미지를 영상으로 만들어보세요.",loginGoogle:"Continue with Google",loginNaver:"Continue with Naver",loginOr:"or",loginEmailBtn:"Continue with email",loginBack:"다른 방법으로 로그인",loginEmailLabel:"이메일",loginPasswordLabel:"비밀번호",loginEmailPlaceholder:"name@example.com",loginPasswordPlaceholder:"비밀번호를 입력해 주세요",loginSubmit:"로그인",loginLoggingIn:"로그인하고 있어요…",loginWait:"잠시만 기다려 주세요.",loginTermsPrefix:"By continuing, you agree to the ",loginTerms:"Terms and Conditions",loginAnd:" & ",loginPrivacy:"Privacy Policy",loginClose:"로그인 닫기",loginEmailRequired:"이메일을 입력해 주세요.",loginEmailInvalid:"이메일 형식을 확인해 주세요. 예: name@example.com",loginPasswordRequired:"비밀번호를 입력해 주세요.",loginSuccessSuffix:"로 로그인했어요.",loginEmailWord:"이메일",loggedOut:"로그아웃했어요.",loginNote:"이메일 로그인은 입력한 정보로 바로 계속됩니다.",frames:[{label:"베이지 니트 소녀",sub:"Pixar-style girl"},{label:"해변 달리기",sub:"Beach run"},{label:"벚꽃밭 소녀",sub:"Cherry blossom watercolor"},{label:"카페 커피 소녀",sub:"Café coffee"},{label:"겨울 마을 소녀",sub:"Winter village"}]};function pz(A){if(A<1024)return`${A} B`;if(A<1048576)return`${(A/1024).toFixed(1)} KB`;return`${(A/1048576).toFixed(2)} MB`}var CX={textTitle:"Text to Video",textDesc:"이미지 없이 문장으로 장면을 묘사하면 영상 모델이 장면을 생성합니다.",textPlaceholder:"석양 해변을 달리는 소녀, 바람에 꽃잎이 흩날린다…",textEmpty:"프롬프트를 먼저 적어 주세요.",videoTitle:"Video to Video",videoDesc:"영상을 올리고 바꾸고 싶은 조명, 시간대, 색감 또는 분위기를 적어보세요. 프롬프트가 변환 스타일보다 우선합니다.",videoChoose:"비디오 선택",videoNeed:"비디오를 먼저 업로드해 주세요.",videoOnly:"비디오 파일만 사용할 수 있어요. MP4 / WebM 파일을 선택해 주세요.",charTitle:"Character Studio",charDesc:"캐릭터를 업로드하고 얼굴·의상·감정을 컷마다 같은 인물로 유지하세요.",charChoose:"캐릭터 이미지 선택",charName:"캐릭터 이름",charNamePh:"예: 미나",charExpression:"표정 / 포즈",charNeed:"캐릭터 이미지를 먼저 업로드해 주세요.",storyTitle:"Story Mode",storyDesc:"네 컷을 다듬고 하나를 골라 생성하세요. 순서는 시작 → 전환 → 절정 → 마무리로 유지됩니다.",sceneLabel:"씬",scenePlaceholder:"이 컷을 설명해 보세요…",addScene:"씬 추가",removeScene:"삭제",generateScene:"이 씬 생성하기",useImageNote:"업로드한 이미지가 있으면 그 이미지를 쓰고, 없으면 씬 텍스트로 장면을 만듭니다.",modeHint:"지금 이 모드에 있어요. 위 버튼이 주황색으로 유지됩니다."};async function un(A,n){let f=await fetch("actions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:A,args:n})}),v=await f.json().catch(()=>({}));if(!f.ok||v?.error)throw Error(typeof v?.error==="string"?v.error:`Request failed (${f.status})`);return v.data}
 const SeedreamControls=createSeedreamControls(Y,t,u);
-const {HomeLanding,HomeCreate}=createHomeScreens(Y,t,u,SeedreamControls);
 const HomeAcademyShowcase=createHomeAcademyShowcase(Y,t,u);
 const NanoBananaCard=createNanoBananaCard(Y,t,u);
 const HappyWanCard=createHappyWanCard(Y,t,u);
+const {HomeLanding,HomeCreate}=createHomeScreens(Y,t,u,{SeedreamControls,NanoBananaCard,HappyWanCard});
 const HomePricing=createHomePricing(Y,t,u);
 const VoicePrompt=createVoicePrompt(Y,t,u);
 const seedreamMode="이미지 만들기";
+const homeNavIcons={
+  studio:"M4 6h16v12H4z M9 10l5 2-5 2z",
+  kling:"M3 8h13v10H3z M16 11l5-3v10l-5-3",
+  happyWan:"M4 5h16v14H4z M4 15l5-5 4 4 2-2 5 5 M16 8h.01",
+  magi:"M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z",
+  seedance:"m13 2-9 12h7l-1 8 10-12h-7l1-8z",
+  gallery:"M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+  academy:"m2 9 10-5 10 5-10 5-10-5z M6 11v5c3 2 9 2 12 0v-5 M22 9v6",
+  nanoBanana:"M4 4h16v16H4z M4 16l5-5 4 4 3-3 4 4 M16 8h.01",
+  pricing:"M3 5v7l8 8 9-9-8-8H5a2 2 0 0 0-2 2z M7.5 7.5h.01",
+};
+function homeNavIcon(name){
+  return t("svg",{"aria-hidden":"true",width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.6,strokeLinecap:"round",strokeLinejoin:"round",children:t("path",{d:homeNavIcons[name]})});
+}
 
 function V9(){
 const readNavbarQuota=()=>window.ImaginiaAuth?.remainingToday()??null;
@@ -3550,30 +3553,9 @@ async function changeHomeTheme(nextTheme) {
 }
 const mobileDeepLMedia=Y.useMemo(()=>window.matchMedia("(max-width: 767px), (max-width: 1024px) and (pointer: coarse)"),[]);
 const [mobileDeepL,setMobileDeepL]=Y.useState(()=>mobileDeepLMedia.matches);
-const [homeDeepLVisible,setHomeDeepLVisible]=Y.useState(false);
-const [homeCreating,setHomeCreating]=Y.useState(()=>window.location.hash==="#create");
-const createHeading=Y.useRef(null);
-const wasHomeCreating=Y.useRef(false);
 Y.useEffect(()=>{
-  const sync=()=>setHomeCreating(window.location.hash==="#create");
-  window.addEventListener("hashchange",sync);
-  return ()=>window.removeEventListener("hashchange",sync);
+  if(window.location.hash==="#create")document.getElementById("create")?.scrollIntoView();
 },[]);
-Y.useLayoutEffect(()=>{
-  if(homeCreating){
-    window.scrollTo({top:0,behavior:"instant"});
-    createHeading.current?.focus({preventScroll:true});
-  }else if(wasHomeCreating.current){
-    const hash=window.location.hash;
-    if(!hash||hash==="#top"){
-      window.scrollTo({top:0,behavior:"instant"});
-      document.querySelector(".home-landing .home-create-primary")?.focus({preventScroll:true});
-    }else{
-      document.getElementById(hash.slice(1))?.scrollIntoView({behavior:"instant"});
-    }
-  }
-  wasHomeCreating.current=homeCreating;
-},[homeCreating]);
 const [deepLOpen,setDeepLOpen]=Y.useState(false);
 const deepLControl=Y.useRef(null);
 const deepLToggle=Y.useRef(null);
@@ -3630,26 +3612,13 @@ function localizeHomeGalleryWork(work){
   const localized=localizedGalleryWork(work,deepLCopy?"ko":pageLanguage);
   return deepLCopy?{...localized,title:translate(localized.title),desc:translate(localized.desc)}:localized;
 }
-const navbarRef=Y.useRef(null);
 const mobileMenuToggleRef=Y.useRef(null);
+const mobileMenuPanelRef=Y.useRef(null);
 const navbarLoginRef=Y.useRef(null);
-const heroSectionRef=Y.useRef(null);
 Y.useEffect(()=>{
-  if(!mobileDeepL){setHomeDeepLVisible(false);setDeepLOpen(false);return}
-  const hero=heroSectionRef.current;
-  const update=()=>{
-    const hash=window.location.hash;
-    const visible=(!hash||hash==="#top")&&hero.getBoundingClientRect().bottom>window.innerHeight/2;
-    setHomeDeepLVisible(visible);
-    if(!visible)setDeepLOpen(false);
-  };
-  const observer=new IntersectionObserver(update,{threshold:[0,.5,1]});
-  observer.observe(hero);
-  window.addEventListener("scroll",update,{passive:true});
-  window.addEventListener("hashchange",update);
-  update();
-  return ()=>{observer.disconnect();window.removeEventListener("scroll",update);window.removeEventListener("hashchange",update)};
-},[mobileDeepL]);
+  if(!mobileDeepL){setMobileMenuOpen(false);setDeepLOpen(false);return}
+  if(mobileMenuOpen)mobileMenuPanelRef.current?.querySelector("a")?.focus({preventScroll:true});
+},[mobileDeepL,mobileMenuOpen]);
 Y.useEffect(()=>{
   if(!deepLOpen)return;
   deepLControl.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true});
@@ -3664,18 +3633,10 @@ Y.useEffect(()=>{
   return ()=>{document.removeEventListener("pointerdown",dismiss);document.removeEventListener("keydown",dismissKey)};
 },[deepLOpen]);
 function closeMobileMenu() {
-  if (!mobileMenuOpen || !mobileMenuToggleRef.current.getClientRects().length) return;
+  if (!mobileDeepL || !mobileMenuOpen) return;
   setMobileMenuOpen(false);
-  mobileMenuToggleRef.current.focus({preventScroll:true});
+  mobileMenuToggleRef.current?.focus({preventScroll:true});
 }
-Y.useEffect(()=>{
-  if (!mobileMenuOpen) return;
-  const dismissOutside=(event)=>{
-    if (!navbarRef.current.contains(event.target)) setMobileMenuOpen(false);
-  };
-  document.addEventListener("pointerdown",dismissOutside);
-  return ()=>document.removeEventListener("pointerdown",dismissOutside);
-},[mobileMenuOpen]);
 const [homeLabels,modeLabels,galleryLabels,galleryAdminLabels,exhibitLabels,adminLabels]=Y.useMemo(
   ()=>[C5,CX,EX,RX,wX,HX].map((copy)=>homeCopy(pageLanguage,copy,deepLCopy)),[pageLanguage,deepLCopy]
 );
@@ -3948,15 +3909,19 @@ async function kc(){
   if(!recording&&!c.trim()&&!e3.trim()){$(CX.textEmpty);return}
   await generateTextVideo(async()=>((await recording)??c).trim()||e3.trim()||v.defaultPrompt);
 }
-function generateTextVideo(readPrompt){
+function generateTextVideo(readPrompt,duration=videoDuration,resolution){
   return runStudioMode("Text to Video",async()=>`${await readPrompt()}\nVisual style: ${In}.`,
-    prompt=>queueTextVideo(videoModel,prompt,videoDuration,videoRatio));
+    prompt=>queueTextVideo(videoModel,prompt,duration,videoRatio,resolution),null,duration);
 }
-function generateHomeVideo(prompt){
+function generateHomeVideo(prompt,photo,duration,resolution){
   if(lA||!canGenerateVideo(videoAccess))return;
+  if(photo){
+    return runStudioMode("Image to Video",()=>prompt,
+      preparedPrompt=>queueVideo(videoModel,photo.file,preparedPrompt,rv,duration,videoRatio,resolution),photo,duration);
+  }
   X(prompt);
   kz("Text to Video",false);
-  return generateTextVideo(()=>prompt);
+  return generateTextVideo(()=>prompt,duration,resolution);
 }
 async function Sc(){
   if(!y){$(CX.videoNeed);return}
@@ -3975,14 +3940,13 @@ async function qc(){
   },prompt=>queueVideo(videoModel,M.file,prompt,rv,videoDuration,videoRatio),M);
 }
 
-async function runStudioMode(mode,readPrompt,submit,source){
+async function runStudioMode(mode,readPrompt,submit,source,duration=mode==="Video to Video"?restyleDuration:videoDuration){
   if(!canGenerateVideo(videoAccess))return;
-  const duration=mode==="Video to Video"?restyleDuration:videoDuration;
   Ln(true),LA(0),$(null),An(null),$z(false),rv("영상 생성 대기 중…");
   try{
     const prompt=await translateKoreanPrompt(await readPrompt(),pageLanguage);
     const jobId=await submit(prompt);
-    const result=await waitForVideo(jobId,rv);
+    const result=await waitForVideo(jobId,rv,undefined,duration===extendedHomeDuration?extendedVideoPolling:undefined);
     E3({prompt,mode,imageUrl:source?.url,fileName:source?.name,videoUrl:result.url,videoSize:result.size,model:result.model,ratio:videoRatio});
     void Rl({prompt,mode,imageKey:"mode-panel",style:In,duration:`${duration} ${v.secondUnit}`,videoSeconds:duration,videoBytes:result.size,createdLabel:new Date().toLocaleString(navbarLanguage),fileName:source?.name??mode}).then(U7).catch(()=>{});
   }catch(error){
@@ -4013,58 +3977,41 @@ async function Dc(file){
     s({name:file.name,size:blob.size,width,height,url:URL.createObjectURL(blob),file:blob});
   }catch{if(request===characterUpload.current)An(C5.cannotRead)}
 }
-Y.useLayoutEffect(()=>{
-  const navbar=navbarRef.current;
-  const menu=navbar.querySelector(".home-navbar-menu");
-  const fitMenu=()=>{
-    if(navbar.clientWidth<768){navbar.dataset.compact="true";return;}
-    navbar.dataset.compact="false";
-    navbar.dataset.compact=String(menu.scrollWidth>menu.clientWidth);
-  };
-  fitMenu();
-  const observer=new ResizeObserver(fitMenu);
-  observer.observe(navbar);
-  document.fonts.addEventListener("loadingdone",fitMenu);
-  return ()=>{observer.disconnect();document.fonts.removeEventListener("loadingdone",fitMenu);};
-},[pageLanguage,deepLCopy,mobileDeepL,k7,navbarQuota]);
-async function Uc(r){try{await un("records.delete",{collection:"imaginia_generations",id:r}),await U7(),$(C5.deletedMsg)}catch(d){$(`${C5.deleteFailedPrefix}${d instanceof Error?d.message:String(d)}`)}}function Qc(r){Pf(r.value.prompt),z(r.value.mode),zv(r.value.style);let d=String(r.value.duration||"").match(/(\d+)/);F7(d?.[1]==="10"?"10":"5"),setVideoDuration(d?.[1]==="10"?10:5),E3(null),$(r.value.fileName?C5.reuseNeedUpload:C5.reuseNeedUpload),uf.current?.scrollIntoView({behavior:"smooth",block:"start"})}return u("div",{"data-safe-area-inset-root":!0,style:{boxSizing:"border-box",paddingTop:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,minHeight:"100vh",background:"var(--bg)"},className:"m-0 overflow-x-clip p-0 text-[#F2F7FF]",children:[
-  mobileDeepL&&homeDeepLVisible&&u("div",{ref:deepLControl,className:"home-mobile-deepl",translate:"no",children:[
-    u("div",{id:"home-deepl-options",className:"home-deepl-options",hidden:!deepLOpen,children:[
-      deepLLoading&&t("p",{role:"status",children:deepLStatus("번역 중…","Translating…")}),
-      deepLError&&u(WA,{children:[t("p",{role:"status",children:deepLStatus("번역을 불러오지 못했습니다.","Translation unavailable.")}),
-        t("button",{type:"button",onClick:()=>{setDeepLError(false);setDeepLAttempt((attempt)=>attempt+1)},children:deepLStatus("다시 시도","Retry")})]}),
-      ...Object.entries(mobileDeepLLanguages).map(([code,[label]])=>t("button",{type:"button",lang:code,"aria-current":code===(deepLSelection??navbarLanguage),onClick:()=>chooseDeepLLanguage(code),children:label},code)),
-    ]}),
-    t("button",{ref:deepLToggle,type:"button",className:"home-deepl-toggle","aria-label":`DeepL · ${navbarLabels.language}`,"aria-controls":"home-deepl-options","aria-expanded":deepLOpen,"aria-busy":!!deepLLoading,onClick:()=>setDeepLOpen(open=>!open),children:
-      t("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:1.6,"aria-hidden":"true",children:u(WA,{children:[
-        t("path",{d:"M12 2.7 20.4 7.5v9L12 21.3 3.6 16.5v-9L12 2.7ZM3.6 7.5l4.6 2.7m3.8 11.1v-5.4m8.4-8.4-4.6 2.7"}),
-        t("path",{d:"M8.2 10.2 12 8l3.8 2.2v4.4L12 16.8l-3.8-2.2z",fill:"currentColor",stroke:"none"}),
-      ]})})}),
-  ]}),
-  t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"home-navbar-shell sticky z-50 m-0 border-b border-white/10 p-0",children:u("div",{ref:navbarRef,className:"home-navbar",lang:pageLanguage,onKeyDown:(event)=>{if(event.key==="Escape")closeMobileMenu()},children:[
-    t("a",{href:siteLanguageUrl("/",navbarLanguage),className:"home-navbar-brand",translate:"no",children:
-      t("img",{src:homeTheme==="light"?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})}),
-    t("button",{ref:mobileMenuToggleRef,type:"button",className:"home-navbar-toggle","aria-label":navbarLabels.menu,"aria-controls":"home-navbar-panel","aria-expanded":mobileMenuOpen,onClick:()=>setMobileMenuOpen((open)=>!open),children:
+async function Uc(r){try{await un("records.delete",{collection:"imaginia_generations",id:r}),await U7(),$(C5.deletedMsg)}catch(d){$(`${C5.deleteFailedPrefix}${d instanceof Error?d.message:String(d)}`)}}function Qc(r){Pf(r.value.prompt),z(r.value.mode),zv(r.value.style);let d=String(r.value.duration||"").match(/(\d+)/);F7(d?.[1]==="10"?"10":"5"),setVideoDuration(d?.[1]==="10"?10:5),E3(null),$(r.value.fileName?C5.reuseNeedUpload:C5.reuseNeedUpload),uf.current?.scrollIntoView({behavior:"smooth",block:"start"})}return u("div",{"data-safe-area-inset-root":!0,"data-compact":mobileDeepL,style:{boxSizing:"border-box",paddingTop:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,minHeight:"100vh",background:"var(--bg)"},className:"home-navigation-layout m-0 overflow-x-clip p-0 text-[#F2F7FF]",children:[
+  t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"home-navbar-shell sticky z-50 m-0 border-b border-white/10 p-0",children:u("div",{className:"home-navbar","data-compact":mobileDeepL,lang:pageLanguage,onKeyDown:(event)=>{if(event.key==="Escape")closeMobileMenu()},onBlur:(event)=>{
+    if(mobileMenuOpen&&event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget))setMobileMenuOpen(false);
+  },children:[
+    t("button",{ref:mobileMenuToggleRef,type:"button",className:"home-navbar-toggle","aria-label":navbarLabels.menu,"aria-controls":"home-navbar-panel","aria-expanded":mobileMenuOpen,onClick:()=>{setDeepLOpen(false);setMobileMenuOpen((open)=>!open)},children:
       t("svg",{"aria-hidden":"true",width:20,height:20,viewBox:"0 0 20 20",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",children:t("path",{d:"M3 5h14M3 10h14M3 15h14"})})
     }),
-    u("div",{id:"home-navbar-panel",className:"home-navbar-panel","data-menu-open":mobileMenuOpen,onClick:(event)=>{if(event.target.closest("a[href], button")&&!event.target.closest(".home-navbar-theme"))closeMobileMenu()},children:[
+    mobileDeepL&&mobileMenuOpen&&t("div",{className:"home-navbar-backdrop","aria-hidden":"true",onClick:closeMobileMenu}),
+    u("div",{id:"home-navbar-panel",ref:mobileMenuPanelRef,className:"home-navbar-panel","data-menu-open":mobileMenuOpen,onClick:(event)=>{if(event.target.closest("a[href]"))closeMobileMenu()},children:[
+    t("a",{href:siteLanguageUrl("/",navbarLanguage),className:"home-navbar-brand",translate:"no",children:
+      t("img",{src:homeTheme==="light"?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})}),
     u("nav",{className:"home-navbar-menu text-[#9AAFC8]","aria-label":navbarLabels.menu,children:[
-      u("div",{className:"home-navbar-menu-links",children:[
-      t("a",{className:"hover:text-white",href:"#mode-nav",children:translate("스튜디오")}),
+      u("a",{href:"#mode-nav",children:[homeNavIcon("studio"),t("span",{children:translate("스튜디오")})]}),
       t("a",{hidden:true,className:"hover:text-white",href:"#mode-nav",children:translate("모드")}),
-      u("a",{className:"hover:text-white",href:siteLanguageUrl("/kling/",navbarLanguage),lang:"en",children:["Kling Studio",t("span",{className:"home-navbar-new",lang:deepLCopy?pageLanguage:undefined,children:deepLCopy?translate("NEW"):"NEW"})]}),
-      u("a",{className:"hover:text-white",href:`#${happyWanCardId}`,lang:"en",onClick:()=>{const card=document.getElementById(happyWanCardId);if(card)card.open=true},children:["HappyWan Prime",t("span",{className:"home-navbar-new",children:"NEW"})]}),
-      t("a",{className:"hover:text-white",href:siteLanguageUrl("/kling/?model=magi-2#model-select",navbarLanguage),lang:"en",children:"Magi-2"}),
-      u("a",{className:"hover:text-white",href:siteLanguageUrl("/seedance/",navbarLanguage),lang:"en",children:["Seedance 2.5",t("span",{className:"home-navbar-new",lang:deepLCopy?pageLanguage:undefined,children:deepLCopy?translate("NEW"):"NEW"})]}),
-      t("a",{className:"hover:text-white",href:"#gallery",children:navbarLabels.gallery}),
+      u("a",{href:siteLanguageUrl("/kling/",navbarLanguage),lang:"en",children:[homeNavIcon("kling"),u("span",{children:["Kling Studio",t("span",{className:"home-navbar-new",lang:deepLCopy?pageLanguage:undefined,children:deepLCopy?translate("NEW"):"NEW"})]})]}),
+      u("a",{href:`#${happyWanCardId}`,lang:"en",onClick:()=>{const card=document.getElementById(happyWanCardId);if(card)card.open=true},children:[homeNavIcon("happyWan"),u("span",{children:["HappyWan Prime",t("span",{className:"home-navbar-new",children:"NEW"})]})]}),
+      u("a",{href:siteLanguageUrl("/kling/?model=magi-2#model-select",navbarLanguage),lang:"en",children:[homeNavIcon("magi"),t("span",{children:"Magi-2"})]}),
+      u("a",{href:siteLanguageUrl("/seedance/",navbarLanguage),lang:"en",children:[homeNavIcon("seedance"),u("span",{children:["Seedance 2.5",t("span",{className:"home-navbar-new",lang:deepLCopy?pageLanguage:undefined,children:deepLCopy?translate("NEW"):"NEW"})]})]}),
+      u("a",{href:"#gallery",children:[homeNavIcon("gallery"),t("span",{children:navbarLabels.gallery})]}),
       t("a",{hidden:true,className:"hover:text-white",href:"#how",children:translate("사용법")}),
-      t("a",{className:"hover:text-white",href:siteLanguageUrl("/academy/",navbarLanguage),translate:"no",children:navbarLabels.academy}),
-      u("a",{className:"hover:text-white",href:`#${nanoBananaCardId}`,lang:"en",children:["Nano Banana 3",t("span",{className:"home-navbar-new",children:"NEW"})]})
-      ]}),
-      t("a",{className:"hover:text-white",href:"#pricing",onClick:(event)=>{scrollToPricing(event);if(event.defaultPrevented)setHomeCreating(false)},children:pricingText(pageLanguage,"Pricing")})
+      u("a",{href:siteLanguageUrl("/academy/",navbarLanguage),translate:"no",children:[homeNavIcon("academy"),t("span",{children:navbarLabels.academy})]}),
+      u("a",{href:`#${nanoBananaCardId}`,lang:"en",children:[homeNavIcon("nanoBanana"),u("span",{children:["Nano Banana 3",t("span",{className:"home-navbar-new",children:"NEW"})]})]}),
+      u("a",{href:"#pricing",onClick:scrollToPricing,children:[homeNavIcon("pricing"),t("span",{children:pricingText(pageLanguage,"Pricing")})]})
+    ]}),
     ]}),
     u("div",{className:"home-navbar-actions",children:[
-      !mobileDeepL&&u("label",{className:"home-navbar-language home-navbar-control rounded-full text-[#9AAFC8] hover:text-white",children:[
+      mobileDeepL?u("div",{ref:deepLControl,className:"home-mobile-deepl",translate:"no",children:[
+        t("button",{ref:deepLToggle,type:"button",className:"home-navbar-control rounded-full","aria-label":`DeepL · ${navbarLabels.language}`,"aria-controls":"home-deepl-options","aria-expanded":deepLOpen,"aria-busy":!!deepLLoading,onClick:()=>{closeMobileMenu();setDeepLOpen(open=>!open)},children:t("span",{"aria-hidden":"true",children:"🌐"})}),
+        u("div",{id:"home-deepl-options",className:"home-deepl-options",hidden:!deepLOpen,children:[
+          deepLLoading&&t("p",{role:"status",children:deepLStatus("번역 중…","Translating…")}),
+          deepLError&&u(WA,{children:[t("p",{role:"status",children:deepLStatus("번역을 불러오지 못했습니다.","Translation unavailable.")}),
+            t("button",{type:"button",onClick:()=>{setDeepLError(false);setDeepLAttempt((attempt)=>attempt+1)},children:deepLStatus("다시 시도","Retry")})]}),
+          ...Object.entries(mobileDeepLLanguages).map(([code,[label]])=>t("button",{type:"button",lang:code,"aria-current":code===(deepLSelection??navbarLanguage),onClick:()=>chooseDeepLLanguage(code),children:label},code)),
+        ]}),
+      ]}):u("label",{className:"home-navbar-language home-navbar-control rounded-full text-[#9AAFC8] hover:text-white",children:[
         t("span",{"aria-hidden":"true",children:"🌐"}),
         t("select",{"aria-label":navbarLabels.language,value:navbarLanguage,onChange:changeLanguage,children:Object.entries(galleryLanguages).map(([code,label])=>t("option",{lang:code,value:code,children:label},code))})
       ]}),
@@ -4072,25 +4019,24 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
         t("button",{type:"button",lang:"en","aria-pressed":homeTheme===theme,"aria-disabled":themeStatus==="saving",onClick:()=>changeHomeTheme(theme),children:theme==="dark"?"Dark":"Light"},theme))}),
       themeStatus==="error"&&t("span",{className:"sr-only",role:"status",children:themeSaveError}),
       t("button",{ref:navbarLoginRef,type:"button",onClick:k7?Cc:openNavbarLogin,title:k7?`${sc} · ${translate("로그인됨")}`:navbarQuota!==null?translate("오늘 {count}번 남음",{count:navbarQuota}):undefined,className:"home-navbar-control rounded-full border border-white/20 bg-white/[0.03]",children:k7||navbarQuota!==null?navbarLabels.logout:navbarLabels.login}),
+      t("a",{href:"#create",className:"home-navbar-create home-navbar-control rounded-full font-bold",children:navbarLabels.create}),
       k7?t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("스튜디오로 이동")}):t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("toastai 체험하기")})
     ]})
-    ]})
   ]})}),
-translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#C9D7EA]",children:[t("strong",{className:"text-white",children:translateMessage(h9)}),D?u(WA,{children:[" · ",t("a",{href:"#gallery",className:"font-bold text-[#54E0FF] underline",children:v.navGallery})]}):null]}),u("button",{onClick:()=>w7(null),className:"flex shrink-0 items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),translateMessage(ml)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-nowrap items-center justify-between gap-1 px-3 py-1 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#9AAFC8]",children:[t("strong",{className:"text-white",children:translateMessage(ml)}),k7?u(WA,{children:[" · ",k7]}):null]}),u("button",{onClick:()=>Uz(null),className:"flex items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),u("main",{id:"top","data-home-create":homeCreating,children:[
-  t(HomeLanding,{sectionRef:heroSectionRef,language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,
-    admin:videoAccess?.admin===true,refreshAccess:refreshHomeVideoAccess}),
-  t(HomeCreate,{active:homeCreating,headingRef:createHeading,language:pageLanguage,translated:deepLCopy,
-    previsHref:siteLanguageUrl("/kling/previs/",navbarLanguage),
-    video:{model:videoModel,models:videoModels,setModel:setVideoModel,ratio:videoRatio,setRatio:(ratio)=>{setVideoRatio(ratio);$A(ratio)},
+translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#C9D7EA]",children:[t("strong",{className:"text-white",children:translateMessage(h9)}),D?u(WA,{children:[" · ",t("a",{href:"#gallery",className:"font-bold text-[#54E0FF] underline",children:v.navGallery})]}):null]}),u("button",{onClick:()=>w7(null),className:"flex shrink-0 items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),translateMessage(ml)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-nowrap items-center justify-between gap-1 px-3 py-1 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#9AAFC8]",children:[t("strong",{className:"text-white",children:translateMessage(ml)}),k7?u(WA,{children:[" · ",k7]}):null]}),u("button",{onClick:()=>Uz(null),className:"flex items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),u("main",{id:"top",children:[
+  t(HomeLanding,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,
+    admin:videoAccess?.admin===true,refreshAccess:refreshHomeVideoAccess,composer:t(HomeCreate,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,
+    onRestyle:()=>kz("Video to Video",false),
+    video:{model:videoModel,setModel:setVideoModel,ratio:videoRatio,setRatio:(ratio)=>{setVideoRatio(ratio);$A(ratio)},
       duration:videoDuration,setDuration:(duration)=>{setVideoDuration(duration);F7(String(duration))},
       canGenerate:canGenerateVideo(videoAccess),busy:lA,status:lA?translateVideo(tv):null,error:!lA&&rl?translateVideo(rl):null,
-      accessMessage:translateVideo(accessMessage(videoAccess),{count:videoAccess?.remaining}),
-      loginHref:accessNeedsLogin(videoAccess)?siteLanguageUrl("/admin-users.html#login-box",navbarLanguage):null,
-      text:translateVideo,generate:generateHomeVideo,result:G?.mode==="Text to Video"?G:null,download:uv,downloadLabel:v.videoDownload},
+      accessMessage:videoAccess?.code==="paid"?null:translateVideo(accessMessage(videoAccess),{count:videoAccess?.remaining}),
+      text:translateVideo,generate:generateHomeVideo,result:["Text to Video","Image to Video"].includes(G?.mode)?G:null,download:uv,downloadLabel:v.videoDownload},
     imageStudio:{admin:videoAccess?.admin===true,canAnimate:!lA&&canGenerateVideo(videoAccess),onAnimate:(image)=>{
       window.location.hash="studio";kz("Image to Video",false);void wl(false,image);
     }},
-  }),
+    onAnimateNano:openNanoBananaVideo,
+  })}),
   t(HomeAcademyShowcase,{language:pageLanguage,linkLanguage:navbarLanguage}),
   t(HomePricing,{language:pageLanguage,adminUrl:D||videoAccess?.admin===true?siteLanguageUrl("/admin-users.html#pricing-settings",navbarLanguage):undefined}),
 t("section",{"aria-label":translate("Modes"),className:"mx-auto w-full max-w-[1280px] bg-[#060B12] px-4 pb-10 pt-10 sm:px-6 sm:pb-12 sm:pt-12",children:t("div",{className:"no-scrollbar mx-auto w-full max-w-[920px] overflow-x-auto pb-1",role:"tablist","aria-label":translate("Modes"),children:t("div",{className:"mx-auto flex flex-wrap items-center justify-center gap-2 px-1",children:modeTabs.map((r)=>{let d=r.icon,j=e===r.id;return u("button",{type:"button",role:"tab","aria-selected":j,"aria-controls":r.id===seedreamMode?"seedream-studio-panel":undefined,onClick:()=>kz(r.id,!0),className:`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all hover:-translate-y-0.5 active:scale-95 ${j?"border-[#FF4D2E] bg-[#FF4D2E] text-white shadow-[0_8px_24px_rgba(255,77,46,0.35)]":"border-white/25 bg-black/45 text-[#EAF0F7] backdrop-blur-sm hover:border-white/55 hover:text-white"}`,children:[t(d,{className:"h-4 w-4 shrink-0"}),translate(r.id)]},r.id)})})})}),u("section",{id:"studio",ref:hc,className:"mx-auto max-w-[1280px] scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16",children:[u("div",{className:"flex flex-wrap items-end justify-between gap-4",children:[u("div",{children:[t("p",{className:"mono text-xs tracking-[0.22em] text-[#54E0FF]",children:v.studioEyebrow}),t("h2",{className:"mt-2 text-[clamp(1.9rem,4vw,3.2rem)] font-bold leading-tight",children:v.studioTitle}),t("p",{className:"mt-2 max-w-[640px] text-[#9AAFC8]",children:translateVideo("사진 한 장을 올리고 원하는 움직임을 적어 주세요.")})]}),u("div",{className:"flex items-center gap-2 text-sm text-[#9AAFC8]",children:[t(j7,{className:"h-4 w-4"})," ",showVideoDuration?translateVideo("{count}초 · 무음 · 얼굴 유지 프롬프트 자동 적용",{count:e==="Story Mode"?storyDuration:videoDuration}):translateVideo("5초 · 무음 · 얼굴 유지 프롬프트 자동 적용")]})]}),

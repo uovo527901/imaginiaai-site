@@ -99,7 +99,7 @@ export function takeNanoBananaStudioImage() {
 
 export function createNanoBananaCard(React, jsx, jsxs) {
   const actionClass = "rounded-xl border border-white/20 px-3 py-2 text-sm font-bold hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-50";
-  return function NanoBananaCard({ language, admin, canAnimate, onAnimate }) {
+  return function NanoBananaCard({ language, admin, canAnimate, onAnimate, embedded = false }) {
     const text = message => copy(language, message);
     const [mode, setMode] = React.useState("text");
     const [resolution, setResolution] = React.useState("1K");
@@ -167,14 +167,14 @@ export function createNanoBananaCard(React, jsx, jsxs) {
       setError("");
       setHandingOff(true);
       try {
-        if (await onAnimate(result, model)) card.open = false;
+        if (await onAnimate(result, model) && card) card.open = false;
       } catch { setError("handoff"); }
       finally { setHandingOff(false); }
     }
 
     const modes = { text: "텍스트로 이미지 만들기", edit: "이미지 업로드해서 고치기" };
-    return jsxs("details", { id: nanoBananaCardId, className: "mt-4 scroll-mt-24 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
-      jsxs("summary", { className: "cursor-pointer text-[#C9D7EA]", children: [
+    return jsxs(embedded ? "div" : "details", { id: embedded ? undefined : nanoBananaCardId, className: embedded ? "home-create-native" : "mt-4 scroll-mt-24 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
+      jsxs(embedded ? "div" : "summary", { className: embedded ? undefined : "cursor-pointer text-[#C9D7EA]", children: [
         jsx("span", { className: "text-lg font-bold text-white", lang: "en", children: "Nano Banana 3" }),
         jsx("span", { className: "home-navbar-new", lang: "en", children: "NEW" }),
         jsx("span", { className: "mt-1 block text-sm", children: text("이미지 만들기 / 이미지 고치기, 얼굴과 상품 일관성 유지") }),

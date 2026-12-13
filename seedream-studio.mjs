@@ -141,7 +141,7 @@ async function waitForImage(job, signal, report) {
 export function createSeedreamControls(React, jsx, jsxs) {
   const VoicePrompt = createVoicePrompt(React, jsx, jsxs);
   const actionClass = "rounded-xl border border-white/20 px-3 py-2 text-sm font-bold hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-50";
-  return function SeedreamControls({ open, language, admin, canAnimate, onAnimate, idPrefix = "seedream" }) {
+  return function SeedreamControls({ open, language, admin, canAnimate, onAnimate, idPrefix = "seedream", focusOnOpen = true }) {
     const text = message => copy(language, message);
     const promptId = `${idPrefix}-prompt`;
     const titleId = `${idPrefix}-studio-title`;
@@ -159,7 +159,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
     const operation = React.useRef(null);
     const promptField = React.useRef(null);
     React.useEffect(() => () => operation.current?.abort(), []);
-    React.useEffect(() => { if (open) promptField.current?.focus(); }, [open]);
+    React.useEffect(() => { if (open && focusOnOpen) promptField.current?.focus(); }, [open, focusOnOpen]);
 
     function selectReferences(event) {
       const input = event.target;

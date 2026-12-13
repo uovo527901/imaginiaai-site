@@ -1,6 +1,6 @@
 import { copyCatalog } from "./site-language.mjs";
 import { uploadChunkBytes, uploadFormats } from "./academy/tool-config.mjs";
-import { studioVideoSizes } from "./kling/models.mjs";
+import { extendedHomeDuration, studioVideoSizes } from "./kling/models.mjs";
 
 export const videoModels = [
   { id: "seedance-2.5", name: "Seedance 2.5" },
@@ -201,16 +201,16 @@ export async function prepareStudioPhoto(photo, maxBytes = maxImageBytes, maxSid
   }
 }
 
-export function queueVideo(model, photo, prompt, report, duration, ratio) {
-  return queueVideoJob({ model, duration, ratio }, photo, prompt, report);
+export function queueVideo(model, photo, prompt, report, duration, ratio, resolution) {
+  return queueVideoJob({ model, duration, ratio, resolution }, photo, prompt, report);
 }
 
 export function queueStudioVideo(settings, photo, prompt, report, reference) {
   return queueVideoJob({ ...settings, studio: true }, photo, prompt, report, reference);
 }
 
-export async function queueTextVideo(model, prompt, duration, ratio) {
-  return (await action("video.generate", { model, kind: "text", prompt, duration, ratio })).jobId;
+export async function queueTextVideo(model, prompt, duration, ratio, resolution) {
+  return (await action("video.generate", { model, kind: "text", prompt, duration, ratio, resolution })).jobId;
 }
 
 export async function queueRestyledVideo(file, prompt, style, strength, duration, ratio, report) {
@@ -295,6 +295,8 @@ const processing = "영상을 생성하는 중…";
 const slow = "1분이 지났지만 아직 처리 중입니다. 완료되면 자동으로 재생됩니다.";
 const pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
+export const extendedVideoPolling = { timeoutMs: 45 * 60_000, intervalMs: 10_000 };
+
 export async function waitForVideo(jobId, report, started = Date.now(), { timeoutMs = 8 * 60_000, intervalMs = 2500 } = {}) {
   const deadline = Date.now() + timeoutMs;
   let message = queued;
@@ -314,7 +316,7 @@ export async function waitForVideo(jobId, report, started = Date.now(), { timeou
     }
     if (result.status === "failed") throw fail("submit", result.detail);
     if (result.status === "completed") {
-      if (result.model !== "kling-4") return result;
+      if (result.model !== "kling-4" || result.duration === extendedHomeDuration || result.resized) return result;
       report("무음 영상을 준비하는 중…");
       try {
         const response = await fetch(result.url, { signal: AbortSignal.timeout(25_000) });

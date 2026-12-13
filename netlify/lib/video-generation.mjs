@@ -4,7 +4,7 @@ import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
 import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
 import { completeUpload, toolStore } from "./academy-tool-media.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, magiRatios, restyleVideoDurations, studioRatios, studioVideoDurations, studioVideoModels, studioVideoSizes } from "../../kling/models.mjs";
+import { chooseVideoModel, defaultVideoDuration, extendedHomeDuration, homeVideoParts, homeVideoResolutions, magiModel, magiRatios, restyleVideoDurations, studioRatios, studioVideoDurations, studioVideoModels, studioVideoSizes } from "../../kling/models.mjs";
 import { previsMp4Limit } from "../../kling/previs-export.mjs";
 import { cameraKeyframes, cameraPresets } from "../../kling/previs-camera.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiPayload, magiRequest, uploadMagiReference } from "./magi-video.mjs";
@@ -46,6 +46,7 @@ const maxImageBytes = 2 * 1024 * 1024;
 const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
 export const jobPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 export const providerPattern = /^[\w-]{1,128}$/;
+export const extensionLeaseMinutes = 8;
 
 export function falKey() {
   return (globalThis.Netlify?.env?.get("FAL_KEY") ?? process.env.FAL_KEY)?.trim();
@@ -101,6 +102,17 @@ function studioModels(admin, falToken, magiToken) {
   return studioVideoModels.filter(({ id }) => id === magiModel ? !!magiToken : admin && !!falToken).map(({ id }) => id);
 }
 
+function providerResolution(model, resolution) {
+  if (model === magiModel) return "1080p";
+  return model === "kling-4" && resolution === "480p" ? "720p" : resolution;
+}
+
+function homeEndpoint(model, textOnly, resolution) {
+  if (model === magiModel) return undefined;
+  const mode = textOnly ? "text-to-video" : "image-to-video";
+  return model === "seedance-2.5" && resolution !== "1080p" ? `flash/${mode}` : mode;
+}
+
 async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const selection = args.model ?? (studio ? "auto" : undefined);
   const prompt = typeof args.prompt === "string" ? args.prompt.trim() : "";
@@ -110,18 +122,27 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   if (!admin && (!studio || (selection !== "auto" && selection !== magiModel))) return reply(403, "paid");
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!textOnly && !validImage(args.image)) return reply(400, "image");
-  if ((!studio || selection === "auto") && args.duration !== undefined && !studioVideoDurations.includes(args.duration)) return reply(400, "duration");
+  const extended = args.duration === extendedHomeDuration;
+  if (extended && (args.previs !== undefined || args.blenderCamera !== undefined || args.cameraPreset !== undefined)) return reply(400, "duration");
+  if (!extended && (!studio || selection === "auto") && args.duration !== undefined && !studioVideoDurations.includes(args.duration)) return reply(400, "duration");
   const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, prompt) : keys.fal && selection;
   if (!modelId) return reply(503, "provider", studio && (selection === magiModel || args.expectedModel === magiModel) && !keys.magi
     ? "The Sand AI API key is not configured for this deployment." : undefined);
   if (args.expectedModel !== undefined && args.expectedModel !== modelId) return reply(409, "selection");
   const option = studio ? studioVideoModels.find(model => model.id === modelId) : undefined;
-  const { duration = option?.settings.duration ?? defaultVideoDuration } = args;
+  const { duration: requestedDuration = option?.settings.duration ?? defaultVideoDuration } = args;
+  const duration = extended ? homeVideoParts[0] : requestedDuration;
   const ratio = args.ratio ?? option?.settings.ratio;
+  if (args.resolution !== undefined && !homeVideoResolutions.includes(args.resolution)) return reply(400, "option");
+  const resolution = args.resolution ?? studioVideoModels.find(model => model.id === modelId).settings.resolution;
+  const nativeResolution = providerResolution(modelId, resolution);
+  const resizeOnly = !extended && nativeResolution !== resolution;
   if (option && !option.durations.includes(duration)) return reply(400, "duration");
   if (option && !(modelId === magiModel ? magiRatios : studioRatios).includes(ratio)) return reply(400, "ratio");
   if (!studio && args.ratio !== undefined && (typeof args.ratio !== "string" || !Object.hasOwn(studioVideoSizes, args.ratio))) return reply(400, "ratio");
+  if ((extended || args.resolution !== undefined) && ratio !== undefined && !Object.hasOwn(studioVideoSizes, ratio)) return reply(400, "ratio");
   const reference = studio ? args.previs : undefined;
+  if (reference !== undefined && args.resolution !== undefined) return reply(400, "option");
   const referenceBytes = reference === undefined ? null : previsBytes(reference);
   if (reference !== undefined && !referenceBytes) return reply(400, "reference", "The Previs MP4 is invalid. Record the preview again before generating.");
   const stagePrevis = studio && args.stagePrevis === true && !!referenceBytes;
@@ -136,10 +157,10 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
     const scenePrompt = blenderMotion || stagePrevis ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
     const text = scenePrompt ? (studio || /\p{Script=Hangul}/u.test(scenePrompt) ? await englishVideoPrompt(scenePrompt) : scenePrompt) : "Animate the input photo.";
     if (!text) return null;
-    const durationGuide = args.duration === undefined ? "" : ` Fit the entire scene into the selected ${duration}-second video, regardless of any other requested total length.`;
+    const durationGuide = extended || args.duration === undefined ? "" : ` Fit the entire scene into the selected ${duration}-second video, regardless of any other requested total length.`;
     const portraitGuide = ratio === "9:16" ? " Frame the shot for a vertical 9:16 canvas. Reframe or pull back as needed to keep faces fully within the picture without cropping them." : "";
     if (textOnly) {
-      const settings = { aspect_ratio: ratio ?? "16:9", prompt: `${text}${durationGuide}${portraitGuide}`, resolution: modelId === "kling-4" ? "1080p" : "480p" };
+      const settings = { aspect_ratio: ratio ?? "16:9", prompt: `${text}${durationGuide}${portraitGuide}`, resolution: nativeResolution };
       return modelId === "kling-4" ? { ...settings, duration, hdr: false } : { ...settings, duration: String(duration), generate_audio: false, codec: "H264", output_format: "mp4" };
     }
     const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${cameraMotion ? ` ${cameraMotion}` : ""}${durationGuide}`;
@@ -162,8 +183,10 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
         aspect_ratio, duration, resolution: option.settings.resolution, hdr: false, keep_audio: true };
     }
     const generationPrompt = safePrompt + portraitGuide;
-    return modelId === magiModel ? magiPayload(args.image, generationPrompt, { duration, ratio }) : { ...models.get(modelId).payload(args.image, duration), prompt: generationPrompt };
-  }, null, referenceBytes ? referenceEndpoints.get(modelId) : textOnly ? (modelId === "kling-4" ? "text-to-video" : "flash/text-to-video") : undefined);
+    return modelId === magiModel ? magiPayload(args.image, generationPrompt, { duration, ratio })
+      : { ...models.get(modelId).payload(args.image, duration), prompt: generationPrompt, resolution: nativeResolution };
+  }, null, referenceBytes ? referenceEndpoints.get(modelId) : homeEndpoint(modelId, textOnly, nativeResolution),
+  extended || resizeOnly ? { ratio: ratio ?? "16:9", resolution, ...(resizeOnly && { resizeOnly: true }) } : null);
 }
 
 async function startRestyle(sql, args, { admin, key, day, scope, origin }) {
@@ -213,7 +236,30 @@ async function reserveJob(sql, id, modelId, day, scope, backgroundId) {
   return false;
 }
 
-async function submitJob(sql, modelId, key, day, scope, preparePayload, backgroundId = null, referenceEndpoint) {
+async function submitProvider(modelId, key, payload, referenceEndpoint) {
+  if (modelId === magiModel) return magiRequest(key, { payload });
+  const model = models.get(modelId);
+  const endpoint = referenceEndpoint ?? model.endpoint;
+  return fal(endpoint ? `${model.app}/${endpoint}` : model.app, key, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(model.startTimeout && { "X-Fal-Request-Start-Timeout": String(model.startTimeout) }) },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function submitExtension(modelId, key, image, { prompt, ratio, resolution }) {
+  const duration = homeVideoParts[1];
+  const instruction = `Continue the existing shot from this exact starting frame for ${duration} seconds. Maintain the subjects, environment, framing, and direction of motion. Continue the action rather than restarting it.\n${prompt}`;
+  const nativeResolution = providerResolution(modelId, resolution ?? studioVideoModels.find(model => model.id === modelId).settings.resolution);
+  const payload = modelId === magiModel ? magiPayload(image, instruction, { duration, ratio })
+    : { ...homeModels.get(modelId).payload(image, duration), prompt: instruction, resolution: nativeResolution };
+  const { data } = await submitProvider(modelId, key, payload, homeEndpoint(modelId, false, nativeResolution));
+  const providerId = modelId === magiModel ? data?.id : data?.request_id;
+  if (typeof providerId !== "string" || !providerPattern.test(providerId)) throw new Error("Continuation rejected");
+  return providerId;
+}
+
+async function submitJob(sql, modelId, key, day, scope, preparePayload, backgroundId = null, referenceEndpoint, continuation) {
   const id = randomUUID();
   if (!(await reserveJob(sql, id, modelId, day, scope, backgroundId))) return reply(429, "limit");
 
@@ -229,14 +275,13 @@ async function submitJob(sql, modelId, key, day, scope, preparePayload, backgrou
     await sql`DELETE FROM imaginia_video_jobs WHERE id = ${id}`;
     return reply(502, "translation", "Could not translate the prompt into English. No video request was sent. Try again.");
   }
-  const model = models.get(modelId);
-  const endpoint = referenceEndpoint ?? model?.endpoint;
-  const { status, data, detail } = modelId === magiModel ? await magiRequest(key, { payload }) : await fal(
-    endpoint ? `${model.app}/${endpoint}` : model.app, key, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(model.startTimeout && { "X-Fal-Request-Start-Timeout": String(model.startTimeout) }) },
-      body: JSON.stringify(payload),
-    });
+  if (continuation && !continuation.resizeOnly) {
+    const promptField = modelId === magiModel ? payload.content[0] : payload;
+    const field = modelId === magiModel ? "text" : "prompt";
+    continuation.prompt = promptField[field];
+    promptField[field] += ` This is the first ${homeVideoParts[0]} seconds of a ${extendedHomeDuration}-second continuous shot. End on a frame where the action can continue.`;
+  }
+  const { status, data, detail } = await submitProvider(modelId, key, payload, referenceEndpoint);
   const providerId = modelId === magiModel ? data?.id : data?.request_id;
   if (typeof providerId !== "string" || !providerPattern.test(providerId)) {
     console.warn("[video] submission failed", modelId, status);
@@ -247,7 +292,11 @@ async function submitJob(sql, modelId, key, day, scope, preparePayload, backgrou
     return reply(502, [401, 402, 403].includes(status) ? "provider" : "submit", modelId === magiModel
       ? detail || "Sand AI did not return a valid generation task ID." : undefined);
   }
-  await sql`UPDATE imaginia_video_jobs SET provider_id = ${providerId} WHERE id = ${id}`;
+  if (continuation) {
+    await sql`UPDATE imaginia_video_jobs SET provider_id = ${providerId}, continuation = ${JSON.stringify(continuation)}::jsonb WHERE id = ${id}`;
+  } else {
+    await sql`UPDATE imaginia_video_jobs SET provider_id = ${providerId} WHERE id = ${id}`;
+  }
   return reply(202, { jobId: id });
 }
 
@@ -273,6 +322,22 @@ export async function falJobStatus(modelId, providerId, key) {
   return reply(200, url ? { status: "completed", url, model: modelId, size: result.data.video.file_size } : { status: "failed" });
 }
 
+async function magiProviderStatus(providerId, key) {
+  if (!providerPattern.test(providerId)) return reply(404, "job", "The Studio did not store a valid Sand AI task ID.");
+  const { status, data, detail } = await magiRequest(key, { id: providerId });
+  if ([401, 402, 403].includes(status)) return reply(502, "provider", detail);
+  if (status >= 400 && status < 500 && status !== 429) return reply(200, { status: "failed", detail });
+  if (["failed", "expired", "cancelled", "canceled"].includes(data?.status)) {
+    return reply(200, { status: "failed", detail: detail || `Sand AI reported the task as ${data.status} without an error message.` });
+  }
+  if (data?.status === "queued") return reply(200, { status: "queued" });
+  if (data?.status === "running") return reply(200, { status: "processing" });
+  if (data?.status !== "succeeded") return reply(502, "status", detail || "Sand AI did not return a recognized task status.");
+  const url = magiOutputUrl(data);
+  if (!url) return reply(200, { status: "failed", detail: "Sand AI reported success without a valid video URL." });
+  return reply(200, { status: "completed", url, model: magiModel, fps: data.framespersecond });
+}
+
 async function magiJobStatus(job, jobId, key, origin) {
   if (currentUploadId(job.result_id)) {
     const url = new URL(`${toolMediaPath}${job.result_id}/result.mp4`, origin).href;
@@ -284,19 +349,8 @@ async function magiJobStatus(job, jobId, key, origin) {
   if (job.composition_started_at && Date.now() - new Date(job.composition_started_at).getTime() < 5 * 60_000) {
     return reply(200, { status: "processing" });
   }
-  if (!providerPattern.test(job.provider_id)) return reply(404, "job", "The Studio did not store a valid Sand AI task ID.");
-  const { status, data, detail } = await magiRequest(key, { id: job.provider_id });
-  if ([401, 402, 403].includes(status)) return reply(502, "provider", detail);
-  if (status >= 400 && status < 500 && status !== 429) return reply(200, { status: "failed", detail });
-  if (["failed", "expired", "cancelled", "canceled"].includes(data?.status)) {
-    return reply(200, { status: "failed", detail: detail || `Sand AI reported the task as ${data.status} without an error message.` });
-  }
-  if (data?.status === "queued") return reply(200, { status: "queued" });
-  if (data?.status === "running") return reply(200, { status: "processing" });
-  if (data?.status !== "succeeded") return reply(502, "status", detail || "Sand AI did not return a recognized task status.");
-  const url = magiOutputUrl(data);
-  if (!url) return reply(200, { status: "failed", detail: "Sand AI reported success without a valid video URL." });
-  if (data.framespersecond === magiFps) return reply(200, { status: "completed", url, model: magiModel, fps: magiFps });
+  const state = await magiProviderStatus(job.provider_id, key);
+  if (state.body.data?.status !== "completed" || state.body.data.fps === magiFps) return state;
 
   try {
     const encode = await fetch(new URL("/.netlify/functions/magi-normalize", origin), {
@@ -313,10 +367,39 @@ async function magiJobStatus(job, jobId, key, origin) {
   }
 }
 
+export async function extensionSegmentStatus(model, providerId, key) {
+  if (!key) return reply(503, "provider");
+  return model === magiModel ? magiProviderStatus(providerId, key) : falJobStatus(model, providerId, key);
+}
+
+async function processedJobStatus(job, jobId, keys, origin) {
+  const { resizeOnly } = job.continuation;
+  if (currentUploadId(job.result_id)) {
+    const url = new URL(`${toolMediaPath}${job.result_id}/result.mp4`, origin).href;
+    return reply(200, { status: "completed", url, model: job.model, ...(resizeOnly ? { resized: true } : { duration: extendedHomeDuration, fps: magiFps }) });
+  }
+  if (job.composition_failed) return reply(200, { status: "failed", detail: resizeOnly ? "The video could not be prepared at the selected resolution." : "The video could not be extended to 45 seconds." });
+  if (job.composition_started_at && Date.now() - new Date(job.composition_started_at).getTime() < extensionLeaseMinutes * 60_000) {
+    return reply(200, { status: "processing" });
+  }
+  const providerId = job.continuation.providerId ?? job.provider_id;
+  const state = await extensionSegmentStatus(job.model, providerId, job.model === magiModel ? keys.magi : keys.fal);
+  if (state.body.data?.status !== "completed") return state;
+  const response = await fetch(new URL("/.netlify/functions/home-video-extend", origin), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jobId, providerId }),
+    redirect: "error",
+    signal: AbortSignal.timeout(4_000),
+  });
+  return response.ok ? reply(200, { status: "processing" }) : reply(502, "status");
+}
+
 async function jobStatus(sql, jobId, keys, origin) {
   if (typeof jobId !== "string" || !jobPattern.test(jobId)) return reply(400, "job");
-  const [job] = await sql`SELECT model, provider_id, result_id, composition_failed, composition_started_at FROM imaginia_video_jobs WHERE id = ${jobId}`;
+  const [job] = await sql`SELECT model, provider_id, continuation, result_id, composition_failed, composition_started_at FROM imaginia_video_jobs WHERE id = ${jobId}`;
   if (!job?.provider_id) return reply(404, "job");
+  if (job.continuation) return processedJobStatus(job, jobId, keys, origin);
   if (job.model === "replace-background") {
     if (currentUploadId(job.result_id)) {
       const url = new URL(`${toolMediaPath}${job.result_id}/result.mp4`, origin).href;

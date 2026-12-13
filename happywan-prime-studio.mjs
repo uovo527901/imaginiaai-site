@@ -93,7 +93,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
     return jsx("img", { src: url, alt: file.name, className: "h-16 w-16 rounded-lg border border-white/15 object-cover" });
   }
 
-  return function HappyWanCard({ language, admin, nanoBananaImage }) {
+  return function HappyWanCard({ language, admin, nanoBananaImage, embedded = false, promptPlaceholder }) {
     const text = source => copy(language, source);
     const [mode, setMode] = React.useState("text-to-video");
     const [settings, setSettings] = React.useState(happyWanDefaults);
@@ -113,11 +113,11 @@ export function createHappyWanCard(React, jsx, jsxs) {
     const referenceInput = React.useRef(null);
 
     React.useEffect(() => {
-      if (window.location.hash !== `#${happyWanCardId}` || !card.current) return;
+      if (embedded || window.location.hash !== `#${happyWanCardId}` || !card.current) return;
       card.current.open = true;
       const frame = requestAnimationFrame(() => card.current?.scrollIntoView());
       return () => cancelAnimationFrame(frame);
-    }, []);
+    }, [embedded]);
     React.useEffect(() => () => active.current?.abort(), []);
     React.useLayoutEffect(() => {
       if (!nanoBananaImage) return;
@@ -198,8 +198,8 @@ export function createHappyWanCard(React, jsx, jsxs) {
     })] });
     const field = (label, element, props) => jsxs("label", { className: labelClass, children: [text(label), jsx(element, { className: fieldClass, disabled: busy, ...props })] });
 
-    return jsxs("details", { id: happyWanCardId, ref: card, className: "mt-4 scroll-mt-24 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
-      jsxs("summary", { className: "cursor-pointer text-[#C9D7EA]", children: [
+    return jsxs(embedded ? "div" : "details", { id: embedded ? undefined : happyWanCardId, ref: card, className: embedded ? "home-create-native" : "mt-4 scroll-mt-24 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
+      jsxs(embedded ? "div" : "summary", { className: embedded ? undefined : "cursor-pointer text-[#C9D7EA]", children: [
         jsx("span", { className: "text-lg font-bold text-white", lang: "en", children: "HappyWan Prime" }),
         jsx("span", { className: "home-navbar-new", lang: "en", children: "NEW" }),
         jsx("span", { className: "mt-1 block text-sm", children: text("텍스트, 사진, 레퍼런스로 영상 만들기 · 영상 편집 및 연장") }),
@@ -253,7 +253,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
           }),
           jsxs("label", { className: labelClass, children: [text("영상 프롬프트"), jsx("textarea", {
             ref: promptInput, name: "prompt", className: `${fieldClass} pointer-events-auto`,
-            required: true, maxLength: happyWanMaxPromptLength, rows: 3,
+            required: true, maxLength: happyWanMaxPromptLength, rows: 3, placeholder: promptPlaceholder,
           })] }),
           happyWanHasDuration(mode) && jsxs("fieldset", { className: labelClass, children: [
             jsx("legend", { children: text("길이") }),
@@ -281,9 +281,9 @@ export function createHappyWanCard(React, jsx, jsxs) {
           jsx("button", { type: "submit", disabled: !admin || busy, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text("영상 만들기") }),
         ] }),
       ] }),
-      !admin && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(messages.access) }),
+      !admin && !embedded && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(messages.access) }),
       status && jsx("p", { role: "status", className: "mt-2 text-sm text-[#9AAFC8]", children: text(status) }),
-      error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text(messages[error] || messages.generate) }),
+      error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text((embedded && error === "access" ? null : messages[error]) || messages.generate) }),
       retryJob && jsx("button", { type: "button", disabled: !admin || busy, className: `${actionClass} mt-2`, onClick: () => void generate(retryJob), children: text("상태 다시 확인") }),
       result && jsxs("div", { className: "mt-4 max-w-[640px]", children: [
         jsx("video", { src: result, controls: true, playsInline: true, preload: "metadata", className: "w-full rounded-2xl bg-black" }),
