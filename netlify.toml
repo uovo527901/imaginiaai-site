@@ -27,3 +27,8 @@
   from = "/actions"
   to = "/.netlify/functions/actions"
   status = 200
+
+[[redirects]]
+  from = "/admin/"
+  to = "/admin-users.html"
+  status = 200

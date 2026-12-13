@@ -3448,7 +3448,7 @@ import { createHappyWanCard, happyWanCardId } from "./happywan-prime-studio.mjs"
 import { createVoicePrompt, finishPromptInput, translateKoreanPrompt } from "./kling/prompt-voice.mjs";
 import { createHomePricing, scrollToPricing } from "./home-pricing.mjs";
 import { createHomeScreens } from "./home-create.mjs";
-import { createHomeAcademyShowcase } from "./home-academy-showcase.mjs";
+import { createHomeAcademyShowcase, showcaseSessionEvent } from "./home-academy-showcase.mjs";
 import { pricingText } from "./pricing-config.mjs";
 
 const homeNavbarLabels = {
@@ -3641,6 +3641,7 @@ async function galleryRequest(action, values) {
   const data = await response.json();
   if (response.status === 401 && data.ok === false) return data;
   if (!response.ok) throw Error(data.error || `Request failed (${response.status})`);
+  if (action === "lock") window.dispatchEvent(new Event(showcaseSessionEvent));
   return data;
 }
 const adminConnectionError = "서버에 연결이 안 돼요. Netlify Functions를 확인해 주세요.";
@@ -3654,6 +3655,7 @@ async function adminPasswordRequest(action, args) {
   const data = await response.json();
   if (data?.error) return data;
   if (!response.ok || data?.ok !== true) throw Error();
+  if (action === "admin.login") window.dispatchEvent(new Event(showcaseSessionEvent));
   return data;
 }
 function v3(){F9(""),C9(""),k9(""),S9(""),pA(null),hz(null)}function g9(){galleryRequest("lock").then(refreshHomeVideoAccess).catch(()=>{}),o9(!1),Qf(!1),xn(!1),zf(null),$f(null),Zn(null),f3(null),v3(),w7(C5.adminOffNotice)}function D9(r){if(D){g9();return}nv(r),v3(),f3("login")}function cc(){D9(!1)}function dc(){if(D){document.getElementById("gallery")?.scrollIntoView({behavior:"smooth",block:"start"});return}D9(!0)}function U9(){if(o9(!0),f3(null),v3(),w7(C5.adminOnNotice),Pc)nv(!1),window.setTimeout(()=>{document.getElementById("gallery")?.scrollIntoView({behavior:"smooth",block:"start"})},60)}
@@ -3984,20 +3986,16 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
     u("div",{className:"home-navbar-actions",children:[
       !mobileDeepL&&u("label",{className:"home-navbar-language home-navbar-control rounded-full text-[#9AAFC8] hover:text-white",children:[
         t("span",{"aria-hidden":"true",children:"🌐"}),
-        t("span",{"aria-hidden":"true",children:navbarLabels.language}),
         t("select",{"aria-label":navbarLabels.language,value:navbarLanguage,onChange:changeLanguage,children:Object.entries(galleryLanguages).map(([code,label])=>t("option",{lang:code,value:code,children:label},code))})
       ]}),
       t("button",{ref:navbarLoginRef,type:"button",onClick:k7?Cc:openNavbarLogin,title:k7?`${sc} · ${translate("로그인됨")}`:navbarQuota!==null?translate("오늘 {count}번 남음",{count:navbarQuota}):undefined,className:"home-navbar-control rounded-full border border-white/20 bg-white/[0.03]",children:k7||navbarQuota!==null?navbarLabels.logout:navbarLabels.login}),
-      u("button",{type:"button",onClick:dc,"aria-pressed":D,"aria-label":navbarLabels.admin,className:`home-navbar-control rounded-full font-bold transition-colors ${D?"bg-[#FF4D2E] text-white shadow-[0_8px_24px_rgba(255,77,46,0.35)]":"text-[#9AAFC8] hover:text-white"}`,children:[
-        t("span",{"aria-hidden":"true",className:`home-navbar-admin-dot h-2 w-2 rounded-full ${D?"bg-white":"bg-white/30"}`}),
-        u("span",{children:[navbarLabels.admin,D&&t("span",{className:"home-navbar-admin-state",children:` · ${navbarLabels.active}`})]})
-      ]}),
       k7?t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("스튜디오로 이동")}):t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("toastai 체험하기")})
     ]})
     ]})
   ]})}),
 translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#C9D7EA]",children:[t("strong",{className:"text-white",children:translateMessage(h9)}),D?u(WA,{children:[" · ",t("a",{href:"#gallery",className:"font-bold text-[#54E0FF] underline",children:v.navGallery})]}):null]}),u("button",{onClick:()=>w7(null),className:"flex shrink-0 items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),translateMessage(ml)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-nowrap items-center justify-between gap-1 px-3 py-1 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#9AAFC8]",children:[t("strong",{className:"text-white",children:translateMessage(ml)}),k7?u(WA,{children:[" · ",k7]}):null]}),u("button",{onClick:()=>Uz(null),className:"flex items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),u("main",{id:"top","data-home-create":homeCreating,children:[
-  t(HomeLanding,{sectionRef:heroSectionRef,language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy}),
+  t(HomeLanding,{sectionRef:heroSectionRef,language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,
+    admin:videoAccess?.admin===true,refreshAccess:refreshHomeVideoAccess}),
   t(HomeCreate,{active:homeCreating,headingRef:createHeading,language:pageLanguage,translated:deepLCopy,
     previsHref:siteLanguageUrl("/kling/previs/",navbarLanguage),
     video:{model:videoModel,models:videoModels,setModel:setVideoModel,ratio:videoRatio,setRatio:(ratio)=>{setVideoRatio(ratio);$A(ratio)},
