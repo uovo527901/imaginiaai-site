@@ -1,0 +1,84 @@
+.home-academy-showcase {
+  overflow-anchor: none;
+  padding: clamp(2.75rem, 6vw, 5.5rem) clamp(1rem, 4vw, 2.5rem);
+  border-top: 1px solid #29344d;
+  background: radial-gradient(ellipse at 25% 0%, #222849, transparent 65%), #0d101c;
+  color: #f7f5ff;
+}
+
+.home-academy-inner { max-width: 80rem; margin-inline: auto; }
+
+.home-academy-heading {
+  margin-bottom: clamp(1.5rem, 3.5vw, 2.75rem);
+  padding-top: .85rem;
+  border-top: 2px solid #e6bb83;
+}
+
+.home-academy-heading h2 {
+  font-size: clamp(1.85rem, 4.5vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1.12;
+}
+
+.home-academy-heading h2 [lang="en"] { color: #f4cb98; }
+.home-academy-heading p { margin-top: .65rem; color: #c4c8da; }
+
+.home-academy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.85rem, 2vw, 1.5rem);
+}
+
+.home-academy-work {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #39415c;
+  border-radius: 1rem;
+  background: #181d2e;
+  box-shadow: 0 .6rem 1.6rem #03061150;
+}
+
+.home-academy-poster {
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-bottom: 1px solid #39415c;
+  background: #262d43;
+}
+
+.home-academy-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 38%;
+  transition: transform .35s ease-out;
+}
+
+.home-academy-caption {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .85rem clamp(.85rem, 1.5vw, 1.25rem);
+}
+
+.home-academy-caption h3 { font-size: clamp(1rem, 1.65vw, 1.25rem); font-weight: 700; overflow-wrap: anywhere; }
+.home-academy-caption span { color: #f4cb98; }
+.home-academy-work:is(:hover, :focus-visible) { border-color: #e6bb83; }
+.home-academy-work:focus-visible { outline: 2px solid #f4cb98; outline-offset: 3px; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .home-academy-work:hover img { transform: scale(1.045); }
+}
+
+@media (max-width: 740px) {
+  .home-academy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 460px) {
+  .home-academy-grid { grid-template-columns: minmax(0, 1fr); }
+}

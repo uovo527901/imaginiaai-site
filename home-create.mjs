@@ -1,5 +1,7 @@
 import { defaultVideoDuration, defaultVideoRatio, studioVideoDurations, studioVideoModels, studioVideoSizes } from "./kling/models.mjs";
-import { copyCatalog } from "./site-language.mjs";
+import { happyWanCardId } from "./happywan-prime-studio.mjs";
+import { nanoBananaCardId } from "./nano-banana-studio.mjs";
+import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 
 const copy = copyCatalog(`
 상상이 영화가 되다|Imagination becomes cinema|想像が映画になる|让想象成为电影|L’imagination devient cinéma
@@ -11,10 +13,6 @@ AI 음악|AI Music|AI音楽|AI 音乐|Musique IA
 AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 3D 모델|3D Model|3Dモデル|3D 模型|Modèle 3D
 캔버스|Canvas|キャンバス|画布|Canvas
-스마트 편집|Smart editing|スマート編集|智能编辑|Montage intelligent
-세그먼트 편집|Segment editing|セグメント編集|分段编辑|Montage par segment
-창의적 업스케일|Creative upscale|クリエイティブアップスケール|创意超分辨率|Agrandissement créatif
-비주얼을 프롬프트로|Visual to prompt|ビジュアルからプロンプトへ|视觉转提示词|Visuel vers prompt
 제작 기능|Creative tools|制作ツール|创作工具|Outils de création
 홈으로|Back to home|ホームへ|返回首页|Retour à l’accueil
 상상하는 무엇이든 만들어 보세요|Create anything you imagine|想像したものを何でも作ろう|创造你能想象的一切|Créez tout ce que vous imaginez
@@ -32,12 +30,13 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 `, "ko");
 
 const cards = [
-  ["Seedance 2.5", "/hero-media/robot-battle.webp"],
-  ["캔버스", "/academy/media/room.webp"],
-  ["스마트 편집", "/academy/media/city.webp"],
-  ["세그먼트 편집", "/academy/media/portrait.webp"],
-  ["창의적 업스케일", "/academy/media/coast.webp"],
-  ["비주얼을 프롬프트로", "/academy/media/camera.webp"],
+  ["Seedance 2.5", "/hero-media/robot-battle.webp", "/seedance/"],
+  ["Kling Studio", "/academy/media/city.webp", "/kling/"],
+  ["HappyWan Prime", "/academy/media/room.webp", `#${happyWanCardId}`],
+  ["Magi-2", "/academy/media/coast.webp", "/kling/?model=magi-2#model-select"],
+  ["Nano Banana 3", "/academy/media/portrait.webp", `#${nanoBananaCardId}`],
+  ["Gallery", "/academy/media/hills.webp", "#gallery"],
+  ["Academy", "/academy/media/camera.webp", "/academy/"],
 ];
 
 const categories = [
@@ -58,21 +57,36 @@ export function createHomeScreens(React, jsx, jsxs, SeedreamControls) {
 
   const getText = (language, translated) => (label, values) => translated?.[label] ?? copy(language, label, values);
 
-  function HomeLanding({ sectionRef, language, translated }) {
+  function HomeLanding({ sectionRef, language, linkLanguage, translated }) {
     const text = getText(language, translated);
     return jsxs("section", { className: "home-landing", ref: sectionRef, "aria-labelledby": "home-landing-title", children: [
       jsxs("div", { className: "home-landing-intro", children: [
-        jsx("h1", { id: "home-landing-title", lang: "en", children: "TOAST AI" }),
+        jsxs("h1", { id: "home-landing-title", lang: "en", children: [
+          jsx("span", { className: "home-landing-logo", "aria-hidden": true, children:
+            jsx("img", { src: "/toast-ai-home-logo.svg?v=5", width: 108, height: 28, alt: "" }),
+          }),
+          jsx("span", { children: "TOAST AI" }),
+        ] }),
         jsx("p", { children: text("상상이 영화가 되다") }),
         jsxs("div", { className: "home-landing-actions", children: [
           jsxs("a", { className: "home-create-primary", href: "#create", children: [text("지금 만들기"), icon("M5 12h14m-6-6 6 6-6 6")] }),
           jsxs("a", { className: "home-create-secondary", href: "#create", children: [icon(categories[1][2]), text("AI 동영상")] }),
         ] }),
       ] }),
-      jsx("ul", { className: "home-landing-cards", "aria-label": text("제작 기능"), children: cards.map(([label, image]) => jsxs("li", { children: [
-        jsx("img", { src: image, alt: "", decoding: "async" }),
-        jsx("h2", { children: text(label) }),
-      ] }, label)) }),
+      jsx("ul", { className: "home-landing-cards", "aria-label": text("제작 기능"), children: cards.map(([label, image, destination]) => {
+        const inPage = destination.startsWith("#");
+        return jsx("li", { children: jsxs("a", {
+          href: inPage ? destination : siteLanguageUrl(destination, linkLanguage),
+          onClick: inPage ? () => {
+            const target = document.getElementById(destination.slice(1));
+            if (target instanceof HTMLDetailsElement) target.open = true;
+          } : undefined,
+          children: [
+            jsx("img", { src: image, alt: "", decoding: "async" }),
+            jsx("h2", { lang: "en", children: label }),
+          ],
+        }) }, label);
+      }) }),
     ] });
   }
 

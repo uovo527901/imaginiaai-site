@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Quicksand";
+  src: url("https://fonts.gstatic.com/s/quicksand/v37/6xK-dSZaM9iE8KbpRA_LJ3z8mH9BOJvgkBgv58a-wg.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 #top[data-home-create="true"] > :not(#create),
 .home-create-screen[hidden] {
   display: none;
@@ -30,12 +38,34 @@
 }
 
 .home-landing-intro h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .18em;
+  inline-size: max-content;
+  margin-inline: auto;
+  padding-inline-end: .02em;
   color: #f7f9ff;
-  font-size: clamp(4rem, 12vw, 9.5rem);
-  font-weight: 900;
-  letter-spacing: -.075em;
+  font-family: "Quicksand", "Space Grotesk", system-ui, sans-serif;
+  font-size: clamp(2.8rem, 8.4vw, 6.65rem);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -.045em;
   line-height: .95;
   white-space: nowrap;
+}
+
+.home-landing-logo {
+  flex: none;
+  height: .95em;
+  aspect-ratio: 31 / 28;
+  overflow: hidden;
+}
+
+.home-landing-logo img {
+  width: auto;
+  max-width: none;
+  height: 100%;
 }
 
 .home-landing-intro p {
@@ -102,7 +132,7 @@
 
 .home-landing-cards {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(.5rem, 1.4vw, 1rem);
   width: min(100%, 83rem);
 }
@@ -345,6 +375,15 @@
   outline-offset: 3px;
 }
 
+.home-landing-cards a {
+  display: block;
+  height: 100%;
+}
+
+.home-landing-cards a:focus-visible {
+  outline-offset: -3px;
+}
+
 @media (max-width: 850px) {
   .home-landing-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -352,6 +391,6 @@
 @media (max-width: 480px) {
   .home-landing-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-landing-intro { padding-block: 4rem 2.75rem; }
-  .home-landing-intro h1 { font-size: clamp(3rem, 16vw, 4.6rem); }
+  .home-landing-intro h1 { font-size: clamp(2.1rem, 11.2vw, 3.22rem); }
   .home-create-submit { width: 100%; justify-content: space-between; }
 }

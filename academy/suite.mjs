@@ -94,12 +94,14 @@ function duration(minutes) {
 }
 
 function lessonTrigger(card, className, origin, dialogs, page) {
-  if (!card.videoId) return linkFor(card, className, origin, page);
-  const button = element('button', `${className} video-card-trigger`);
-  button.type = 'button';
-  button.setAttribute('aria-haspopup', 'dialog');
-  button.addEventListener('click', () => dialogs.play(card));
-  return button;
+  const trigger = card.videoId ? element('button', `${className} video-card-trigger`) : linkFor(card, className, origin, page);
+  trigger.dataset.showcaseWork = card.id;
+  if (card.videoId) {
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.addEventListener('click', () => dialogs.play(card));
+  }
+  return trigger;
 }
 
 function videoThumbnail(card, className, playable = true) {
@@ -152,6 +154,7 @@ function renderHome() {
   let revision = 0;
   let stateRequest = 0;
   let renderInspirationPage;
+  let requestedWork = params.get('work');
   const galleryWide = matchMedia('(min-width: 62rem)');
   const galleryMedium = matchMedia('(min-width: 34rem)');
   const galleryLayout = () => galleryWide.matches ? 'wide' : galleryMedium.matches ? 'medium' : 'narrow';
@@ -286,10 +289,29 @@ function renderHome() {
 
     const addedCards = [...overrides.values()].filter((card) => card.inspirationSlot != null).map(merge);
     const localizedPages = inspirationPages.map((page) => page.map(merge));
+    const requestedPage = requestedWork ? localizedPages.findIndex((page) => page.some(({ id }) => id === requestedWork)) : -1;
+    const requestedBuiltIn = localizedPages[requestedPage]?.find(({ id }) => id === requestedWork);
+    const requestedAdded = requestedWork && addedCards.find(({ id }) => id === requestedWork);
+    if (requestedBuiltIn) {
+      categoryToShow = requestedBuiltIn.category;
+      pageToShow = requestedPage + 1;
+    } else if (requestedAdded) {
+      categoryToShow = 'all';
+      pageToShow = inspirationPageForSlot(requestedAdded.inspirationSlot);
+    }
     translationStatus.hidden = language === 'ko' || ![...featureCards, ...toolCards, ...localizedPages.flat(), ...addedCards].some((card) =>
       cardCopyFields.some((field) => !card.translations?.[language]?.[field] && card[field] === card.sourceCopy[field] && /\p{Script=Hangul}/u.test(card[field])));
     renderInspirationPage = renderInspirations(localizedPages, addedCards, isAdmin, dialogs,
       categoryToShow, pageToShow, galleryLayout(), () => savingAll);
+    if (requestedWork) {
+      const trigger = document.querySelector(`[data-showcase-work="${CSS.escape(requestedWork)}"]`);
+      if (trigger) {
+        requestedWork = null;
+        trigger.focus({ preventScroll: true });
+        trigger.scrollIntoView({ block: 'center' });
+        if (trigger.matches('button')) trigger.click();
+      }
+    }
     setCardActionsDisabled();
   }
 
