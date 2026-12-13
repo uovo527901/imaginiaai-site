@@ -1,0 +1,71 @@
+.home-navigation-layout {
+  --home-content-gutter: clamp(1rem, 2vw, 1.5rem);
+}
+
+.home-pricing ~ section:not(:is(#modes, #gallery)),
+.home-pricing ~ :is(#modes, #gallery) > div {
+  max-width: none;
+  padding-inline: var(--home-content-gutter);
+}
+
+.home-pricing ~ section > [role="tablist"] {
+  max-width: none;
+}
+
+.home-pricing ~ :is(#modes, #gallery) .grid:has(> article) {
+  --lower-card-columns: 1;
+  --lower-card-gap: .75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lower-card-gap);
+}
+
+.home-pricing ~ #gallery > div > .grid:has(> article) { --lower-card-gap: 1rem; }
+
+.home-pricing ~ :is(#modes, #gallery) .grid > article {
+  flex: 1 0 calc((100% - (var(--lower-card-columns) - 1) * var(--lower-card-gap)) / var(--lower-card-columns));
+  min-width: 0;
+}
+
+.home-extra-card-grid:has(> article:only-child) { grid-template-columns: minmax(0, 1fr); }
+.home-pricing ~ section:has(> .home-extra-card-grid:empty) { display: none; }
+#how > .grid:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+:is(#modes, #how, .home-extra-card-grid) :is(h3, p) { overflow-wrap: anywhere; }
+
+.home-lower-card-photo {
+  width: 100%;
+  max-height: 22rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: .6rem;
+}
+
+.home-lower-card-edit { min-width: 0; }
+.home-lower-card-edit .home-academy-edit-buttons { grid-template-columns: repeat(auto-fit, minmax(min(4.75rem, 100%), 1fr)); }
+.home-lower-card-edit textarea {
+  min-width: 0;
+  width: 100%;
+  padding: .35rem .45rem;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  background: transparent;
+  color: inherit;
+}
+
+.home-lower-card-feedback { padding: 0 var(--home-content-gutter) 1rem; }
+
+@media (min-width: 640px) {
+  .home-pricing ~ :is(#modes, #gallery) .grid:has(> article) { --lower-card-columns: 2; }
+}
+
+@media (min-width: 768px) {
+  #how > .grid:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .home-pricing ~ :is(#modes, #gallery) .grid:has(> article) { --lower-card-columns: 3; }
+}
+
+@media (min-width: 1280px) {
+  .home-pricing ~ #gallery > div > .grid:has(> article) { --lower-card-columns: 4; }
+}

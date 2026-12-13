@@ -12,7 +12,6 @@
   --create-muted: #a7b5c9;
   --create-line: #263244;
   --create-blue: #205dff;
-  --create-gutter: clamp(1rem, 2vw, 1.5rem);
   color: #f5f7ff;
   background-color: var(--create-bg);
 }
@@ -21,7 +20,7 @@
   display: grid;
   justify-items: center;
   min-height: calc(100svh - 51px - var(--safe-area-inset-top, 0px));
-  padding: 0 var(--create-gutter) clamp(1.5rem, 5vh, 3rem);
+  padding: 0 var(--home-content-gutter) clamp(1.5rem, 5vh, 3rem);
   background-image: radial-gradient(ellipse 65% 70% at 50% 13%, #183878 0%, #0b1932 48%, transparent 83%);
   background-size: 100% 100svh;
   background-repeat: no-repeat;
@@ -337,11 +336,12 @@
 
 .home-create-composer {
   --create-composer-inset: calc(var(--create-panel-padding) + 1px);
+  --create-composer-line: #747780;
   box-sizing: border-box;
   width: 100%;
   padding: var(--create-composer-inset) 0;
   border: 0;
-  outline: 1px solid var(--create-line);
+  outline: 1px solid var(--create-composer-line);
   outline-offset: -1px;
 }
 
@@ -357,7 +357,8 @@
   min-height: clamp(10rem, 14vw, 15rem);
   padding: .35rem;
   outline: none;
-  background: transparent;
+  background: linear-gradient(var(--create-composer-line), var(--create-composer-line))
+    center bottom / calc(100% - 2 * var(--create-composer-inset)) 1px no-repeat;
   color: inherit;
   font-size: 1rem;
   resize: vertical;
@@ -388,7 +389,7 @@
   margin-top: .625rem;
   margin-inline: var(--create-composer-inset);
   padding-top: .625rem;
-  border-top: 1px solid var(--create-line);
+  border-top: 1px solid var(--create-composer-line);
 }
 
 .home-create-settings > * {

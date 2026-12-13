@@ -1,12 +1,12 @@
 .home-academy-showcase {
   overflow-anchor: none;
-  padding: clamp(2.75rem, 6vw, 5.5rem) clamp(1rem, 4vw, 2.5rem);
+  padding: clamp(2.75rem, 6vw, 5.5rem) var(--home-content-gutter);
   border-top: 1px solid #29344d;
   background: radial-gradient(ellipse at 25% 0%, #222849, transparent 65%), #0d101c;
   color: #f7f5ff;
 }
 
-.home-academy-inner { max-width: 80rem; margin-inline: auto; }
+.home-academy-inner { container-type: inline-size; }
 
 .home-academy-heading {
   margin-bottom: clamp(1.5rem, 3.5vw, 2.75rem);
@@ -25,15 +25,16 @@
 .home-academy-heading p { margin-top: .65rem; color: #c4c8da; }
 
 .home-academy-grid {
+  --showcase-columns: 3;
   --showcase-gap: clamp(.85rem, 2vw, 1.5rem);
+  --showcase-card-width: calc((100cqi - (var(--showcase-columns) - 1) * var(--showcase-gap)) / var(--showcase-columns));
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--showcase-gap);
 }
 
 .home-academy-grid > li {
-  flex: 0 0 calc((100% - 2 * var(--showcase-gap)) / 3);
+  flex: 1 0 var(--showcase-card-width);
   min-width: 0;
 }
 
@@ -49,7 +50,7 @@
 
 .home-academy-poster {
   overflow: hidden;
-  aspect-ratio: 16 / 10;
+  height: calc(var(--showcase-card-width) * .75);
   border-bottom: 1px solid #39415c;
   background: #262d43;
 }
@@ -70,7 +71,7 @@
   gap: .75rem;
   padding: .85rem clamp(.85rem, 1.5vw, 1.25rem);
   height: calc(2.5em + 1.7rem);
-  font-size: clamp(1rem, 1.65vw, 1.25rem);
+  font-size: clamp(1.0625rem, 1.75vw, 1.375rem);
   line-height: 1.25;
 }
 
@@ -133,14 +134,17 @@
 
 .home-academy-edit-feedback > :not(:empty) { margin-top: .7rem; }
 
-@media (max-width: 740px) {
-  .home-academy-grid { --showcase-gap: clamp(.4rem, 1.8vw, .85rem); }
+@container (max-width: 46rem) {
+  .home-academy-grid { --showcase-columns: 2; }
   .home-academy-caption {
     gap: .3rem;
     height: calc(2.5em + 1rem);
-    padding: .5rem clamp(.35rem, 1.6vw, .75rem);
-    font-size: clamp(.75rem, 2.6vw, 1rem);
+    padding: .5rem clamp(.65rem, 1.6vw, .85rem);
   }
   .home-academy-edit-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-academy-edit-buttons button { padding-inline: .2rem; }
+}
+
+@container (max-width: 30rem) {
+  .home-academy-grid { --showcase-columns: 1; }
 }

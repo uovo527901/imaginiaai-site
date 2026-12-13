@@ -63,6 +63,8 @@ html[data-home-theme="light"] .home-create-screen {
   --create-icon: var(--light-link);
 }
 
+html[data-home-theme="light"] .home-create-composer { --create-composer-line: #968f86; }
+
 html[data-home-theme="light"] :is(.home-landing-intro h1, .home-create-settings > *) { color: var(--text); }
 html[data-home-theme="light"] :is(.home-landing-intro p, .home-create-submit span) { color: var(--muted); }
 
