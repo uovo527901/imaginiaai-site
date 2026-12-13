@@ -59,9 +59,9 @@ input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; borde
 </div>
 
 <script type="module">
-import { adminText } from "./admin-copy.mjs";
-import { initializePricingEditor } from "./pricing-admin.mjs";
-import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from "./site-language.mjs";
+import { adminText } from "/admin-copy.mjs";
+import { initializePricingEditor } from "/pricing-admin.mjs";
+import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from "/site-language.mjs";
 
 const language = readSiteLanguage();
 const translate = (source, values) => adminText(language, source, values);

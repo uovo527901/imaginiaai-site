@@ -1,7 +1,6 @@
 import { defaultVideoDuration, defaultVideoRatio, studioVideoDurations, studioVideoModels, studioVideoSizes } from "./kling/models.mjs";
-import { happyWanCardId } from "./happywan-prime-studio.mjs";
-import { nanoBananaCardId } from "./nano-banana-studio.mjs";
-import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
+import { createHomeSampleCards } from "./home-sample-cards.mjs";
+import { copyCatalog } from "./site-language.mjs";
 
 const copy = copyCatalog(`
 상상이 영화가 되다|Imagination becomes cinema|想像が映画になる|让想象成为电影|L’imagination devient cinéma
@@ -29,16 +28,6 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.|Plan your scene and camera motion in the existing 3D Previs.|既存の3D Previsでシーンとカメラの動きを設計しましょう。|在现有的 3D Previs 中设计场景和镜头运动。|Préparez votre scène et les mouvements de caméra dans 3D Previs.
 `, "ko");
 
-const cards = [
-  ["Seedance 2.5", "/hero-media/robot-battle.webp", "/seedance/"],
-  ["Kling Studio", "/academy/media/city.webp", "/kling/"],
-  ["HappyWan Prime", "/academy/media/room.webp", `#${happyWanCardId}`],
-  ["Magi-2", "/academy/media/coast.webp", "/kling/?model=magi-2#model-select"],
-  ["Nano Banana 3", "/academy/media/portrait.webp", `#${nanoBananaCardId}`],
-  ["Gallery", "/academy/media/hills.webp", "#gallery"],
-  ["Academy", "/academy/media/camera.webp", "/academy/"],
-];
-
 const categories = [
   ["image", "AI 이미지", "M3 5h18v14H3z M3 15l5-5 6 6 3-3 4 4 M16 9h.01"],
   ["video", "AI 동영상", "M3 5h18v14H3z M10 9l5 3-5 3z"],
@@ -50,6 +39,7 @@ const categories = [
 const availableCategories = ["image", "video", "model"];
 
 export function createHomeScreens(React, jsx, jsxs, SeedreamControls) {
+  const HomeSampleCards = createHomeSampleCards(React, jsx, jsxs);
   function icon(path, size = 18) {
     return jsx("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
       strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, children: jsx("path", { d: path }) });
@@ -57,7 +47,7 @@ export function createHomeScreens(React, jsx, jsxs, SeedreamControls) {
 
   const getText = (language, translated) => (label, values) => translated?.[label] ?? copy(language, label, values);
 
-  function HomeLanding({ sectionRef, language, linkLanguage, translated }) {
+  function HomeLanding({ sectionRef, language, linkLanguage, translated, admin, refreshAccess }) {
     const text = getText(language, translated);
     return jsxs("section", { className: "home-landing", ref: sectionRef, "aria-labelledby": "home-landing-title", children: [
       jsxs("div", { className: "home-landing-intro", children: [
@@ -73,20 +63,7 @@ export function createHomeScreens(React, jsx, jsxs, SeedreamControls) {
           jsxs("a", { className: "home-create-secondary", href: "#create", children: [icon(categories[1][2]), text("AI 동영상")] }),
         ] }),
       ] }),
-      jsx("ul", { className: "home-landing-cards", "aria-label": text("제작 기능"), children: cards.map(([label, image, destination]) => {
-        const inPage = destination.startsWith("#");
-        return jsx("li", { children: jsxs("a", {
-          href: inPage ? destination : siteLanguageUrl(destination, linkLanguage),
-          onClick: inPage ? () => {
-            const target = document.getElementById(destination.slice(1));
-            if (target instanceof HTMLDetailsElement) target.open = true;
-          } : undefined,
-          children: [
-            jsx("img", { src: image, alt: "", decoding: "async" }),
-            jsx("h2", { lang: "en", children: label }),
-          ],
-        }) }, label);
-      }) }),
+      jsx(HomeSampleCards, { language, linkLanguage, label: text("제작 기능"), admin, refreshAccess }),
     ] });
   }
 
