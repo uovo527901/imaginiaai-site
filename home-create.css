@@ -328,7 +328,8 @@
 .home-create-result,
 .home-create-native,
 .home-create-tool-panel:not([hidden]) {
-  padding: clamp(.7rem, 2vw, 1.15rem);
+  --create-panel-padding: clamp(.7rem, 2vw, 1.15rem);
+  padding: var(--create-panel-padding);
   border: 1px solid var(--create-line);
   border-radius: 1rem;
   background: var(--create-panel);
@@ -339,9 +340,11 @@
 }
 
 .home-create-composer textarea {
+  --create-prompt-inset: calc(var(--create-panel-padding) + 1px);
   display: block;
-  width: 100%;
+  width: calc(100% + 2 * var(--create-prompt-inset));
   min-height: 8rem;
+  margin-inline: calc(-1 * var(--create-prompt-inset));
   padding: .35rem;
   outline: none;
   background: transparent;
