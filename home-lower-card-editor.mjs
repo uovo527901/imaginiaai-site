@@ -1,0 +1,229 @@
+import { showcaseSessionEvent } from "./home-academy-config.mjs";
+import { lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
+import { copyCatalog } from "./site-language.mjs";
+import { imageTypes, isPhotoUpload, prepareStudioPhoto, watchVideoAccess } from "./video-studio.mjs";
+
+const copy = copyCatalog(`
+바꾸기|Edit|編集|编辑|Modifier
+사진올리기|Upload photo|写真をアップロード|上传照片|Téléverser une photo
+저장|Save|保存|保存|Enregistrer
+삭제|Delete|削除|删除|Supprimer
+제목|Title|タイトル|标题|Titre
+설명|Description|説明|说明|Description
+{title} 편집|Edit {title}|{title}を編集|编辑{title}|Modifier {title}
+{title} 복원|Restore {title}|{title}を復元|恢复{title}|Restaurer {title}
+홈에서 {title} 카드를 삭제할까요?|Remove the {title} card from the homepage?|ホームから{title}カードを削除しますか？|从首页删除{title}卡片？|Retirer la carte {title} de l’accueil ?
+저장했습니다.|Changes saved.|保存しました。|已保存。|Modifications enregistrées.
+카드를 삭제했습니다.|Card removed.|カードを削除しました。|卡片已删除。|Carte retirée.
+카드를 복원했습니다.|Card restored.|カードを復元しました。|卡片已恢复。|Carte restaurée.
+변경을 저장하지 못했습니다. 다시 시도해 주세요.|Could not save your changes. Try again.|変更を保存できませんでした。もう一度お試しください。|无法保存修改，请重试。|Impossible d’enregistrer vos modifications. Réessayez.
+카드 편집 정보를 불러오지 못했습니다. 페이지를 새로고침해 주세요.|Could not load card settings. Refresh the page.|カード設定を読み込めませんでした。ページを再読み込みしてください。|无法加载卡片设置，请刷新页面。|Impossible de charger les réglages des cartes. Actualisez la page.
+10MB 이하의 JPEG, PNG 또는 WebP 사진을 선택해 주세요.|Choose a JPEG, PNG, or WebP photo up to 10 MB.|10MB以下のJPEG、PNG、WebP写真を選んでください。|请选择不超过 10 MB 的 JPEG、PNG 或 WebP 照片。|Choisissez une photo JPEG, PNG ou WebP de 10 Mo maximum.
+사진을 열 수 없습니다. 다른 사진을 선택해 주세요.|Could not open the photo. Choose another one.|写真を開けませんでした。別の写真を選んでください。|无法打开照片，请选择其他照片。|Impossible d’ouvrir la photo. Choisissez-en une autre.
+`, "ko");
+
+export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, jsxs) {
+  function CardEditor({ id, title, description, text, enabled, change }) {
+    const [editing, setEditing] = useState(false);
+    const [titleDraft, setTitleDraft] = useState(null);
+    const [descriptionDraft, setDescriptionDraft] = useState(null);
+    const [photo, setPhoto] = useState(null);
+    const [preview, setPreview] = useState(null);
+    const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
+    const fileInput = useRef(null);
+    const titleInput = useRef(null);
+
+    useEffect(() => {
+      if (!photo) return setPreview(null);
+      const url = URL.createObjectURL(photo);
+      setPreview(url);
+      return () => URL.revokeObjectURL(url);
+    }, [photo]);
+
+    useEffect(() => {
+      if (editing) titleInput.current?.focus();
+    }, [editing]);
+
+    const newTitle = titleDraft?.trim();
+    const newDescription = descriptionDraft?.trim();
+    const titleChanged = newTitle !== undefined && newTitle !== title;
+    const descriptionChanged = newDescription !== undefined && newDescription !== description;
+    const canSave = enabled && (photo || titleChanged || descriptionChanged) && (!titleChanged || Boolean(newTitle));
+
+    async function save(event) {
+      event.preventDefault();
+      if (!canSave) return;
+      setError("");
+      setNotice("");
+      const result = await change("save", id, async form => {
+        if (titleChanged) form.set("title", newTitle);
+        if (descriptionChanged) form.set("description", newDescription);
+        if (!photo) return true;
+        const prepared = await prepareStudioPhoto(photo, lowerCardPhotoLimit, 1600).catch(() => null);
+        if (!prepared) {
+          setError("사진을 열 수 없습니다. 다른 사진을 선택해 주세요.");
+          return false;
+        }
+        form.set("photo", prepared.blob, "home-card-photo");
+        return true;
+      });
+      if (result === "error") setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
+      if (result !== "saved") return;
+      setEditing(false);
+      setTitleDraft(null);
+      setDescriptionDraft(null);
+      setPhoto(null);
+      setNotice("저장했습니다.");
+    }
+
+    return jsxs("form", { className: "home-academy-edit home-lower-card-edit", "aria-label": text("{title} 편집", { title }), onSubmit: save, children: [
+      editing && jsxs("label", { children: [text("제목"), jsx("input", {
+        ref: titleInput, required: true, maxLength: lowerCardTitleLimit, value: titleDraft ?? title,
+        onChange: event => setTitleDraft(event.target.value), disabled: !enabled,
+      })] }),
+      editing && description !== undefined && jsxs("label", { children: [text("설명"), jsx("textarea", {
+        rows: 3, maxLength: lowerCardDescriptionLimit, value: descriptionDraft ?? description,
+        onChange: event => setDescriptionDraft(event.target.value), disabled: !enabled,
+      })] }),
+      preview && jsx("img", { className: "home-lower-card-photo", src: preview, alt: "", onError: () => {
+        setPhoto(null);
+        setError("사진을 열 수 없습니다. 다른 사진을 선택해 주세요.");
+      } }),
+      jsx("input", { ref: fileInput, type: "file", accept: imageTypes.join(","), hidden: true, onChange: event => {
+        const selected = event.target.files[0];
+        event.target.value = "";
+        if (!selected) return;
+        setNotice("");
+        if (!isPhotoUpload(selected)) {
+          setError("10MB 이하의 JPEG, PNG 또는 WebP 사진을 선택해 주세요.");
+          return;
+        }
+        setError("");
+        setPhoto(selected);
+      } }),
+      jsxs("div", { className: "home-academy-edit-buttons", children: [
+        jsx("button", { type: "button", disabled: !enabled, "aria-expanded": editing, onClick: () => setEditing(!editing), children: text("바꾸기") }),
+        jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: text("사진올리기") }),
+        jsx("button", { type: "submit", disabled: !canSave, children: text("저장") }),
+        jsx("button", { type: "button", disabled: !enabled, onClick: async () => {
+          if (!window.confirm(text("홈에서 {title} 카드를 삭제할까요?", { title }))) return;
+          const result = await change("delete", id, form => form.set("label", title.trim().slice(0, lowerCardTitleLimit)));
+          if (result === "error") setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
+        }, children: text("삭제") }),
+      ] }),
+      error && jsx("p", { role: "alert", children: text(error) }),
+      notice && jsx("span", { role: "status", children: text(notice) }),
+    ] });
+  }
+
+  function CardPhoto({ photo }) {
+    const [failed, setFailed] = useState(false);
+    return failed ? null : jsx("img", { className: "home-lower-card-photo", src: photo, alt: "", loading: "lazy", onError: () => setFailed(true) });
+  }
+
+  return function useHomeLowerCards(language) {
+    const [overrides, setOverrides] = useState(new Map());
+    const [loadState, setLoadState] = useState("loading");
+    const [admin, setAdmin] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [status, setStatus] = useState("");
+    const requestNumber = useRef(0);
+    const verified = useRef(false);
+    const saving = useRef(false);
+    const text = (phrase, values) => copy(language, phrase, values);
+
+    useEffect(() => {
+      const controller = new AbortController();
+      setLoadState("loading");
+      fetch(lowerCardEndpoint, { signal: controller.signal }).then(async response => {
+        if (!response.ok) throw new Error();
+        const { overrides } = await response.json();
+        if (!controller.signal.aborted) {
+          setOverrides(new Map(overrides.map(card => [card.id, card])));
+          setLoadState("ready");
+        }
+      }).catch(() => {
+        if (!controller.signal.aborted) setLoadState("failed");
+      });
+      return () => controller.abort();
+    }, [admin]);
+
+    useEffect(() => {
+      async function refresh() {
+        const request = ++requestNumber.current;
+        const active = await fetch(`${lowerCardEndpoint}?session`, { cache: "no-store", signal: AbortSignal.timeout(8000) })
+          .then(async response => response.ok && (await response.json()).admin === true).catch(() => false);
+        if (request !== requestNumber.current) return;
+        verified.current = active;
+        setAdmin(active);
+      }
+      void refresh();
+      const stop = watchVideoAccess(refresh, () => verified.current);
+      window.addEventListener(showcaseSessionEvent, refresh);
+      return () => {
+        requestNumber.current++;
+        window.removeEventListener(showcaseSessionEvent, refresh);
+        stop();
+      };
+    }, []);
+
+    const enabled = admin && !busy && loadState === "ready";
+    async function change(action, id, fill) {
+      if (!enabled || !verified.current || saving.current) return "cancelled";
+      saving.current = true;
+      setBusy(true);
+      setStatus("");
+      try {
+        const form = new FormData();
+        form.set("action", action);
+        form.set("id", id);
+        if (await fill?.(form) === false || !verified.current) return "cancelled";
+        const response = await fetch(lowerCardEndpoint, { method: "PUT", body: form });
+        if (response.status === 401) {
+          requestNumber.current++;
+          verified.current = false;
+          setAdmin(false);
+        }
+        if (!response.ok) return "error";
+        const { card } = await response.json();
+        setOverrides(previous => new Map(previous).set(card.id, card));
+        if (action === "delete") setStatus("카드를 삭제했습니다.");
+        if (action === "restore") setStatus("카드를 복원했습니다.");
+        return "saved";
+      } catch {
+        return "error";
+      } finally {
+        saving.current = false;
+        setBusy(false);
+      }
+    }
+
+    function content(id, defaults) {
+      const override = overrides.get(id);
+      const title = override?.title ?? defaults.title;
+      const description = override?.description ?? defaults.description;
+      const photo = override?.photo && `${lowerCardEndpoint}?image=${encodeURIComponent(override.photo)}`;
+      return { title, description, photo };
+    }
+
+    function present(id, defaults, render) {
+      if (overrides.get(id)?.hidden) return null;
+      const { title, description, photo } = content(id, defaults);
+      const editor = admin && jsx(CardEditor, { id, title, description, text, enabled, change });
+      return render({ title, description, photo, editor, image: photo && jsx(CardPhoto, { photo }, photo) });
+    }
+
+    const hidden = [...overrides.values()].filter(card => card.hidden);
+    const feedback = admin && (hidden.length > 0 || status || loadState === "failed") && jsxs("div", {
+      className: "home-academy-edit-feedback home-lower-card-feedback", children: [
+        jsx("span", { role: "status", children: text(loadState === "failed" ? "카드 편집 정보를 불러오지 못했습니다. 페이지를 새로고침해 주세요." : status) }),
+        ...hidden.map(card => jsx("button", { type: "button", disabled: !enabled, onClick: async () => {
+          if (await change("restore", card.id) === "error") setStatus("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
+        }, children: text("{title} 복원", { title: card.title ?? card.label ?? card.id }) }, card.id)),
+      ],
+    });
+
+    return { content, present, feedback, hidden: id => overrides.get(id)?.hidden === true };
+  };
+}

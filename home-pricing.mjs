@@ -13,7 +13,7 @@ export function scrollToPricing(event) {
 }
 
 export function createHomePricing({ useEffect, useRef, useState }, jsx, jsxs) {
-  return function HomePricing({ language, adminUrl }) {
+  return function HomePricing({ language, adminUrl, lowerCards }) {
     const [period, setPeriod] = useState("monthly");
     const [pricing, setPricing] = useState(defaultPricing);
     const [status, setStatus] = useState("loading");
@@ -40,6 +40,7 @@ export function createHomePricing({ useEffect, useRef, useState }, jsx, jsxs) {
     const unitCurrency = new Intl.NumberFormat(language, { style: "currency", currency: pricing.currency, maximumFractionDigits: 4 });
     const format = (amount, formatter) => amount === null ? "—" : formatter.format(amount);
     const notice = status === "loading" ? "Loading pricing…" : status === "unavailable" ? "Live pricing is unavailable. Showing examples." : "";
+    const plans = Object.entries(pricingTiers).filter(([tier]) => !lowerCards.hidden(`plan:${tier}`));
 
     return jsx("section", { id: "pricing", ref: section, tabIndex: -1, className: "home-pricing", "aria-labelledby": "pricing-heading", children:
       jsxs("div", { className: "home-pricing-inner", children: [
@@ -58,8 +59,8 @@ export function createHomePricing({ useEffect, useRef, useState }, jsx, jsxs) {
             }, key)),
           }),
         ] }),
-        jsx("div", { className: "home-pricing-grid", "aria-busy": status === "loading", children:
-          Object.entries(pricingTiers).map(([tier, name]) => {
+        plans.length > 0 && jsx("div", { className: "home-pricing-grid", "aria-busy": status === "loading", children:
+          plans.map(([tier, name]) => {
             const plan = pricing.plans[tier];
             const offer = plan.periods[period];
             const perCredit = offer.monthlyPrice !== null && offer.credits > 0 ? offer.monthlyPrice / offer.credits : null;
@@ -70,10 +71,12 @@ export function createHomePricing({ useEffect, useRef, useState }, jsx, jsxs) {
               [pricingMetrics.videos, format(offer.videos, number)],
               ["Per credit", format(perCredit, unitCurrency)],
             ];
-            return jsxs("article", { className: "home-pricing-card", "data-tier": tier, "aria-labelledby": `pricing-${tier}`, children: [
+            return lowerCards.present(`plan:${tier}`, { title: name, description: plan.description }, ({ title, description, image, editor }) => jsxs("article", {
+              className: "home-pricing-card", "data-tier": tier, "aria-labelledby": `pricing-${tier}`, children: [
               jsxs("div", { className: "home-pricing-plan", children: [
-                jsx("h3", { id: `pricing-${tier}`, lang: "en", children: name }),
-                plan.description && jsx("p", { children: plan.description }),
+                image,
+                jsx("h3", { id: `pricing-${tier}`, lang: title === name ? "en" : undefined, children: title }),
+                description && jsx("p", { children: description }),
               ] }),
               jsxs("div", { className: "home-pricing-rate", children: [
                 jsx("strong", { children: format(offer.monthlyPrice, currency) }),
@@ -91,7 +94,8 @@ export function createHomePricing({ useEffect, useRef, useState }, jsx, jsxs) {
                   jsx("span", { className: "sr-only", children: `: ${text(included ? "Included" : "Not included")}` }),
                 ] }, feature);
               }) }),
-            ] }, tier);
+              editor,
+            ] }, tier));
           }),
         }),
         jsxs("footer", { className: "home-pricing-footer", children: [
