@@ -1,6 +1,7 @@
-import { defaultVideoDuration, defaultVideoRatio, studioVideoDurations, studioVideoModels, studioVideoSizes } from "./kling/models.mjs";
+import { defaultVideoDuration, defaultVideoRatio, extendedHomeDuration, homeVideoDurations, homeVideoParts, homeVideoResolutions, magiModel, studioVideoModels, studioVideoSizes } from "./kling/models.mjs";
 import { createHomeSampleCards } from "./home-sample-cards.mjs";
-import { copyCatalog } from "./site-language.mjs";
+import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
+import { accessMessage, canGenerateVideo, extendedVideoPolling, imageTypes, isPhotoUpload, loadVideoAccess, prepareStudioPhoto, queueStudioVideo, videoErrorMessage, waitForVideo } from "./video-studio.mjs";
 
 const copy = copyCatalog(`
 상상이 영화가 되다|Imagination becomes cinema|想像が映画になる|让想象成为电影|L’imagination devient cinéma
@@ -11,14 +12,15 @@ AI 오디오|AI Audio|AIオーディオ|AI 音频|Audio IA
 AI 음악|AI Music|AI音楽|AI 音乐|Musique IA
 AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 3D 모델|3D Model|3Dモデル|3D 模型|Modèle 3D
-캔버스|Canvas|キャンバス|画布|Canvas
 제작 기능|Creative tools|制作ツール|创作工具|Outils de création
-홈으로|Back to home|ホームへ|返回首页|Retour à l’accueil
 상상하는 무엇이든 만들어 보세요|Create anything you imagine|想像したものを何でも作ろう|创造你能想象的一切|Créez tout ce que vous imaginez
-생성|Generate|生成|生成|Générer
 생성 유형|Generation type|生成タイプ|生成类型|Type de création
 준비 중|Coming soon|準備中|即将推出|Bientôt disponible
-만들고 싶은 장면을 설명해 주세요.|Describe the scene you want to create.|作りたいシーンを説明してください。|描述你想创作的场景。|Décrivez la scène que vous voulez créer.
+동영상을 설명하거나 기호를 사용하여 요소를 멘션하세요|Describe your video or use symbols to mention elements|動画を説明するか、記号で要素に言及してください|描述视频，或使用符号提及元素|Décrivez la vidéo ou utilisez des symboles pour mentionner des éléments
+사진 올리기|Upload photo|写真をアップロード|上传照片|Importer une photo
+사진 제거|Remove photo|写真を削除|移除照片|Retirer la photo
+이 모델은 사진이 필요합니다.|This model requires a photo.|このモデルには写真が必要です。|此模型需要照片。|Ce modèle nécessite une photo.
+이 모델은 현재 사용할 수 없습니다.|This model is currently unavailable.|このモデルは現在利用できません。|此模型暂不可用。|Ce modèle est actuellement indisponible.
 해상도|Resolution|解像度|分辨率|Résolution
 {count} 크레딧|{count} credits|{count}クレジット|{count} 积分|{count} crédits
 모델 기준 크레딧 · 무료 생성 횟수 별도|Model credit estimate · Free attempts tracked separately|モデルのクレジット目安・無料生成回数は別|模型积分估算 · 免费次数单独计算|Estimation des crédits du modèle · Essais gratuits décomptés séparément
@@ -26,6 +28,19 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 생성한 동영상|Generated video|生成した動画|生成的视频|Vidéo générée
 3D Previs 열기|Open 3D Previs|3D Previsを開く|打开 3D Previs|Ouvrir 3D Previs
 기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.|Plan your scene and camera motion in the existing 3D Previs.|既存の3D Previsでシーンとカメラの動きを設計しましょう。|在现有的 3D Previs 中设计场景和镜头运动。|Préparez votre scène et les mouvements de caméra dans 3D Previs.
+동영상 더빙 열기|Open video dubbing|動画の吹き替えを開く|打开视频配音|Ouvrir le doublage vidéo
+동영상에 다른 언어의 음성을 입혀 보세요.|Dub a video in another language.|動画に別の言語の音声を付けましょう。|为视频添加其他语言的配音。|Doublez une vidéo dans une autre langue.
+립싱크 열기|Open lip sync|リップシンクを開く|打开口型同步|Ouvrir la synchronisation labiale
+업로드한 영상의 입 모양을 오디오에 맞춰 보세요.|Match lip movement in an uploaded video to your audio.|アップロードした動画の口の動きを音声に合わせましょう。|让上传视频的口型与音频匹配。|Synchronisez les lèvres d’une vidéo importée avec votre audio.
+음악 생성 기능은 아직 제공되지 않습니다.|Music generation is not available yet.|音楽生成はまだ利用できません。|音乐生成功能尚未开放。|La génération de musique n’est pas encore disponible.
+마케팅 스튜디오|Marketing Studio|マーケティングスタジオ|营销工作室|Studio marketing
+스마트 편집|Smart Edit|スマート編集|智能编辑|Montage intelligent
+동영상 다시 만들기|Remake Video|動画を作り直す|重制视频|Recréer la vidéo
+세그먼트 편집|Segment Edit|セグメント編集|片段编辑|Montage par segment
+광고 영상 가이드|Ad video guide|広告動画ガイド|广告视频指南|Guide de la vidéo publicitaire
+Smart Shot 만들기|Create a Smart Shot|Smart Shot を作成|创建 Smart Shot|Créer un Smart Shot
+기존 영상의 스타일 바꾸기|Restyle an existing video|既存の動画のスタイルを変更|修改现有视频风格|Modifier le style d’une vidéo existante
+장면별 스토리보드 가이드|Scene-by-scene storyboard guide|シーン別の絵コンテガイド|逐场分镜指南|Guide du storyboard scène par scène
 `, "ko");
 
 const categories = [
@@ -36,9 +51,27 @@ const categories = [
   ["avatar", "AI 아바타", "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1"],
   ["model", "3D 모델", "M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"],
 ];
-const availableCategories = ["image", "video", "model"];
+const nanoBananaModel = "nano-banana-3";
+const happyWanModel = "happywan-prime";
+const videoChoices = [
+  ["seedance-2.5", "Seedance 2.5"], ["kling-4", "Kling Studio"], [happyWanModel, "HappyWan Prime"],
+  [magiModel, "Magi-2"], [nanoBananaModel, "Nano Banana 3"],
+];
+const imageChoices = [["seedream", "Seedream 5.5"], [nanoBananaModel, "Nano Banana 3"]];
+const toolCards = [
+  ["마케팅 스튜디오", "광고 영상 가이드", "/academy/guide/?topic=ad-video", "M3 11v3h4l7 4V7l-7 4H3z M7 14l2 5h3l-2-4 M17 10l3-2m-3 8 3 2"],
+  ["스마트 편집", "Smart Shot 만들기", "/academy/tools/?tool=smart-shot", "M4 20 17 7m-4 4 4 4 M9 3v4M7 5h4m8 9v6m-3-3h6"],
+  ["동영상 다시 만들기", "기존 영상의 스타일 바꾸기", "#mode-nav", "M19 10a7 7 0 1 0 0 5m0-11v6h-6 M10 9l5 3-5 3z"],
+  ["세그먼트 편집", "장면별 스토리보드 가이드", "/academy/guide/?topic=smart-shot", "M3 5h18v14H3z M9 5v14m6-14v14 M3 9h18m-18 6h18"],
+];
+const toolPanels = {
+  audio: ["동영상에 다른 언어의 음성을 입혀 보세요.", "동영상 더빙 열기", "/academy/tools/?tool=dub-video"],
+  music: ["음악 생성 기능은 아직 제공되지 않습니다."],
+  avatar: ["업로드한 영상의 입 모양을 오디오에 맞춰 보세요.", "립싱크 열기", "/academy/tools/?tool=lip-sync"],
+  model: ["기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.", "3D Previs 열기", "/kling/previs/"],
+};
 
-export function createHomeScreens(React, jsx, jsxs, SeedreamControls) {
+export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBananaCard, HappyWanCard }) {
   const HomeSampleCards = createHomeSampleCards(React, jsx, jsxs);
   function icon(path, size = 18) {
     return jsx("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
@@ -47,7 +80,7 @@ export function createHomeScreens(React, jsx, jsxs, SeedreamControls) {
 
   const getText = (language, translated) => (label, values) => translated?.[label] ?? copy(language, label, values);
 
-  function HomeLanding({ sectionRef, language, linkLanguage, translated, admin, refreshAccess }) {
+  function HomeLanding({ sectionRef, language, linkLanguage, translated, admin, refreshAccess, composer }) {
     const text = getText(language, translated);
     return jsxs("section", { className: "home-landing", ref: sectionRef, "aria-labelledby": "home-landing-title", children: [
       jsxs("div", { className: "home-landing-intro", children: [
@@ -63,98 +96,201 @@ export function createHomeScreens(React, jsx, jsxs, SeedreamControls) {
           jsxs("a", { className: "home-create-secondary", href: "#create", children: [icon(categories[1][2]), text("AI 동영상")] }),
         ] }),
       ] }),
+      composer,
       jsx(HomeSampleCards, { language, linkLanguage, label: text("제작 기능"), admin, refreshAccess }),
     ] });
   }
 
-  function HomeCreate({ active, headingRef, language, translated, video, imageStudio, previsHref }) {
+  function HomeCreate({ language, linkLanguage, translated, video, imageStudio, onAnimateNano, onRestyle }) {
     const text = getText(language, translated);
     const [prompt, setPrompt] = React.useState("");
     const [category, setCategory] = React.useState("video");
-    const model = studioVideoModels.find(option => option.id === video.model);
-    const resolution = model?.settings.resolution;
-    const durations = model?.durations ?? studioVideoDurations;
+    const [extraModel, setExtraModel] = React.useState(null);
+    const [imageModel, setImageModel] = React.useState("seedream");
+    const [photo, setPhoto] = React.useState(null);
+    const [error, setError] = React.useState("");
+    const [submitting, setSubmitting] = React.useState(false);
+    const [magiAccess, setMagiAccess] = React.useState(null);
+    const [magiStatus, setMagiStatus] = React.useState("");
+    const [magiResult, setMagiResult] = React.useState(null);
+    const [extended, setExtended] = React.useState(false);
+    const [selectedResolution, setSelectedResolution] = React.useState(null);
+    const tabs = React.useRef(null);
+    const fileInput = React.useRef(null);
+    const selectedModel = extraModel ?? video.model;
+    const isMagi = selectedModel === magiModel;
+    const isHappyWan = selectedModel === happyWanModel;
+    const model = studioVideoModels.find(option => option.id === selectedModel);
+    const resolution = selectedResolution ?? model?.settings.resolution ?? homeVideoResolutions[0];
+    const duration = extended ? extendedHomeDuration : video.duration ?? defaultVideoDuration;
+    const credits = model?.credits * (extended ? homeVideoParts.length : 1);
+    const busy = submitting || video.busy;
+    const magiAvailable = magiAccess?.models?.includes(magiModel);
+    const canSubmit = !!prompt.trim() && !busy && (isMagi ? !!photo && magiAvailable && canGenerateVideo(magiAccess) : video.canGenerate);
+    const status = isMagi ? video.text(magiStatus || (magiAccess?.available && !magiAvailable ? text("이 모델은 현재 사용할 수 없습니다.") : accessMessage(magiAccess)), { count: magiAccess?.remaining }) : video.status || video.accessMessage;
+    const generationError = error ? video.text(error) : !isMagi && video.error;
+    const visibleError = generationError !== video.text("이 모델은 유료 전용입니다.") && generationError;
+    const result = isMagi ? magiResult : video.result;
+    const promptPlaceholder = text("동영상을 설명하거나 기호를 사용하여 요소를 멘션하세요");
+    const hrefFor = href => siteLanguageUrl(href, linkLanguage);
 
     React.useEffect(() => {
-      if (!active) setCategory("video");
-    }, [active]);
+      if (!isMagi) return;
+      let canceled = false;
+      const load = async () => {
+        const access = await loadVideoAccess(true);
+        if (!canceled) setMagiAccess(access);
+      };
+      void load();
+      window.addEventListener("focus", load);
+      return () => {
+        canceled = true;
+        window.removeEventListener("focus", load);
+      };
+    }, [isMagi, imageStudio.admin]);
 
     function navigateCategories(event) {
-      const index = availableCategories.indexOf(category);
-      const last = availableCategories.length - 1;
+      const index = categories.findIndex(([type]) => type === category);
+      const last = categories.length - 1;
       const nextIndex = { ArrowLeft: (index + last) % (last + 1), ArrowRight: (index + 1) % (last + 1), Home: 0, End: last }[event.key];
       if (nextIndex === undefined) return;
       event.preventDefault();
-      const next = availableCategories[nextIndex];
+      const [next] = categories[nextIndex];
       setCategory(next);
       event.currentTarget.querySelector(`#home-create-tab-${next}`).focus();
     }
 
-    function submit(event) {
-      event.preventDefault();
-      if (!prompt.trim() || !video.canGenerate || video.busy) return;
-      video.generate(prompt.trim());
+    function pickVideo(modelId) {
+      setError("");
+      if (modelId === nanoBananaModel) {
+        setImageModel(modelId);
+        setCategory("image");
+        tabs.current.querySelector("#home-create-tab-image").focus();
+      } else if (modelId === magiModel || modelId === happyWanModel) {
+        setExtraModel(modelId);
+      } else {
+        setExtraModel(null);
+        video.setModel(modelId);
+      }
     }
 
-    return jsxs("section", { id: "create", className: "home-create-screen", hidden: !active, "aria-labelledby": "home-create-title", children: [
-      jsxs("a", { className: "home-create-back", href: "#top", children: [icon("M19 12H5m6-6-6 6 6 6"), text("홈으로")] }),
-      jsxs("div", { className: "home-create-inner", children: [
-        jsx("h1", { id: "home-create-title", ref: headingRef, tabIndex: -1, children: text("상상하는 무엇이든 만들어 보세요") }),
-        jsxs("div", { className: "home-create-workspace", children: [
-          jsxs("div", { className: "home-create-switch", role: "group", "aria-label": text("제작 기능"), children: [
-            jsx("span", { children: text("생성") }),
-            jsxs("button", { type: "button", disabled: true, children: [text("캔버스"), jsx("small", { children: text("준비 중") })] }),
-          ] }),
-          jsx("div", { className: "home-create-tabs", role: "tablist", "aria-label": text("생성 유형"), onKeyDown: navigateCategories,
-            children: categories.map(([type, label, path]) => {
-              const ready = availableCategories.includes(type);
-              return jsxs("button", { id: `home-create-tab-${type}`, type: "button", role: "tab", tabIndex: category === type ? 0 : -1,
-                disabled: !ready,
-                "aria-selected": category === type, "aria-controls": ready ? `home-create-panel-${type}` : undefined,
-                onClick: () => setCategory(type), children: [icon(path), text(label), !ready && jsx("small", { children: text("준비 중") })],
-              }, type);
-            }) }),
-          jsxs("div", { id: "home-create-panel-video", role: "tabpanel", "aria-labelledby": "home-create-tab-video", hidden: category !== "video", children: [
+    function pickPhoto(event) {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = "";
+      if (!file) return;
+      const valid = isPhotoUpload(file);
+      setPhoto(valid ? file : null);
+      setError(valid ? "" : videoErrorMessage({ code: "image" }));
+    }
+
+    async function submit(event) {
+      event.preventDefault();
+      if (!canSubmit) return;
+      setError("");
+      setSubmitting(true);
+      try {
+        const source = photo && await prepareStudioPhoto(photo);
+        if (!isMagi) {
+          await video.generate(prompt.trim(), source && { file: source.blob, name: photo.name }, duration, resolution);
+          return;
+        }
+        setMagiResult(null);
+        const started = Date.now();
+        const job = await queueStudioVideo({ model: magiModel, duration, ratio: video.ratio, resolution }, source.blob, prompt.trim(), setMagiStatus);
+        const generated = await waitForVideo(job, setMagiStatus, started, extended ? extendedVideoPolling : { timeoutMs: 20 * 60_000, intervalMs: 10_000 });
+        setMagiResult({ videoUrl: generated.url });
+      } catch (failure) {
+        setError(videoErrorMessage(failure));
+      } finally {
+        setSubmitting(false);
+        if (isMagi) {
+          setMagiStatus("");
+          void loadVideoAccess(true).then(setMagiAccess);
+        }
+      }
+    }
+
+    const modelPicker = (choices, selected, onSelect) => jsx("div", { className: "home-create-models", role: "group", "aria-label": video.text("모델 선택"),
+      children: choices.map(([id, name]) => jsx("button", { type: "button", lang: "en", "aria-pressed": selected === id, disabled: busy,
+        onClick: () => onSelect(id), children: name }, id)),
+    });
+
+    return jsxs("section", { id: "create", className: "home-create-screen", tabIndex: -1, "aria-labelledby": "home-create-title", children: [
+      jsx("h2", { id: "home-create-title", children: text("상상하는 무엇이든 만들어 보세요") }),
+      jsxs("div", { className: "home-create-workspace", children: [
+        jsx("div", { ref: tabs, className: "home-create-tabs", role: "tablist", "aria-label": text("생성 유형"), onKeyDown: navigateCategories,
+          children: categories.map(([type, label, path]) => jsxs("button", { id: `home-create-tab-${type}`, type: "button", role: "tab", tabIndex: category === type ? 0 : -1,
+            "aria-selected": category === type, "aria-controls": `home-create-panel-${type}`,
+            onClick: () => setCategory(type), children: [icon(path), text(label), type === "music" && jsx("small", { children: text("준비 중") })],
+          }, type)),
+        }),
+        jsxs("div", { id: "home-create-panel-video", role: "tabpanel", "aria-labelledby": "home-create-tab-video", hidden: category !== "video", children: [
+          modelPicker(videoChoices, selectedModel, pickVideo),
+          jsx("div", { hidden: !isHappyWan, children: jsx(HappyWanCard, { embedded: true, language, admin: imageStudio.admin, promptPlaceholder }) }),
+          jsxs("div", { hidden: isHappyWan, children: [
             jsxs("form", { className: "home-create-composer", onSubmit: submit, children: [
-              jsx("textarea", { id: "home-create-prompt", "aria-label": video.text("프롬프트"), placeholder: text("만들고 싶은 장면을 설명해 주세요."),
-                value: prompt, onChange: event => setPrompt(event.target.value), rows: 5, required: true, maxLength: 1500, disabled: video.busy }),
+              jsx("textarea", { id: "home-create-prompt", "aria-label": video.text("프롬프트"), placeholder: promptPlaceholder,
+                value: prompt, onChange: event => setPrompt(event.target.value), rows: 5, required: true, maxLength: 1500, disabled: busy }),
+              jsxs("div", { className: "home-create-attachment", children: [
+                jsx("input", { ref: fileInput, type: "file", hidden: true, accept: imageTypes.join(","), onChange: pickPhoto }),
+                jsxs("button", { className: "home-create-secondary", type: "button", disabled: busy,
+                  onClick: () => fileInput.current.click(), children: [icon("M12 5v14M5 12h14"), text("사진 올리기")] }),
+                photo && jsx("span", { children: photo.name }),
+                photo && jsx("button", { className: "home-create-secondary", type: "button", disabled: busy,
+                  onClick: () => { setPhoto(null); setError(""); }, children: text("사진 제거") }),
+                isMagi && !photo && jsx("span", { children: text("이 모델은 사진이 필요합니다.") }),
+              ] }),
               jsxs("div", { className: "home-create-toolbar", children: [
                 jsxs("div", { className: "home-create-settings", children: [
-                  jsx("select", { "aria-label": video.text("모델 선택"), disabled: video.busy, value: video.model, onChange: event => video.setModel(event.target.value),
-                    children: video.models.map(option => jsx("option", { value: option.id, children: option.name }, option.id)) }),
-                  jsx("select", { "aria-label": video.text("영상 비율"), disabled: video.busy, value: video.ratio ?? defaultVideoRatio,
+                  jsx("select", { "aria-label": video.text("영상 비율"), disabled: busy, value: video.ratio ?? defaultVideoRatio,
                     onChange: event => video.setRatio(event.target.value), children: Object.keys(studioVideoSizes).map(ratio => jsx("option", { children: ratio }, ratio)) }),
-                  resolution && jsx("span", { "aria-label": `${text("해상도")} ${resolution.toUpperCase()}`, children: resolution.toUpperCase() }),
-                  jsx("select", { "aria-label": video.text("영상 길이"), disabled: video.busy, value: video.duration ?? defaultVideoDuration,
-                    onChange: event => video.setDuration(Number(event.target.value)), children: durations.map(duration => jsx("option", { value: duration, children: `${duration}s` }, duration)) }),
+                  jsx("select", { "aria-label": text("해상도"), disabled: busy, value: resolution,
+                    onChange: event => setSelectedResolution(event.target.value), children: homeVideoResolutions.map(size => jsx("option", { value: size, children: size.toUpperCase() }, size)) }),
+                  jsx("select", { "aria-label": video.text("영상 길이"), disabled: busy, value: duration,
+                    onChange: event => {
+                      const next = Number(event.target.value);
+                      setExtended(next === extendedHomeDuration);
+                      if (next !== extendedHomeDuration) video.setDuration(next);
+                    }, children: homeVideoDurations.map(length => jsx("option", { value: length, children: `${length}s` }, length)) }),
                 ] }),
                 jsxs("div", { className: "home-create-submit", children: [
-                  model && jsxs("span", { title: text("모델 기준 크레딧 · 무료 생성 횟수 별도"), children: [icon("M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z", 16), text("{count} 크레딧", { count: model.credits })] }),
-                  jsxs("button", { type: "submit", className: "home-create-primary", disabled: !prompt.trim() || video.busy || !video.canGenerate,
+                  model && jsxs("span", { title: text("모델 기준 크레딧 · 무료 생성 횟수 별도"), children: [icon("M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z", 16), text("{count} 크레딧", { count: credits })] }),
+                  jsxs("button", { type: "submit", className: "home-create-primary", disabled: !canSubmit,
                     children: [text("보내기"), icon("M12 19V5m-6 6 6-6 6 6")] }),
                 ] }),
               ] }),
             ] }),
-            jsxs("div", { className: "home-create-status", children: [
-              jsx("p", { role: "status", children: video.status || video.accessMessage }),
-              video.loginHref && jsx("a", { href: video.loginHref, children: video.text("관리자 로그인") }),
-              video.error && jsx("p", { role: "alert", children: video.error }),
+            (status || visibleError) && jsxs("div", { className: "home-create-status", children: [
+              status && jsx("p", { role: "status", children: status }),
+              visibleError && jsx("p", { role: "alert", children: visibleError }),
             ] }),
-            active && category === "video" && video.result?.videoUrl && jsxs("div", { className: "home-create-result", children: [
-              jsx("h2", { children: text("생성한 동영상") }),
-              jsx("video", { src: video.result.videoUrl, controls: true, playsInline: true, preload: "metadata", "aria-label": text("생성한 동영상") }),
-              jsx("button", { type: "button", className: "home-create-secondary", onClick: video.download, children: video.downloadLabel }),
+            result?.videoUrl && jsxs("div", { className: "home-create-result", children: [
+              jsx("h3", { children: text("생성한 동영상") }),
+              jsx("video", { src: result.videoUrl, controls: true, playsInline: true, preload: "metadata", "aria-label": text("생성한 동영상") }),
+              isMagi ? jsx("a", { className: "home-create-secondary", href: result.videoUrl, download: "magi-2.mp4", children: video.downloadLabel }) :
+                jsx("button", { type: "button", className: "home-create-secondary", onClick: video.download, children: video.downloadLabel }),
             ] }),
           ] }),
-          jsx("div", { id: "home-create-panel-image", role: "tabpanel", "aria-labelledby": "home-create-tab-image", hidden: category !== "image",
-            children: jsx(SeedreamControls, { ...imageStudio, idPrefix: "home-create-seedream", language, open: active && category === "image" }) }),
-          jsxs("div", { id: "home-create-panel-model", role: "tabpanel", "aria-labelledby": "home-create-tab-model", hidden: category !== "model",
-            className: "home-create-previs", children: [
-              jsx("p", { children: text("기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.") }),
-              jsxs("a", { className: "home-create-primary", href: previsHref, children: [text("3D Previs 열기"), icon("M5 12h14m-6-6 6 6-6 6")] }),
-            ] }),
         ] }),
+        jsxs("div", { id: "home-create-panel-image", role: "tabpanel", "aria-labelledby": "home-create-tab-image", hidden: category !== "image", children: [
+          modelPicker(imageChoices, imageModel, setImageModel),
+          jsx(SeedreamControls, { ...imageStudio, idPrefix: "home-create-seedream", language, focusOnOpen: false, open: category === "image" && imageModel === "seedream" }),
+          jsx("div", { hidden: imageModel !== nanoBananaModel, children: jsx(NanoBananaCard, { embedded: true, language,
+            admin: imageStudio.admin, canAnimate: imageStudio.canAnimate, onAnimate: onAnimateNano }) }),
+        ] }),
+        ...Object.entries(toolPanels).map(([type, [description, action, href]]) => jsxs("div", {
+          id: `home-create-panel-${type}`, role: "tabpanel", "aria-labelledby": `home-create-tab-${type}`, hidden: category !== type,
+          className: "home-create-tool-panel", tabIndex: 0, children: [
+            jsx("p", { children: text(description) }),
+            action && jsxs("a", { className: "home-create-primary", href: hrefFor(href), children: [text(action), icon("M5 12h14m-6-6 6 6-6 6")] }),
+          ],
+        }, type)),
       ] }),
+      jsx("ul", { className: "home-create-tool-cards", "aria-label": text("제작 기능"), children: toolCards.map(([label, description, href, path]) =>
+        jsx("li", { children: jsxs("a", { href: href === "#mode-nav" ? href : hrefFor(href), onClick: href === "#mode-nav" ? onRestyle : undefined,
+          children: [icon(path, 22), jsx("strong", { children: text(label) }), jsx("span", { children: text(description) })],
+        }) }, label)),
+      }),
     ] });
   }
 

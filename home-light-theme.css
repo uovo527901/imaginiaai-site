@@ -16,13 +16,13 @@ html[data-home-theme="light"] :is([data-safe-area-inset-root], .home-navbar-bran
   color: var(--text);
 }
 
-html[data-home-theme="light"] :is(.home-navbar-shell, .home-navbar-panel, .home-deepl-options, .home-deepl-toggle) {
+html[data-home-theme="light"] .home-navigation-layout { --home-nav-hover: var(--surface2); }
+
+html[data-home-theme="light"] :is(.home-navbar-shell, .home-navbar-panel, .home-deepl-options) {
   border-color: var(--line);
   background: var(--bg);
 }
 
-html[data-home-theme="light"] .home-navbar-actions { border-color: var(--line); }
-html[data-home-theme="light"] .home-navbar-toggle[aria-expanded="true"] { background: var(--surface2); }
 html[data-home-theme="light"] .home-navbar-language select { color-scheme: light; }
 
 html[data-home-theme="light"] .home-navbar-new {
@@ -57,12 +57,18 @@ html[data-home-theme="light"] .home-landing {
   background-image: radial-gradient(ellipse 65% 70% at 50% 13%, #eaf2ff 0%, #f7faff 48%, transparent 83%);
 }
 
-html[data-home-theme="light"] :is(.home-landing-intro h1, .home-create-settings > *) { color: var(--text); }
-html[data-home-theme="light"] :is(.home-landing-intro p, .home-create-submit span, .home-create-switch button:disabled, .home-create-tabs button:disabled) { color: var(--muted); }
+html[data-home-theme="light"] .home-create-screen {
+  --create-panel: var(--surface);
+  --create-control: var(--surface2);
+  --create-icon: var(--light-link);
+}
 
-html[data-home-theme="light"] :is(.home-landing-cards > li, .home-create-composer, .home-create-result, .home-create-previs:not([hidden])) { background: var(--bg); }
-html[data-home-theme="light"] :is(.home-create-switch, .home-create-tabs button, .home-create-settings > *, .home-sample-card-editor :is(input, button)) { background: var(--surface); }
-html[data-home-theme="light"] :is(.home-create-switch > span, .home-create-tabs button[aria-selected="true"]) { background: #e3edff; color: #184988; }
+html[data-home-theme="light"] :is(.home-landing-intro h1, .home-create-settings > *) { color: var(--text); }
+html[data-home-theme="light"] :is(.home-landing-intro p, .home-create-submit span) { color: var(--muted); }
+
+html[data-home-theme="light"] .home-landing-cards > li { background: var(--bg); }
+html[data-home-theme="light"] :is(.home-create-settings > *, .home-sample-card-editor :is(input, button)) { background: var(--surface); }
+html[data-home-theme="light"] .home-create-screen :is(.home-create-tabs button[aria-selected="true"], .home-create-models button[aria-pressed="true"]) { background: #e3edff; color: #184988; }
 html[data-home-theme="light"] .home-create-secondary { background: var(--surface); border-color: var(--line); color: var(--text); }
 html[data-home-theme="light"] .home-create-secondary:hover { background: var(--surface2); }
 html[data-home-theme="light"] .home-sample-card-editor input { color: var(--text); }

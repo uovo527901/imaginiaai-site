@@ -17,7 +17,7 @@ import { jobPattern, providerPattern } from "../lib/video-generation.mjs";
 const exec = promisify(execFile);
 const byteLimit = 150_000_000;
 
-async function downloadVideo(url, path) {
+export async function downloadVideo(url, path) {
   const signal = AbortSignal.timeout(45_000);
   const response = await fetch(url, { redirect: "error", signal });
   if (!response.ok || !response.body || Number(response.headers.get("content-length")) > byteLimit) throw new Error("Download failed");
@@ -41,7 +41,7 @@ export async function normalizeMagiVideo(input, output) {
   ], { timeout: 180_000, maxBuffer: 128_000 });
 }
 
-async function publishVideo(path) {
+export async function publishVideo(path) {
   const id = `${Date.now()}-${randomUUID()}`;
   const store = toolStore();
   const file = await open(path, "r");
@@ -77,7 +77,7 @@ export default async function normalizeMagi(request) {
   if (!key) return;
   const { sql } = getDatabase();
   const [candidate] = await sql`SELECT provider_id FROM imaginia_video_jobs WHERE id = ${jobId} AND model = 'magi-2'
-    AND result_id IS NULL AND NOT composition_failed
+    AND continuation IS NULL AND result_id IS NULL AND NOT composition_failed
     AND (composition_started_at IS NULL OR composition_started_at < now() - interval '5 minutes')`;
   if (typeof candidate?.provider_id !== "string" || !providerPattern.test(candidate.provider_id)) return;
   const { data } = await magiRequest(key, { id: candidate.provider_id });
@@ -85,7 +85,7 @@ export default async function normalizeMagi(request) {
   if (!url || data.framespersecond === magiFps) return;
 
   const [job] = await sql`UPDATE imaginia_video_jobs SET composition_started_at = now()
-    WHERE id = ${jobId} AND result_id IS NULL AND NOT composition_failed
+    WHERE id = ${jobId} AND continuation IS NULL AND result_id IS NULL AND NOT composition_failed
     AND (composition_started_at IS NULL OR composition_started_at < now() - interval '5 minutes') RETURNING id`;
   if (!job) return;
 
