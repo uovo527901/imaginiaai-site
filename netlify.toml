@@ -1,3 +1,4 @@
+# Trigger a fresh deploy to apply saved environment settings.
 [build]
   publish = "."
   functions = "netlify/functions"
