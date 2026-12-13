@@ -335,3 +335,34 @@ footer span { color: var(--accent); }
 @media (max-width: 36rem) {
   .previs-3d-page .previs-3d-views { grid-template-columns: minmax(0, 1fr); }
 }
+
+.video-studio-page { --studio-gutter: clamp(1rem, 2vw, 1.5rem); }
+.video-studio-page > :is(main:not(.previs-3d-page), footer) { width: calc(100% - 2 * var(--studio-gutter)); }
+.video-studio-page > .bar { padding-inline: var(--studio-gutter); }
+.video-studio-page .access { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.video-studio-page .access > * { margin: 0; }
+.studio-admin-actions { display: flex; flex-wrap: wrap; align-items: center; min-inline-size: 0; gap: .35rem .5rem; }
+.studio-admin-actions button { min-block-size: 2rem; padding: .3rem .65rem; color: inherit; background: #0e1621; border-color: var(--line); font-size: .84rem; }
+.studio-admin-actions button:hover:not(:disabled) { border-color: var(--accent); }
+.studio-admin-actions .hint { margin: 0; }
+.studio-admin-actions .hint:empty { display: none; }
+.studio-admin-actions .hint[data-error] { color: #ffb499; }
+.video-studio-page #models { gap: .25rem; padding: .3rem; }
+.video-studio-page #models .model { min-block-size: clamp(7rem, 10vw, 10rem); padding: clamp(.65rem, 1.4vw, 1.4rem); align-content: center; row-gap: .4rem; }
+.video-studio-page #models .model > :is(strong, small[lang="en"]) { font-size: clamp(1rem, 1.45vw, 1.4rem); }
+.video-studio-page #previs-3d { padding: var(--studio-card-padding); }
+.video-studio-page #photo { display: block; min-inline-size: 0; min-block-size: 3.5rem; }
+.video-studio-page #photo-preview { max-block-size: clamp(15rem, 40vh, 26rem); }
+.video-studio-page #prompt { min-block-size: clamp(12rem, 22vw, 20rem); }
+@media (max-width: 30rem) {
+  .video-studio-page #models { grid-template-columns: minmax(0, 1fr); }
+  .video-studio-page #models .model {
+    grid-template-columns: minmax(0, 1fr) fit-content(44%);
+    grid-template-areas: "title selected" "name cost" "description availability";
+  }
+  .video-studio-page #models .model > :is(.model-cost, .model-cost + small, .model-check, .model-selected) { justify-self: end; text-align: end; }
+  .video-studio-page #models .model .model-selected { padding-inline: 0 1.15rem; }
+}
+@media (max-height: 30rem) and (min-width: 32rem) {
+  .video-studio-page #model-select:has(#model-details[aria-expanded="false"]) #models .model { min-block-size: 3rem; }
+}

@@ -11,7 +11,7 @@
   <script type="module" src="/kling/previs-tutorial.mjs"></script>
   <script type="module" src="/kling/previs-promo.mjs"></script>
 </head>
-<body>
+<body class="video-studio-page">
   <header class="bar">
     <a href="/" class="brand"><img src="/toast-ai-home-logo.svg?v=6" width="108" height="28" alt="TOAST AI"></a>
     <a href="/" class="back">홈페이지로 돌아가기</a>
@@ -33,6 +33,11 @@
       </fieldset>
       <div class="access">
         <p id="connection" class="connection" role="status">스튜디오에 연결하는 중…</p>
+        <div id="studio-admin-actions" class="studio-admin-actions" hidden>
+          <button id="studio-save" type="button">저장</button>
+          <button id="studio-logout" type="button">로그아웃</button>
+          <span id="studio-admin-status" class="hint" role="status"></span>
+        </div>
         <a id="admin-link" href="/admin-users.html#login-box" hidden>관리자 로그인</a>
         <button id="retry-access" type="button" hidden>다시 연결</button>
       </div>
@@ -43,8 +48,8 @@
         <span class="previs-3d-label">2 SEC · 16:9</span>
       </header>
       <picture class="previs-3d-preview">
-        <source media="(max-width: 30rem)" srcset="/kling/previs-inline-narrow.webp" width="658" height="899">
-        <source media="(max-width: 58rem)" srcset="/kling/previs-inline-medium.webp" width="1358" height="503">
+        <source media="(max-width: 36rem)" srcset="/kling/previs-inline-narrow.webp" width="658" height="899">
+        <source media="(max-width: 76rem)" srcset="/kling/previs-inline-medium.webp" width="1358" height="503">
         <img src="/kling/previs-inline-wide.webp" width="2198" height="543" alt="01 / STAGE와 02 / CAMERA VIEW가 보이는 3D Previs 이미지 (조작 불가)" lang="ko" draggable="false">
       </picture>
       <a class="previs-3d-launch" href="/kling/previs/" lang="ko">3D Previs 큰창열기</a>
@@ -66,7 +71,7 @@
           <p id="photo-error" class="hint" role="alert" hidden></p>
           <label for="prompt">프롬프트</label>
           <div class="studio-voice-field">
-            <textarea id="prompt" rows="4" required aria-describedby="prompt-limit prompt-help"></textarea>
+            <textarea id="prompt" rows="8" required aria-describedby="prompt-limit prompt-help"></textarea>
             <div class="studio-prompt-actions">
               <button id="prompt-voice" class="studio-voice-button" type="button" aria-pressed="false" aria-controls="prompt" aria-describedby="prompt-voice-status">🎤 음성입력</button>
               <button id="prompt-translate" class="studio-voice-button studio-deepl-button" type="button" aria-controls="prompt" aria-describedby="prompt-translation-status">DeepL</button>

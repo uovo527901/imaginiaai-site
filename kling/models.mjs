@@ -6,7 +6,7 @@ export const homeVideoParts = [30, 15];
 export const extendedHomeDuration = homeVideoParts.reduce((total, part) => total + part, 0);
 export const homeVideoDurations = [...studioVideoDurations, extendedHomeDuration];
 export const homeVideoResolutions = ["480p", "720p", "1080p"];
-export const videoDurationPresets = [...studioVideoDurations, 45, 60, 120, 300];
+export const videoDurationPresets = [...studioVideoDurations, extendedHomeDuration, 60, 120, 300];
 export const defaultVideoRatio = "16:9";
 export const studioVideoSizes = { "16:9": "16:9 가로", "9:16": "9:16 세로", "1:1": "1:1 정사각형" };
 export const magiSettings = { duration: defaultVideoDuration, ratio: "16:9", resolution: "1080p", generate_audio: true };
@@ -20,6 +20,11 @@ export const studioVideoModels = [
   { id: "kling-4", name: "Kling 4", title: "영화 스타일", icon: "🎬", description: "영화처럼 드라마틱하게", credits: 2, durations: studioVideoDurations, settings: { ...silentSettings, resolution: "1080p" } },
   { id: magiModel, name: "Magi-2", title: "긴 영상 · 저렴", icon: "⏱️", description: "1080p · 5–30s · Audio on", credits: 1, durations: studioVideoDurations, settings: magiSettings },
 ];
+
+export function studioDurationsFor(selection) {
+  const durations = selection === "auto" ? studioVideoDurations : studioVideoModels.find(model => model.id === selection)?.durations;
+  return durations ? [...durations, extendedHomeDuration] : [];
+}
 
 export function chooseVideoModel(selection, access, prompt) {
   const available = access?.models ?? [];
