@@ -304,9 +304,9 @@
 
 .home-create-tabs button[aria-selected="true"],
 .home-create-models button[aria-pressed="true"] {
-  border-color: #7096ff;
-  background: #20366a;
-  color: #fff;
+  border-color: var(--home-tool-accent);
+  background: var(--home-tool-accent);
+  color: var(--home-tool-ink);
 }
 
 .home-create-models {
@@ -393,6 +393,15 @@
 .home-create-submit {
   margin-left: auto;
   gap: .65rem;
+}
+
+.home-create-submit .home-create-primary {
+  background: var(--home-tool-accent);
+  color: var(--home-tool-ink);
+}
+
+.home-create-submit .home-create-primary:not(:disabled):hover {
+  background: #ffc46e;
 }
 
 .home-create-submit span {

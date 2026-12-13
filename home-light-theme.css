@@ -68,7 +68,6 @@ html[data-home-theme="light"] :is(.home-landing-intro p, .home-create-submit spa
 
 html[data-home-theme="light"] .home-landing-cards > li { background: var(--bg); }
 html[data-home-theme="light"] :is(.home-create-settings > *, .home-sample-card-editor :is(input, button)) { background: var(--surface); }
-html[data-home-theme="light"] .home-create-screen :is(.home-create-tabs button[aria-selected="true"], .home-create-models button[aria-pressed="true"]) { background: #e3edff; color: #184988; }
 html[data-home-theme="light"] .home-create-secondary { background: var(--surface); border-color: var(--line); color: var(--text); }
 html[data-home-theme="light"] .home-create-secondary:hover { background: var(--surface2); }
 html[data-home-theme="light"] .home-sample-card-editor input { color: var(--text); }
