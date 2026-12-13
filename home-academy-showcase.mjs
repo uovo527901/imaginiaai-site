@@ -165,12 +165,13 @@ export function createHomeAcademyShowcase({ useEffect, useRef, useState }, jsx, 
     ] });
   }
 
-  return function HomeAcademyShowcase({ language, linkLanguage }) {
+  return function HomeAcademyShowcase({ language, linkLanguage, signedIn }) {
     const [saved, setSaved] = useState([]);
     const [overrides, setOverrides] = useState(new Map());
     const [failedPhotos, setFailedPhotos] = useState(new Set());
     const [loadState, setLoadState] = useState("loading");
-    const [admin, setAdmin] = useState(false);
+    const [sessionVerified, setAdmin] = useState(false);
+    const admin = signedIn && sessionVerified;
     const sessionRequest = useRef(0);
     const needsSessionCheck = useRef(false);
     const [busy, setBusy] = useState(false);

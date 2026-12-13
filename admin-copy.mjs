@@ -7,6 +7,8 @@ export const adminText = copyCatalog(`
 관리자 비밀번호를 입력해 주세요.|Enter the admin password.|管理者パスワードを入力してください。|请输入管理员密码。|Saisissez le mot de passe administrateur.
 비밀번호를 입력해 주세요.|Enter the password.|パスワードを入力してください。|请输入密码。|Saisissez le mot de passe.
 들어가기|Sign in|ログイン|登录|Se connecter
+로그아웃|Log out|ログアウト|退出登录|Se déconnecter
+관리자 로그인을 사용할 수 없어요.|Admin sign-in is unavailable.|管理者ログインを利用できません。|管理员登录不可用。|La connexion administrateur est indisponible.
 가입한 사람 목록|Registered users|登録ユーザー一覧|已注册用户列表|Utilisateurs inscrits
 불러오는 중...|Loading…|読み込み中…|正在加载……|Chargement…
 새로고침|Refresh|再読み込み|刷新|Actualiser

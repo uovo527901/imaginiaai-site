@@ -13,7 +13,6 @@ h1 { font-size: 24px; }
 button { padding: 12px 18px; background: #111; color: #fff; border: 0; border-radius: 8px; font-size: 15px; cursor: pointer; }
 input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; box-sizing: border-box; }
 #login-box { background: #fff; border-radius: 12px; padding: 20px; max-width: 400px; margin: 40px auto; }
-#main-box { display: none; }
 #pricing-settings { max-width: 64rem; margin: 14px 0; }
 #pricing-settings summary { cursor: pointer; font-weight: 700; }
 #pricing-settings form > p, #pricing-settings [role="status"] { color: #444; font-size: 14px; }
@@ -36,16 +35,18 @@ input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; borde
 </head>
 <body>
 
-<div id="login-box">
+<form id="login-box">
 <h1>관리자 로그인</h1>
 <p style="font-size:14px;color:#555;">관리자 비밀번호를 입력해 주세요.</p>
-<input id="admin-pw" type="password" placeholder="관리자 비밀번호" />
-<button id="admin-login">들어가기</button>
-<p id="msg" style="font-size:13px;color:#e11d48;"></p>
-</div>
+<input id="admin-pw" type="password" autocomplete="current-password" aria-label="관리자 비밀번호" placeholder="관리자 비밀번호" />
+<button id="admin-login" type="submit">들어가기</button>
+<p id="msg" role="alert" style="font-size:13px;color:#e11d48;"></p>
+</form>
 
-<div id="main-box">
+<div id="main-box" hidden>
 <h1>가입한 사람 목록</h1>
+<button id="admin-logout" type="button">로그아웃</button>
+<p id="logout-message" role="alert" style="font-size:13px;color:#e11d48;" hidden></p>
 <p id="total">불러오는 중...</p>
 <button id="admin-refresh">새로고침</button>
 <button id="admin-home" style="background:#fff;color:#111;border:1px solid #ddd;">사이트로 돌아가기</button>
@@ -60,6 +61,7 @@ input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; borde
 
 <script type="module">
 import { adminText } from "/admin-copy.mjs";
+import { announceAdminLogout, onAdminLogout } from "/admin-session.mjs";
 import { initializePricingEditor } from "/pricing-admin.mjs";
 import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from "/site-language.mjs";
 
@@ -67,12 +69,22 @@ const language = readSiteLanguage();
 const translate = (source, values) => adminText(language, source, values);
 localizeStaticPage(language, translate);
 const showPricingEditor = initializePricingEditor(document.getElementById("pricing-settings"), language);
+const login = document.getElementById("login-box");
+const main = document.getElementById("main-box");
+const list = document.getElementById("list");
+const message = document.getElementById("msg");
+const loginButton = document.getElementById("admin-login");
+const logoutButton = document.getElementById("admin-logout");
+const logoutMessage = document.getElementById("logout-message");
+let usersRequest = 0;
 
-async function requestAdmin(action, args) {
+async function requestAdmin(action, args = {}) {
   let response;
   try {
     response = await fetch("/.netlify/functions/actions", {
       method: "POST",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, args })
     });
@@ -87,52 +99,65 @@ async function requestAdmin(action, args) {
   return { status: response.status, data };
 }
 
-async function checkAdmin() {
+async function checkAdmin(event) {
+  event.preventDefault();
+  if (loginButton.disabled) return;
   const input = document.getElementById("admin-pw");
-  const message = document.getElementById("msg");
   if (!input.value) {
     message.textContent = translate("비밀번호를 입력해 주세요.");
     return;
   }
-  const { error } = await requestAdmin("admin.login", { password: input.value });
+  loginButton.disabled = true;
+  message.textContent = "";
+  try {
+    const { error } = await requestAdmin("admin.login", { password: input.value });
+    if (error) {
+      message.textContent = translate(error);
+      return;
+    }
+    input.value = "";
+    await loadUsers();
+  } finally {
+    loginButton.disabled = false;
+  }
+}
+
+function showLogin(error = "") {
+  main.hidden = true;
+  list.replaceChildren();
+  login.hidden = false;
+  message.textContent = translate(error);
+}
+
+async function logout() {
+  if (logoutButton.disabled) return;
+  logoutButton.disabled = true;
+  logoutMessage.hidden = true;
+  usersRequest++;
+  const { error } = await requestAdmin("admin.logout");
   if (error) {
-    message.textContent = translate(error);
+    logoutMessage.textContent = translate(error);
+    logoutMessage.hidden = false;
+    logoutButton.disabled = false;
     return;
   }
-  input.value = "";
-  message.textContent = "";
-  await loadUsers();
+  showLogin();
+  announceAdminLogout();
+  location.replace(siteLanguageUrl("/", language));
 }
 
 async function loadUsers({ silentUnauthorized = false } = {}) {
-  const login = document.getElementById("login-box");
-  const main = document.getElementById("main-box");
-  const total = document.getElementById("total");
-  const list = document.getElementById("list");
-  const showError = (error) => {
-    if (main.style.display === "block") total.textContent = translate(error);
-    else {
-      document.getElementById("msg").textContent = translate(error);
-      login.hidden = false;
-    }
-  };
-  total.textContent = translate("불러오는 중...");
-  const { status, data, error } = await requestAdmin("admin.list_users", {});
-  if (status === 401) {
-    main.style.display = "none";
-    list.replaceChildren();
-    login.hidden = false;
-    if (silentUnauthorized) return;
-  }
+  if (logoutButton.disabled) return;
+  const request = ++usersRequest;
+  const { status, data, error } = await requestAdmin("admin.list_users");
+  if (request !== usersRequest) return;
   if (error) {
-    showError(error);
+    showLogin(status === 401 && silentUnauthorized ? "" : error);
     return;
   }
   try {
     const { data: { users } } = data;
-    login.hidden = true;
-    main.style.display = "block";
-    showPricingEditor();
+    const total = document.getElementById("total");
     total.textContent = translate("총 {count}명 가입했어요", { count: users.length });
     list.replaceChildren();
     users.forEach(function (user) {
@@ -157,14 +182,36 @@ async function loadUsers({ silentUnauthorized = false } = {}) {
       card.textContent = translate("아직 가입한 사람이 없어요.");
       list.append(card);
     }
+    login.hidden = true;
+    main.hidden = false;
+    showPricingEditor();
   } catch {
-    showError("불러오기 실패. 다시 해주세요.");
+    showLogin("불러오기 실패. 다시 해주세요.");
   }
 }
 
-document.getElementById("admin-login").addEventListener("click", checkAdmin);
+login.addEventListener("submit", checkAdmin);
+logoutButton.addEventListener("click", logout);
 document.getElementById("admin-refresh").addEventListener("click", () => loadUsers());
 document.getElementById("admin-home").addEventListener("click", () => { location.href = siteLanguageUrl("/", language); });
+function clearAdminView() {
+  usersRequest++;
+  showLogin();
+}
+let stopWatchingLogout = onAdminLogout(clearAdminView);
+window.addEventListener("pagehide", () => {
+  clearAdminView();
+  stopWatchingLogout();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    stopWatchingLogout = onAdminLogout(clearAdminView);
+    logoutButton.disabled = false;
+    void loadUsers({ silentUnauthorized: true });
+  }
+});
+window.addEventListener("focus", () => { if (!main.hidden) void loadUsers({ silentUnauthorized: true }); });
+window.setInterval(() => { if (!main.hidden) void loadUsers({ silentUnauthorized: true }); }, 30_000);
 loadUsers({ silentUnauthorized: true });
 </script>
 </body>
