@@ -1,6 +1,6 @@
-import { copyCatalog, localizeStaticPage, readSiteLanguage } from "../site-language.mjs";
-import { accessMessage, canGenerateVideo, isPhotoUpload, loadVideoAccess, prepareStudioPhoto, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
-import { chooseVideoModel, defaultVideoDuration, magiModel, studioVideoDurations, studioVideoModels, studioVideoSizes, videoDurationPresets } from "./models.mjs";
+import { copyCatalog, localizeStaticPage, readSiteLanguage, siteLanguageUrl } from "../site-language.mjs";
+import { accessMessage, canGenerateVideo, extendedVideoPolling, isPhotoUpload, loadVideoAccess, prepareStudioPhoto, queueStudioVideo, videoErrorMessage, videoText, waitForVideo, watchVideoAccess } from "../video-studio.mjs";
+import { chooseVideoModel, defaultVideoDuration, extendedHomeDuration, homeVideoParts, magiModel, studioDurationsFor, studioVideoModels, studioVideoSizes, videoDurationPresets } from "./models.mjs";
 import { nanoBananaHandoffError, nanoBananaVideoSource, takeNanoBananaStudioImage } from "../nano-banana-studio.mjs";
 import { recordPrevis } from "./previs.mjs";
 import { setupPrevisControls } from "./previs-controls.mjs";
@@ -13,6 +13,7 @@ import { setupPromptVoice } from "./prompt-voice.mjs";
 const studioText = copyCatalog(`
 무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
 무료 3회 가능, 1 크레딧|3 free attempts, 1 credit|無料で3回まで、1クレジット|可免费使用 3 次，1 积分|3 essais gratuits, 1 crédit
+무료 3회 가능, {count} 크레딧|3 free attempts, {count} credits|無料で3回まで、{count}クレジット|可免费使用 3 次，{count} 积分|3 essais gratuits, {count} crédits
 모델 정보|Model details|モデル情報|模型详情|Détails des modèles
 선택됨|Selected|選択済み|已选择|Sélectionné
 지금 선택한 모델: {model}|Currently selected model: {model}|選択中のモデル: {model}|当前所选模型：{model}|Modèle sélectionné : {model}
@@ -28,6 +29,12 @@ const studioText = copyCatalog(`
 프롬프트 번역을 완료했습니다.|Prompt translated.|プロンプトを翻訳しました。|提示词已翻译。|Le prompt a été traduit.
 프롬프트를 번역하지 못했습니다. 원문은 그대로입니다. 다시 시도해 주세요.|Could not translate the prompt. Your text is unchanged. Try again.|プロンプトを翻訳できませんでした。入力内容は変更されていません。もう一度お試しください。|无法翻译提示词。原有内容未更改，请重试。|Impossible de traduire le prompt. Votre texte n’a pas été modifié. Réessayez.
 번역 결과가 1,500자를 넘습니다. 프롬프트를 줄인 후 다시 시도해 주세요.|The translation exceeds 1,500 characters. Shorten the prompt and try again.|翻訳結果が1,500文字を超えています。プロンプトを短くして再試行してください。|译文超过 1,500 个字符。请缩短提示词后重试。|La traduction dépasse 1 500 caractères. Raccourcissez le prompt et réessayez.
+저장|Save|保存|保存|Enregistrer
+로그아웃|Log out|ログアウト|退出登录|Déconnexion
+스튜디오 설정을 저장했습니다.|Studio settings saved.|スタジオ設定を保存しました。|已保存工作室设置。|Paramètres du studio enregistrés.
+스튜디오 설정을 불러오지 못했습니다.|Could not load your Studio settings.|スタジオ設定を読み込めませんでした。|无法加载工作室设置。|Impossible de charger les paramètres du studio.
+스튜디오 설정을 저장하지 못했습니다. 다시 시도해 주세요.|Could not save your Studio settings. Try again.|スタジオ設定を保存できませんでした。もう一度お試しください。|无法保存工作室设置，请重试。|Impossible d’enregistrer les paramètres du studio. Réessayez.
+로그아웃하지 못했습니다. 다시 시도해 주세요.|Could not log out. Try again.|ログアウトできませんでした。もう一度お試しください。|无法退出登录，请重试。|Impossible de vous déconnecter. Réessayez.
 `, "ko", videoText);
 
 const byId = id => document.getElementById(id);
@@ -57,6 +64,11 @@ const preview = byId("photo-preview");
 const photoHelp = byId("photo-help");
 const photoError = byId("photo-error");
 const retryAccess = byId("retry-access");
+const adminActions = byId("studio-admin-actions");
+const saveSettings = byId("studio-save");
+const logout = byId("studio-logout");
+const adminStatus = byId("studio-admin-status");
+const settingsPath = "/.netlify/functions/video-studio-settings";
 const output = byId("output");
 const previewModel = byId("preview-model");
 const status = byId("status");
@@ -94,6 +106,7 @@ let access;
 let jobId;
 let jobFrame;
 let jobModel;
+let jobDuration;
 let started;
 let busy = false;
 let resultUrl;
@@ -101,6 +114,8 @@ let resultModel;
 let selectedPhoto;
 let previewUrl;
 let accessRequest = 0;
+let adminSettingsRequested = false;
+let adminRequestPending = false;
 let previsRequest;
 let previsUrl;
 let previsClip;
@@ -125,6 +140,76 @@ function selectedRatio() {
 
 function selectedDuration() {
   return Number(durationOptions.querySelector(":checked").value);
+}
+
+function readStudioSettings() {
+  return {
+    model: selection,
+    duration: selectedDuration(),
+    ratio: selectedRatio(),
+    cameraPreset: cameraControls.preset()?.id ?? null,
+  };
+}
+
+function updateAdminControls() {
+  adminActions.hidden = access?.admin !== true;
+  saveSettings.disabled = adminRequestPending || busy;
+  logout.disabled = adminRequestPending;
+}
+
+function reportAdmin(message, error = false) {
+  adminStatus.textContent = translate(message);
+  adminStatus.toggleAttribute("data-error", error);
+}
+
+async function restoreAdminSettings() {
+  adminSettingsRequested = adminRequestPending = true;
+  updateAdminControls();
+  try {
+    const response = await fetch(settingsPath, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error();
+    const { settings } = await response.json();
+    if (!settings || !access?.admin || busy || JSON.stringify(readStudioSettings()) !== initialStudioSettings ||
+        cameraControls.blenderGuide() || appliedStage || pendingStage) return;
+
+    const duration = [...durationOptions.querySelectorAll("input")].find(input => Number(input.value) === settings.duration);
+    const ratio = [...ratios.querySelectorAll("input")].find(input => input.value === settings.ratio);
+    if (duration) duration.checked = true;
+    if (ratio) ratio.checked = true;
+    const savedModel = studioVideoModels.some(option => option.id === settings.model) ? settings.model : "auto";
+    setSelection(studioVideoModels.some(option => option.id === requestedModel) ? requestedModel : savedModel);
+    cameraControls.setPreset(settings.cameraPreset);
+  } catch {
+    reportAdmin("스튜디오 설정을 불러오지 못했습니다.", true);
+  } finally {
+    adminRequestPending = false;
+    updateAdminControls();
+  }
+}
+
+async function submitAdminAction(path, method, data, onSuccess, failureMessage) {
+  if (access?.admin !== true || adminRequestPending) return;
+  adminRequestPending = true;
+  updateAdminControls();
+  reportAdmin("");
+  try {
+    const response = await fetch(path, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      if (response.status === 401) void refreshAccess();
+      throw new Error();
+    }
+    onSuccess();
+  } catch {
+    reportAdmin(failureMessage, true);
+  } finally {
+    adminRequestPending = false;
+    updateAdminControls();
+  }
 }
 
 function presetText(option) {
@@ -197,20 +282,22 @@ const modelButtons = studioVideoModels.map(option => {
   button.append(title, name, description, cost, availability, checkmark, selectedLabel);
   button.addEventListener("click", () => setSelection(option.id, true));
   models.append(button);
-  return { option, button, checkmark, selectedLabel };
+  return { option, button, checkmark, selectedLabel, cost };
 });
 
 const canGenerate = option => !!option && canGenerateVideo(access) && access.models.includes(option.id);
 
 function updateControls() {
   const option = selectedOption();
-  const supportedDurations = selection === "auto" ? studioVideoDurations : option?.durations ?? studioVideoDurations;
+  const supportedDurations = studioDurationsFor(selection);
   const durationInputs = durationOptions.querySelectorAll('input[name="duration"]');
   for (const input of durationInputs) {
     input.disabled = !supportedDurations.includes(Number(input.value));
     input.parentElement.title = input.disabled ? translate("이 모델에서 지원하지 않는 길이입니다.") : "";
   }
   if (!supportedDurations.includes(selectedDuration())) durationInputs[0].checked = true;
+  const extended = selectedDuration() === extendedHomeDuration;
+  const creditMultiplier = extended ? homeVideoParts.length : 1;
   const isMagi = option?.id === magiModel;
   const paid = !!option && !isMagi;
   const paidMessage = "이 모델은 유료 전용입니다.";
@@ -218,20 +305,22 @@ function updateControls() {
   const unavailable = !!option && access?.available && !access.models.includes(option.id);
   const manualSelection = selection !== "auto" && option;
   autoModel.setAttribute("aria-pressed", String(selection === "auto"));
-  for (const { option: model, button, checkmark, selectedLabel } of modelButtons) {
+  for (const { option: model, button, checkmark, selectedLabel, cost } of modelButtons) {
     const selected = selection === model.id;
     button.setAttribute("aria-pressed", String(selected));
     checkmark.hidden = selectedLabel.hidden = !selected;
+    cost.textContent = translate("{count} 크레딧", { count: model.credits * creditMultiplier });
   }
   modelSummary.hidden = !manualSelection;
   if (manualSelection) {
     selectedModel.textContent = translate("지금 선택한 모델: {model}", { model: option.name });
     selectedSettings.textContent = presetText(option);
   }
-  const help = manualSelection ? translate("얼굴 유지 프롬프트 자동 적용") : isMagi ? presetText(option) : translate("{count}초 · 무음 · 얼굴 유지 프롬프트 자동 적용", { count: selectedDuration() });
+  const help = option && (extended || (!manualSelection && isMagi)) ? presetText(option)
+    : manualSelection ? translate("얼굴 유지 프롬프트 자동 적용") : translate("{count}초 · 무음 · 얼굴 유지 프롬프트 자동 적용", { count: selectedDuration() });
   promptHelp.lastChild.data = ` · ${help}`;
-  const estimate = isMagi ? translate("무료 3회 가능, 1 크레딧") : paid
-    ? [!needsLogin && translate(paidMessage), translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits })].filter(Boolean).join(" ")
+  const estimate = isMagi ? extended ? translate("무료 3회 가능, {count} 크레딧", { count: option.credits * creditMultiplier }) : translate("무료 3회 가능, 1 크레딧") : paid
+    ? [!needsLogin && translate(paidMessage), translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits * creditMultiplier })].filter(Boolean).join(" ")
     : "";
   if (creditEstimate.textContent !== estimate) creditEstimate.textContent = estimate;
   creditEstimate.hidden = !estimate;
@@ -247,6 +336,7 @@ function updateControls() {
   byId("connection").textContent = translate(needsLogin ? paidMessage : unavailable ? "현재 이용 불가" : accessMessage(access), { count: access?.remaining });
   retryAccess.hidden = needsLogin || !(unavailable || access?.error || access?.available === false);
   check.hidden = busy || !jobId;
+  updateAdminControls();
 }
 
 async function refreshAccess() {
@@ -257,6 +347,7 @@ async function refreshAccess() {
   access = current;
   retryAccess.disabled = false;
   updateControls();
+  if (access.admin && !adminSettingsRequested) void restoreAdminSettings();
 }
 
 function clearPreview() {
@@ -441,7 +532,8 @@ function clearVideo() {
 }
 
 async function showVideo() {
-  const polling = jobModel === magiModel ? { timeoutMs: 20 * 60_000, intervalMs: 10_000 } : undefined;
+  const polling = jobDuration === extendedHomeDuration ? extendedVideoPolling
+    : jobModel === magiModel ? { timeoutMs: 20 * 60_000, intervalMs: 10_000 } : undefined;
   const result = await waitForVideo(jobId, report, started, polling);
   clearVideo();
   resultUrl = result.url;
@@ -534,6 +626,7 @@ async function run(create, referenceClip, blenderReference) {
         ...(blenderReference?.camera && { blenderCamera: blenderReference.camera }),
         ...(stageReference && { stagePrevis: true }),
       };
+      jobDuration = settings.duration;
       jobFrame = frames.get(settings.ratio);
       jobId = await queueStudioVideo(settings, selectedPhoto, dictatedPrompt ?? prompt.value, report, reference);
       clearVideo();
@@ -602,10 +695,15 @@ previsVideo.addEventListener("error", () => {
   updateControls();
 });
 retryAccess.addEventListener("click", refreshAccess);
+saveSettings.addEventListener("click", () => submitAdminAction(settingsPath, "PUT", readStudioSettings(),
+  () => reportAdmin("스튜디오 설정을 저장했습니다."), "스튜디오 설정을 저장하지 못했습니다. 다시 시도해 주세요."));
+logout.addEventListener("click", () => submitAdminAction("/.netlify/functions/gallery", "POST", { action: "lock" },
+  () => window.location.replace(siteLanguageUrl("/", language)), "로그아웃하지 못했습니다. 다시 시도해 주세요."));
 check.addEventListener("click", () => { if (jobId) void run(false); });
 watchVideoAccess(refreshAccess, () => access?.admin || access?.remaining === 0);
 renderDurations();
 setSelection(selection);
+const initialStudioSettings = JSON.stringify(readStudioSettings());
 if (photo.files.length) void syncPhoto();
 void restoreNanoBananaPhoto();
 void refreshAccess();

@@ -3271,11 +3271,6 @@ a{
     padding-inline: 0.625rem;
   }
 
-  .home-navbar-create {
-    background: #205dff;
-    color: #fff;
-  }
-
   .home-navbar-language {
     position: relative;
   }
@@ -3494,11 +3489,11 @@ import { createHomeLowerCardEditor } from "./home-lower-card-editor.mjs";
 import { pricingText } from "./pricing-config.mjs";
 
 const homeNavbarLabels = {
-  ko: { menu: "주 메뉴", gallery: "갤러리", academy: "Academy", admin: "관리자", active: "켜짐", language: "언어", login: "로그인", logout: "로그아웃", create: "지금 만들기" },
-  en: { menu: "Main menu", gallery: "Gallery", academy: "Academy", admin: "Admin", active: "On", language: "Language", login: "Login", logout: "Log out", create: "Create now" },
-  ja: { menu: "メインメニュー", gallery: "ギャラリー", academy: "学ぶ", admin: "管理者", active: "オン", language: "言語", login: "ログイン", logout: "ログアウト", create: "今すぐ作成" },
-  zh: { menu: "主菜单", gallery: "画廊", academy: "Academy / 学习", admin: "管理员", active: "已开启", language: "语言", login: "登录", logout: "退出登录", create: "立即创作" },
-  fr: { menu: "Menu principal", gallery: "Galerie", academy: "Académie", admin: "Admin", active: "Actif", language: "Langue", login: "Connexion", logout: "Déconnexion", create: "Créer maintenant" },
+  ko: { menu: "주 메뉴", gallery: "갤러리", academy: "Academy", admin: "관리자", active: "켜짐", language: "언어", login: "로그인", logout: "로그아웃" },
+  en: { menu: "Main menu", gallery: "Gallery", academy: "Academy", admin: "Admin", active: "On", language: "Language", login: "Login", logout: "Log out" },
+  ja: { menu: "メインメニュー", gallery: "ギャラリー", academy: "学ぶ", admin: "管理者", active: "オン", language: "言語", login: "ログイン", logout: "ログアウト" },
+  zh: { menu: "主菜单", gallery: "画廊", academy: "Academy / 学习", admin: "管理员", active: "已开启", language: "语言", login: "登录", logout: "退出登录" },
+  fr: { menu: "Menu principal", gallery: "Galerie", academy: "Académie", admin: "Admin", active: "Actif", language: "Langue", login: "Connexion", logout: "Déconnexion" },
 };
 
 const homeThemeLabels = {
@@ -4047,7 +4042,6 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
         t("button",{type:"button",lang:"en","aria-pressed":homeTheme===theme,"aria-disabled":themeStatus==="saving",onClick:()=>changeHomeTheme(theme),children:theme==="dark"?"Dark":"Light"},theme))}),
       themeStatus==="error"&&t("span",{className:"sr-only",role:"status",children:themeSaveError}),
       t("button",{ref:navbarLoginRef,type:"button",onClick:k7?Cc:openNavbarLogin,title:k7?`${sc} · ${translate("로그인됨")}`:navbarQuota!==null?translate("오늘 {count}번 남음",{count:navbarQuota}):undefined,className:"home-navbar-control rounded-full border border-white/20 bg-white/[0.03]",children:k7||navbarQuota!==null?navbarLabels.logout:navbarLabels.login}),
-      t("a",{href:"#create",className:"home-navbar-create home-navbar-control rounded-full font-bold",children:navbarLabels.create}),
       k7?t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("스튜디오로 이동")}):t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("toastai 체험하기")})
     ]})
   ]})}),

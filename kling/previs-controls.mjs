@@ -53,7 +53,7 @@ export function setupPrevisControls(panel, onCameraChange) {
     return button;
   };
 
-  const presetButtons = cameraPresets.map(preset => makeButton(preset.label, () => {
+  function selectPreset(preset) {
     if (selected === preset && !useBlender) return;
     const wasBlender = useBlender;
     useBlender = false;
@@ -61,7 +61,9 @@ export function setupPrevisControls(panel, onCameraChange) {
     keyframe = 0;
     render();
     onCameraChange(wasBlender);
-  }));
+  }
+
+  const presetButtons = cameraPresets.map(preset => makeButton(preset.label, () => selectPreset(preset)));
   const blenderButton = makeButton("Blender Camera", () => {
     if (useBlender) return;
     useBlender = true;
@@ -102,6 +104,7 @@ export function setupPrevisControls(panel, onCameraChange) {
   panel.hidden = false;
   return {
     preset: () => selected,
+    setPreset: id => selectPreset(cameraPresets.find(preset => preset.id === id)),
     selected: () => useBlender ? blender : selected,
     blenderGuide: () => useBlender ? blender.guide : undefined,
     setBlenderCamera(preset) {

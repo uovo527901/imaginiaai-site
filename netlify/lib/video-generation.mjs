@@ -123,7 +123,7 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   if (!prompt || prompt.length > 1500) return reply(400, "prompt");
   if (!textOnly && !validImage(args.image)) return reply(400, "image");
   const extended = args.duration === extendedHomeDuration;
-  if (extended && (args.previs !== undefined || args.blenderCamera !== undefined || args.cameraPreset !== undefined)) return reply(400, "duration");
+  if (extended && !studio && (args.previs !== undefined || args.blenderCamera !== undefined || args.cameraPreset !== undefined)) return reply(400, "duration");
   if (!extended && (!studio || selection === "auto") && args.duration !== undefined && !studioVideoDurations.includes(args.duration)) return reply(400, "duration");
   const modelId = studio ? chooseVideoModel(selection, { admin, models: studioModels(admin, keys.fal, keys.magi) }, prompt) : keys.fal && selection;
   if (!modelId) return reply(503, "provider", studio && (selection === magiModel || args.expectedModel === magiModel) && !keys.magi
@@ -153,6 +153,7 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
   const preset = cameraPresets.find(preset => preset.id === cameraPreset);
   if (cameraPreset !== undefined && !preset) return reply(400, "reference", "Choose a valid camera preset before generating.");
   const cameraMotion = blenderMotion || (!stagePrevis && preset && `Camera motion: ${preset.instruction}.`);
+  const continuation = extended || resizeOnly ? { ratio: ratio ?? "16:9", resolution, ...(resizeOnly && { resizeOnly: true }) } : null;
   return submitJob(sql, modelId, modelId === magiModel ? keys.magi : keys.fal, day, scope, async () => {
     const scenePrompt = blenderMotion || stagePrevis ? prompt.split("\n").filter(line => !cameraPresets.some(preset => preset.instruction === line.trim())).join("\n").trim() : prompt;
     const text = scenePrompt ? (studio || /\p{Script=Hangul}/u.test(scenePrompt) ? await englishVideoPrompt(scenePrompt) : scenePrompt) : "Animate the input photo.";
@@ -164,7 +165,9 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
       return modelId === "kling-4" ? { ...settings, duration, hdr: false } : { ...settings, duration: String(duration), generate_audio: false, codec: "H264", output_format: "mp4" };
     }
     const safePrompt = `keep face exactly the same. Preserve facial features and identity from the input photo in every frame. ${text}${cameraMotion ? ` ${cameraMotion}` : ""}${durationGuide}`;
+    const generationPrompt = safePrompt + portraitGuide;
     if (referenceBytes) {
+      if (extended) continuation.prompt = generationPrompt;
       const motion = stagePrevis
         ? "Use the 3D Previs video as the guide for camera motion and staging. Match its camera path, framing and relative timing over the full shot. Keep the people and props in the reference positions, with the same relative sizes and orientations. Treat the gray people and shapes as blocking stand-ins, not as the desired appearance. Use the input photo for the subject and scene appearance, and do not reproduce the grid or mockup materials. Follow the video if another camera instruction conflicts."
         : "Use the reference video only for its camera path. Match the direction, framing changes, and relative timing throughout the full shot. Do not copy the reference video's mockup, grid, or background. Use the input photo for the subject and scene.";
@@ -182,11 +185,9 @@ async function startJob(sql, args, { admin, keys, studio, day, scope }) {
       return { start_image_url: args.image, video_urls: [reference], prompt: `${safePrompt} ${referenceGuide} ${motion}${portraitGuide}`,
         aspect_ratio, duration, resolution: option.settings.resolution, hdr: false, keep_audio: true };
     }
-    const generationPrompt = safePrompt + portraitGuide;
     return modelId === magiModel ? magiPayload(args.image, generationPrompt, { duration, ratio })
       : { ...models.get(modelId).payload(args.image, duration), prompt: generationPrompt, resolution: nativeResolution };
-  }, null, referenceBytes ? referenceEndpoints.get(modelId) : homeEndpoint(modelId, textOnly, nativeResolution),
-  extended || resizeOnly ? { ratio: ratio ?? "16:9", resolution, ...(resizeOnly && { resizeOnly: true }) } : null);
+  }, null, referenceBytes ? referenceEndpoints.get(modelId) : homeEndpoint(modelId, textOnly, nativeResolution), continuation);
 }
 
 async function startRestyle(sql, args, { admin, key, day, scope, origin }) {
@@ -278,7 +279,7 @@ async function submitJob(sql, modelId, key, day, scope, preparePayload, backgrou
   if (continuation && !continuation.resizeOnly) {
     const promptField = modelId === magiModel ? payload.content[0] : payload;
     const field = modelId === magiModel ? "text" : "prompt";
-    continuation.prompt = promptField[field];
+    continuation.prompt ??= promptField[field];
     promptField[field] += ` This is the first ${homeVideoParts[0]} seconds of a ${extendedHomeDuration}-second continuous shot. End on a frame where the action can continue.`;
   }
   const { status, data, detail } = await submitProvider(modelId, key, payload, referenceEndpoint);
