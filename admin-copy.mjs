@@ -8,7 +8,8 @@ export const adminText = copyCatalog(`
 비밀번호를 입력해 주세요.|Enter the password.|パスワードを入力してください。|请输入密码。|Saisissez le mot de passe.
 들어가기|Sign in|ログイン|登录|Se connecter
 로그아웃|Log out|ログアウト|退出登录|Se déconnecter
-관리자 로그인을 사용할 수 없어요.|Admin sign-in is unavailable.|管理者ログインを利用できません。|管理员登录不可用。|La connexion administrateur est indisponible.
+관리자 비밀번호 해시가 설정되어 있지 않아요.|The admin password hash is not configured.|管理者パスワードのハッシュが設定されていません。|未配置管理员密码哈希。|Le hachage du mot de passe administrateur n’est pas configuré.
+관리자 비밀번호 해시 형식이 올바르지 않아요.|The admin password hash has an invalid format.|管理者パスワードのハッシュ形式が正しくありません。|管理员密码哈希格式不正确。|Le format du hachage du mot de passe administrateur est incorrect.
 가입한 사람 목록|Registered users|登録ユーザー一覧|已注册用户列表|Utilisateurs inscrits
 불러오는 중...|Loading…|読み込み中…|正在加载……|Chargement…
 새로고침|Refresh|再読み込み|刷新|Actualiser

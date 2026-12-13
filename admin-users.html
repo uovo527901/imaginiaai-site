@@ -116,6 +116,8 @@ async function checkAdmin(event) {
       return;
     }
     input.value = "";
+    login.hidden = true;
+    main.hidden = false;
     await loadUsers();
   } finally {
     loginButton.disabled = false;
