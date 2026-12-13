@@ -1,0 +1,131 @@
+html[data-home-theme="light"] {
+  color-scheme: light;
+  --bg: #fff;
+  --surface: #f5f7fb;
+  --surface2: #edf1f8;
+  --line: #d3dbea;
+  --text: #12141a;
+  --muted: #43526a;
+  --dim: #52637a;
+  --light-link: #165c99;
+  --light-warn: #804600;
+  --light-danger: #a73526;
+}
+
+html[data-home-theme="light"] :is([data-safe-area-inset-root], .home-navbar-brand, .home-navbar-menu a) {
+  color: var(--text);
+}
+
+html[data-home-theme="light"] :is(.home-navbar-shell, .home-navbar-panel, .home-deepl-options, .home-deepl-toggle) {
+  border-color: var(--line);
+  background: var(--bg);
+}
+
+html[data-home-theme="light"] .home-navbar-actions { border-color: var(--line); }
+html[data-home-theme="light"] .home-navbar-toggle[aria-expanded="true"] { background: var(--surface2); }
+html[data-home-theme="light"] .home-navbar-language select { color-scheme: light; }
+
+html[data-home-theme="light"] .home-navbar-new {
+  background: #fce9df;
+  color: #903d24;
+}
+
+html[data-home-theme="light"] .home-navbar-theme {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+html[data-home-theme="light"] .home-navbar-theme button[aria-pressed="true"] {
+  background: var(--surface2);
+  color: var(--text);
+}
+
+html[data-home-theme="light"] .home-mobile-deepl { color: var(--text); }
+html[data-home-theme="light"] .home-deepl-options button[aria-current="true"] { color: var(--light-link); }
+html[data-home-theme="light"] :is(.home-navbar :focus-visible, .home-navbar-language:focus-within, .home-mobile-deepl :focus-visible) {
+  outline-color: var(--light-link);
+}
+
+html[data-home-theme="light"] :is(.home-landing, .home-create-screen) {
+  --create-bg: var(--bg);
+  --create-muted: var(--muted);
+  --create-line: var(--line);
+  color: var(--text);
+}
+
+html[data-home-theme="light"] .home-landing {
+  background-image: radial-gradient(ellipse 65% 70% at 50% 13%, #eaf2ff 0%, #f7faff 48%, transparent 83%);
+}
+
+html[data-home-theme="light"] :is(.home-landing-intro h1, .home-create-settings > *) { color: var(--text); }
+html[data-home-theme="light"] :is(.home-landing-intro p, .home-create-submit span, .home-create-switch button:disabled, .home-create-tabs button:disabled) { color: var(--muted); }
+
+html[data-home-theme="light"] :is(.home-landing-cards > li, .home-create-composer, .home-create-result, .home-create-previs:not([hidden])) { background: var(--bg); }
+html[data-home-theme="light"] :is(.home-create-switch, .home-create-tabs button, .home-create-settings > *, .home-sample-card-editor :is(input, button)) { background: var(--surface); }
+html[data-home-theme="light"] :is(.home-create-switch > span, .home-create-tabs button[aria-selected="true"]) { background: #e3edff; color: #184988; }
+html[data-home-theme="light"] .home-create-secondary { background: var(--surface); border-color: var(--line); color: var(--text); }
+html[data-home-theme="light"] .home-create-secondary:hover { background: var(--surface2); }
+html[data-home-theme="light"] .home-sample-card-editor input { color: var(--text); }
+html[data-home-theme="light"] .home-sample-card-buttons button[type="submit"] { background: var(--create-blue); color: #fff; }
+html[data-home-theme="light"] :is(.home-sample-card-buttons button:last-child, .home-sample-card-editor p) { color: var(--light-danger); }
+html[data-home-theme="light"] .home-create-status [role="alert"] { color: var(--light-warn); }
+
+html[data-home-theme="light"] .home-academy-showcase {
+  border-color: var(--line);
+  background: radial-gradient(ellipse at 25% 0%, #f5effb, transparent 65%), var(--bg);
+  color: var(--text);
+}
+
+html[data-home-theme="light"] :is(.home-academy-heading h2 [lang="en"], .home-academy-caption span, .home-academy-edit button[type="submit"]) { color: #864e21; }
+html[data-home-theme="light"] .home-academy-heading p { color: var(--muted); }
+html[data-home-theme="light"] :is(.home-academy-work, .home-academy-edit input:not([hidden]), .home-academy-edit button, .home-academy-edit-feedback button) {
+  border-color: var(--line);
+  background: var(--bg);
+}
+html[data-home-theme="light"] .home-academy-work { box-shadow: 0 .6rem 1.6rem #22345214; }
+html[data-home-theme="light"] .home-academy-work:is(:hover, :focus-visible) { border-color: #ad7549; }
+html[data-home-theme="light"] :is(.home-academy-edit button:last-child, .home-academy-edit p) { color: var(--light-danger); }
+
+html[data-home-theme="light"] .home-pricing {
+  --price-text: var(--text);
+  --price-muted: var(--muted);
+  border-color: var(--line);
+  background: var(--bg);
+}
+
+html[data-home-theme="light"] .home-pricing-kicker { color: var(--muted); }
+html[data-home-theme="light"] .home-pricing-periods { border-color: var(--line); background: var(--surface); }
+html[data-home-theme="light"] .home-pricing-periods button { color: var(--muted); }
+html[data-home-theme="light"] .home-pricing-periods button:is(:hover, [aria-pressed="true"]) { background: #e3ebfa; color: #172e54; }
+
+html[data-home-theme="light"] .home-pricing-card {
+  --card-accent: #26364e;
+  --card-edge: #d3dbea;
+  --card-wash: #f1f5fb;
+  background: linear-gradient(155deg, var(--card-wash), #fff 42%);
+}
+
+html[data-home-theme="light"] .home-pricing-card[data-tier="advanced"] { --card-accent: #234d9c; --card-edge: #9ab5ed; --card-wash: #e4edff; }
+html[data-home-theme="light"] .home-pricing-card[data-tier="ultra"] { --card-accent: #963c2c; --card-edge: #e2ad98; --card-wash: #fff0e8; }
+html[data-home-theme="light"] .home-pricing-card:not([data-tier="advanced"], [data-tier="ultra"]) .home-pricing-pay { background: var(--surface2); color: var(--muted); }
+html[data-home-theme="light"] .home-pricing-check { background: var(--surface2); }
+html[data-home-theme="light"] .home-pricing-features li[data-included="false"] .home-pricing-check { background: none; }
+html[data-home-theme="light"] .home-pricing-example { border-color: #dec5a8; color: var(--light-warn); }
+html[data-home-theme="light"] .home-pricing-footer a { color: var(--light-link); }
+
+html[data-home-theme="light"] :is([class~="bg-[#060B12]"], [class~="bg-[#04070C]"], [class~="bg-[#081019]"]) { background-color: var(--bg); }
+html[data-home-theme="light"] :is([class~="bg-[#0B1420]"], [class~="bg-[#0B1420]/70"], [class~="bg-black/20"], [class~="bg-black/25"], [class~="bg-black/30"], [class~="bg-white/[0.03]"], [class~="bg-white/10"], [class~="bg-white/15"], [class~="bg-white/20"]) { background-color: var(--surface); }
+html[data-home-theme="light"] :is([class~="border-white/10"], [class~="border-white/15"], [class~="border-white/20"], [class~="border-white/25"], [class~="border-white/35"], [class~="border-white/50"], [class~="border-white/55"]) { border-color: var(--line); }
+html[data-home-theme="light"] [class~="from-[#1A1208]"] { --tw-gradient-from: #fff2df; }
+html[data-home-theme="light"] [class~="to-[#060B12]"] { --tw-gradient-to: var(--bg); }
+html[data-home-theme="light"] :is([class~="text-[#C9D7EA]"], [class~="text-[#9AAFC8]"], [class~="text-[#667C97]"]) { color: var(--muted); }
+html[data-home-theme="light"] :is([class~="text-[#EAF0F7]"], .text-white, [class~="hover:text-white"]:hover, [class~="aria-pressed:text-white"][aria-pressed="true"]) { color: var(--home-light-foreground, var(--text)); }
+html[data-home-theme="light"] [class~="text-[#54E0FF]"] { color: var(--light-link); }
+html[data-home-theme="light"] [class~="text-[#FFC24B]"] { color: var(--light-warn); }
+html[data-home-theme="light"] :is([class~="text-[#FF4D2E]"], [class~="text-[#FF8A70]"]) { color: var(--light-danger); }
+html[data-home-theme="light"] [class~="hover:bg-white/20"]:hover { background-color: var(--surface2); }
+html[data-home-theme="light"] [class~="bg-[#FF4D2E]"] { --home-light-foreground: #fff; background-color: #c43723; color: #fff; }
+html[data-home-theme="light"] [class~="hover:bg-[#ff6247]"]:hover { background-color: #ac2c1b; }
+html[data-home-theme="light"] [class~="bg-[#03C75A]"] { --home-light-foreground: #fff; background-color: #0b743b; }
+html[data-home-theme="light"] [class~="hover:bg-[#02b451]"]:hover { background-color: #086530; }
+html[data-home-theme="light"] [class~="bg-black/60"] { --home-light-foreground: #fff; }
