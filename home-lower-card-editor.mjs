@@ -122,10 +122,11 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     return failed ? null : jsx("img", { className: "home-lower-card-photo", src: photo, alt: "", loading: "lazy", onError: () => setFailed(true) });
   }
 
-  return function useHomeLowerCards(language) {
+  return function useHomeLowerCards(language, signedIn) {
     const [overrides, setOverrides] = useState(new Map());
     const [loadState, setLoadState] = useState("loading");
-    const [admin, setAdmin] = useState(false);
+    const [sessionVerified, setAdmin] = useState(false);
+    const admin = signedIn && sessionVerified;
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState("");
     const requestNumber = useRef(0);

@@ -21,17 +21,6 @@ function failure(statusCode, error, cause) {
   return json(statusCode, { ok: false, error });
 }
 
-async function handleAdminLogin(args) {
-  const password = process.env.ADMIN_PASSWORD;
-  if (!password) return failure(503, "ADMIN_PASSWORD가 없어요.");
-  if (args.password === password) {
-    const { startSession } = await import("./gallery.mjs");
-    const cookie = startSession(password).headers.get("set-cookie");
-    return json(200, { ok: true }, { "Set-Cookie": cookie });
-  }
-  return failure(401, "비밀번호가 틀렸어요.");
-}
-
 function todayKey() {
   const d = new Date();
   const y = d.getFullYear();
@@ -84,9 +73,15 @@ export default async function actions(request, context) {
       return success({ token: "token-" + email });
     }
 
-    if (action === "admin.login") return await handleAdminLogin(args);
-    if (action === "admin.set_password") {
-      return failure(409, "관리자 비밀번호는 ADMIN_PASSWORD에서만 변경할 수 있어요.");
+    if (action === "admin.login" || action === "admin.logout") {
+      if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
+        return failure(415, "올바른 JSON 요청을 보내 주세요.");
+      }
+      if (request.headers.has("origin") && request.headers.get("origin") !== new URL(request.url).origin) {
+        return failure(403, "관리자 로그인이 필요해요.");
+      }
+      const { loginAdmin, logoutAdmin } = await import("./gallery.mjs");
+      return action === "admin.login" ? await loginAdmin(args.password) : logoutAdmin();
     }
 
     // 가입한 사람 목록
