@@ -3428,13 +3428,14 @@ a{
 <script src="/copy-protection.js" defer></script>
   <link rel="stylesheet" href="/kling/prompt-voice.css">
   <link rel="stylesheet" href="/home-pricing.css">
+  <link rel="stylesheet" href="/home-create.css">
 </head>
 <body>
   <div id="root"></div>
   
   <script type="module">
 import { galleryLanguages, galleryTranslations, galleryTextFields, galleryWorkText, localizedGalleryWork, savedGalleryText } from "./gallery-localization.js";
-import { applySiteLanguage, formatSavedDate, heroTitles, homeCopy, homeMessage, homeText } from "./homepage-copy.mjs";
+import { applySiteLanguage, formatSavedDate, homeCopy, homeMessage, homeText } from "./homepage-copy.mjs";
 import { mobileDeepLLanguages } from "./mobile-home-languages.mjs";
 import { readSiteLanguage, siteLanguageUrl } from "./site-language.mjs";
 import "./auth.js";
@@ -3445,6 +3446,7 @@ import { createNanoBananaCard, nanoBananaCardId, nanoBananaVideoSource, openNano
 import { createHappyWanCard, happyWanCardId } from "./happywan-prime-studio.mjs";
 import { createVoicePrompt, finishPromptInput, translateKoreanPrompt } from "./kling/prompt-voice.mjs";
 import { createHomePricing, scrollToPricing } from "./home-pricing.mjs";
+import { createHomeScreens } from "./home-create.mjs";
 import { pricingText } from "./pricing-config.mjs";
 
 const homeNavbarLabels = {
@@ -3455,75 +3457,6 @@ const homeNavbarLabels = {
   fr: { menu: "Menu principal", gallery: "Galerie", academy: "Académie", admin: "Admin", active: "Actif", language: "Langue", login: "Connexion", logout: "Déconnexion" },
 };
 
-const homeHeroClips = [
-  { src: "/hero-media/robot-battle.mp4", poster: "/hero-media/robot-battle.webp", fullBleed: true, aspectRatio: 1 },
-  { src: "/hero-media/highway-earthquake.mp4", fullBleed: true, aspectRatio: 1 },
-  { src: "/hero-media/helicopter-explosion.mp4", aspectRatio: 4 / 3 },
-  { src: "/hero-media/busan-tsunami.mp4", fullBleed: true, aspectRatio: 4 / 3 },
-];
-
-function HomeHeroBackground() {
-  const [clipIndex, setClipIndex] = Y.useState(0);
-  const [clipRatios, setClipRatios] = Y.useState({});
-  const players = Y.useRef([]);
-  const lastPlaybackTime = Y.useRef(0);
-  const activeSlot = clipIndex % 2;
-
-  Y.useEffect(() => {
-    const firstPlayer = players.current[0];
-    if (firstPlayer?.paused) firstPlayer.play().catch(() => {});
-  }, []);
-
-  return u("div", {
-    "aria-hidden": true,
-    className: "home-hero-background pointer-events-none absolute inset-0 overflow-hidden",
-    children: [0, 1].map((slot) => {
-      const active = slot === activeSlot;
-      const sourceIndex = (clipIndex + (active ? 0 : 1)) % homeHeroClips.length;
-      const clip = homeHeroClips[sourceIndex];
-
-      return t("div", {
-        className: clip.fullBleed ? "absolute home-hero-video-viewport" : "absolute inset-0",
-        "data-active": active ? "" : undefined,
-        style: { zIndex: active ? 1 : 0, "--home-hero-video-ratio": clipRatios[clip.src] ?? clip.aspectRatio },
-        children: t("video", {
-          ref: (video) => {
-            players.current[slot] = video;
-            if (video) {
-              video.defaultMuted = true;
-              video.muted = true;
-              video.volume = 0;
-            }
-          },
-          className: "home-hero-video absolute inset-0 h-full w-full",
-          src: clip.src,
-          poster: clip.poster,
-          autoPlay: active,
-          muted: true,
-          loop: true,
-          playsInline: true,
-          preload: "auto",
-          onResize: ({ currentTarget }) => {
-            const { videoWidth, videoHeight } = currentTarget;
-            if (!videoWidth || !videoHeight) return;
-            const ratio = videoWidth / videoHeight;
-            setClipRatios((ratios) => (ratios[clip.src] ?? clip.aspectRatio) === ratio ? ratios : { ...ratios, [clip.src]: ratio });
-          },
-          onTimeUpdate: active ? ({ currentTarget }) => {
-            const playbackTime = currentTarget.currentTime;
-            const wrapped = playbackTime < lastPlaybackTime.current;
-            lastPlaybackTime.current = playbackTime;
-            if (wrapped) players.current[1 - slot]?.play().catch(() => {});
-          } : undefined,
-          onPlaying: active ? undefined : () => {
-            lastPlaybackTime.current = 0;
-            setClipIndex((current) => current === clipIndex ? sourceIndex : current);
-          },
-        }),
-      }, slot);
-    }),
-  });
-}
 var nd=Object.create;var{getPrototypeOf:fd,defineProperty:vt,getOwnPropertyNames:vd}=Object;var ed=Object.prototype.hasOwnProperty;var Gn=(A,n,f)=>{f=A!=null?nd(fd(A)):{};let v=n||!A||!A.__esModule?vt(f,"default",{value:A,enumerable:!0}):f;for(let e of vd(A))if(!ed.call(v,e))vt(v,e,{get:()=>A[e],enumerable:!0});return v};var _7=(A,n)=>()=>(n||A((n={exports:{}}).exports,n),n.exports);var zd=(A,n)=>{for(var f in n)vt(A,f,{get:n[f],enumerable:!0,configurable:!0,set:(v)=>n[f]=()=>v})};var td=(A,n)=>()=>(A&&(n=A(A=0)),n);var B3=_7((pd)=>{var jv=Symbol.for("react.element"),rd=Symbol.for("react.portal"),ld=Symbol.for("react.fragment"),ud=Symbol.for("react.strict_mode"),Pd=Symbol.for("react.profiler"),cd=Symbol.for("react.provider"),dd=Symbol.for("react.context"),id=Symbol.for("react.forward_ref"),Xd=Symbol.for("react.suspense"),Zd=Symbol.for("react.memo"),jd=Symbol.for("react.lazy"),Nl=Symbol.iterator;function md(A){if(A===null||typeof A!=="object")return null;return A=Nl&&A[Nl]||A["@@iterator"],typeof A==="function"?A:null}var Gl={isMounted:function(){return!1},enqueueForceUpdate:function(){},enqueueReplaceState:function(){},enqueueSetState:function(){}},Fl=Object.assign,Cl={};function df(A,n,f){this.props=A,this.context=n,this.refs=Cl,this.updater=f||Gl}df.prototype.isReactComponent={};df.prototype.setState=function(A,n){if(typeof A!=="object"&&typeof A!=="function"&&A!=null)throw Error("setState(...): takes an object of state variables to update or a function which returns an object of state variables.");this.updater.enqueueSetState(this,A,n,"setState")};df.prototype.forceUpdate=function(A){this.updater.enqueueForceUpdate(this,A,"forceUpdate")};function kl(){}kl.prototype=df.prototype;function zt(A,n,f){this.props=A,this.context=n,this.refs=Cl,this.updater=f||Gl}var tt=zt.prototype=new kl;tt.constructor=zt;Fl(tt,df.prototype);tt.isPureReactComponent=!0;var hl=Array.isArray,Sl=Object.prototype.hasOwnProperty,rt={current:null},ql={key:!0,ref:!0,__self:!0,__source:!0};function Kl(A,n,f){var v,e={},z=null,l=null;if(n!=null)for(v in n.ref!==void 0&&(l=n.ref),n.key!==void 0&&(z=""+n.key),n)Sl.call(n,v)&&!ql.hasOwnProperty(v)&&(e[v]=n[v]);var P=arguments.length-2;if(P===1)e.children=f;else if(1<P){for(var c=Array(P),X=0;X<P;X++)c[X]=arguments[X+2];e.children=c}if(A&&A.defaultProps)for(v in P=A.defaultProps,P)e[v]===void 0&&(e[v]=P[v]);return{$$typeof:jv,type:A,key:z,ref:l,props:e,_owner:rt.current}}function Wd(A,n){return{$$typeof:jv,type:A.type,key:n,ref:A.ref,props:A.props,_owner:A._owner}}function lt(A){return typeof A==="object"&&A!==null&&A.$$typeof===jv}function Yd(A){var n={"=":"=0",":":"=2"};return"$"+A.replace(/[=:]/g,function(f){return n[f]})}var Tl=/\/+/g;function et(A,n){return typeof A==="object"&&A!==null&&A.key!=null?Yd(""+A.key):n.toString(36)}function Ae(A,n,f,v,e){var z=typeof A;if(z==="undefined"||z==="boolean")A=null;var l=!1;if(A===null)l=!0;else switch(z){case"string":case"number":l=!0;break;case"object":switch(A.$$typeof){case jv:case rd:l=!0}}if(l)return l=A,e=e(l),A=v===""?"."+et(l,0):v,hl(e)?(f="",A!=null&&(f=A.replace(Tl,"$&/")+"/"),Ae(e,n,f,"",function(X){return X})):e!=null&&(lt(e)&&(e=Wd(e,f+(!e.key||l&&l.key===e.key?"":(""+e.key).replace(Tl,"$&/")+"/")+A)),n.push(e)),1;if(l=0,v=v===""?".":v+":",hl(A))for(var P=0;P<A.length;P++){z=A[P];var c=v+et(z,P);l+=Ae(z,n,f,c,e)}else if(c=md(A),typeof c==="function")for(A=c.call(A),P=0;!(z=A.next()).done;)z=z.value,c=v+et(z,P++),l+=Ae(z,n,f,c,e);else if(z==="object")throw n=String(A),Error("Objects are not valid as a React child (found: "+(n==="[object Object]"?"object with keys {"+Object.keys(A).join(", ")+"}":n)+"). If you meant to render a collection of children, use an array instead.");return l}function $7(A,n,f){if(A==null)return A;var v=[],e=0;return Ae(A,v,"","",function(z){return n.call(f,z,e++)}),v}function yd(A){if(A._status===-1){var n=A._result;n=n(),n.then(function(f){if(A._status===0||A._status===-1)A._status=1,A._result=f},function(f){if(A._status===0||A._status===-1)A._status=2,A._result=f}),A._status===-1&&(A._status=0,A._result=n)}if(A._status===1)return A._result.default;throw A._result}var RA={current:null},ne={transition:null},ad={ReactCurrentDispatcher:RA,ReactCurrentBatchConfig:ne,ReactCurrentOwner:rt};function gl(){throw Error("act(...) is not supported in production builds of React.")}pd.Children={map:$7,forEach:function(A,n,f){$7(A,function(){n.apply(this,arguments)},f)},count:function(A){var n=0;return $7(A,function(){n++}),n},toArray:function(A){return $7(A,function(n){return n})||[]},only:function(A){if(!lt(A))throw Error("React.Children.only expected to receive a single React element child.");return A}};pd.Component=df;pd.Fragment=ld;pd.Profiler=Pd;pd.PureComponent=zt;pd.StrictMode=ud;pd.Suspense=Xd;pd.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED=ad;pd.act=gl;pd.cloneElement=function(A,n,f){if(A===null||A===void 0)throw Error("React.cloneElement(...): The argument must be a React element, but you passed "+A+".");var v=Fl({},A.props),e=A.key,z=A.ref,l=A._owner;if(n!=null){if(n.ref!==void 0&&(z=n.ref,l=rt.current),n.key!==void 0&&(e=""+n.key),A.type&&A.type.defaultProps)var P=A.type.defaultProps;for(c in n)Sl.call(n,c)&&!ql.hasOwnProperty(c)&&(v[c]=n[c]===void 0&&P!==void 0?P[c]:n[c])}var c=arguments.length-2;if(c===1)v.children=f;else if(1<c){P=Array(c);for(var X=0;X<c;X++)P[X]=arguments[X+2];v.children=P}return{$$typeof:jv,type:A.type,key:e,ref:z,props:v,_owner:l}};pd.createContext=function(A){return A={$$typeof:dd,_currentValue:A,_currentValue2:A,_threadCount:0,Provider:null,Consumer:null,_defaultValue:null,_globalName:null},A.Provider={$$typeof:cd,_context:A},A.Consumer=A};pd.createElement=Kl;pd.createFactory=function(A){var n=Kl.bind(null,A);return n.type=A,n};pd.createRef=function(){return{current:null}};pd.forwardRef=function(A){return{$$typeof:id,render:A}};pd.isValidElement=lt;pd.lazy=function(A){return{$$typeof:jd,_payload:{_status:-1,_result:A},_init:yd}};pd.memo=function(A,n){return{$$typeof:Zd,type:A,compare:n===void 0?null:n}};pd.startTransition=function(A){var n=ne.transition;ne.transition={};try{A()}finally{ne.transition=n}};pd.unstable_act=gl;pd.useCallback=function(A,n){return RA.current.useCallback(A,n)};pd.useContext=function(A){return RA.current.useContext(A)};pd.useDebugValue=function(){};pd.useDeferredValue=function(A){return RA.current.useDeferredValue(A)};pd.useEffect=function(A,n){return RA.current.useEffect(A,n)};pd.useId=function(){return RA.current.useId()};pd.useImperativeHandle=function(A,n,f){return RA.current.useImperativeHandle(A,n,f)};pd.useInsertionEffect=function(A,n){return RA.current.useInsertionEffect(A,n)};pd.useLayoutEffect=function(A,n){return RA.current.useLayoutEffect(A,n)};pd.useMemo=function(A,n){return RA.current.useMemo(A,n)};pd.useReducer=function(A,n,f){return RA.current.useReducer(A,n,f)};pd.useRef=function(A){return RA.current.useRef(A)};pd.useState=function(A){return RA.current.useState(A)};pd.useSyncExternalStore=function(A,n,f){return RA.current.useSyncExternalStore(A,n,f)};pd.useTransition=function(){return RA.current.useTransition()};pd.version="18.3.1"});var nu=_7((t1)=>{function Pt(A,n){var f=A.length;A.push(n);A:for(;0<f;){var v=f-1>>>1,e=A[v];if(0<fe(e,n))A[v]=n,A[f]=e,f=v;else break A}}function Wn(A){return A.length===0?null:A[0]}function te(A){if(A.length===0)return null;var n=A[0],f=A.pop();if(f!==n){A[0]=f;A:for(var v=0,e=A.length,z=e>>>1;v<z;){var l=2*(v+1)-1,P=A[l],c=l+1,X=A[c];if(0>fe(P,f))c<e&&0>fe(X,P)?(A[v]=X,A[c]=f,v=c):(A[v]=P,A[l]=f,v=l);else if(c<e&&0>fe(X,f))A[v]=X,A[c]=f,v=c;else break A}}return n}function fe(A,n){var f=A.sortIndex-n.sortIndex;return f!==0?f:A.id-n.id}if(typeof performance==="object"&&typeof performance.now==="function")ct=performance,t1.unstable_now=function(){return ct.now()};else ve=Date,dt=ve.now(),t1.unstable_now=function(){return ve.now()-dt};var ct,ve,dt,Rn=[],t3=[],z1=1,fn=null,bA=3,re=!1,N3=!1,Wv=!1,Ul=typeof setTimeout==="function"?setTimeout:null,Ql=typeof clearTimeout==="function"?clearTimeout:null,Dl=typeof setImmediate<"u"?setImmediate:null;typeof navigator<"u"&&navigator.scheduling!==void 0&&navigator.scheduling.isInputPending!==void 0&&navigator.scheduling.isInputPending.bind(navigator.scheduling);function it(A){for(var n=Wn(t3);n!==null;){if(n.callback===null)te(t3);else if(n.startTime<=A)te(t3),n.sortIndex=n.expirationTime,Pt(Rn,n);else break;n=Wn(t3)}}function Zt(A){if(Wv=!1,it(A),!N3)if(Wn(Rn)!==null)N3=!0,mt(jt);else{var n=Wn(t3);n!==null&&Wt(Zt,n.startTime-A)}}function jt(A,n){N3=!1,Wv&&(Wv=!1,Ql(Yv),Yv=-1),re=!0;var f=bA;try{it(n);for(fn=Wn(Rn);fn!==null&&(!(fn.expirationTime>n)||A&&!Au());){var v=fn.callback;if(typeof v==="function"){fn.callback=null,bA=fn.priorityLevel;var e=v(fn.expirationTime<=n);n=t1.unstable_now(),typeof e==="function"?fn.callback=e:fn===Wn(Rn)&&te(Rn),it(n)}else te(Rn);fn=Wn(Rn)}if(fn!==null)var z=!0;else{var l=Wn(t3);l!==null&&Wt(Zt,l.startTime-n),z=!1}return z}finally{fn=null,bA=f,re=!1}}var le=!1,ee=null,Yv=-1,_l=5,$l=-1;function Au(){return t1.unstable_now()-$l<_l?!1:!0}function ut(){if(ee!==null){var A=t1.unstable_now();$l=A;var n=!0;try{n=ee(!0,A)}finally{n?mv():(le=!1,ee=null)}}else le=!1}var mv;if(typeof Dl==="function")mv=function(){Dl(ut)};else if(typeof MessageChannel<"u")ze=new MessageChannel,Xt=ze.port2,ze.port1.onmessage=ut,mv=function(){Xt.postMessage(null)};else mv=function(){Ul(ut,0)};var ze,Xt;function mt(A){ee=A,le||(le=!0,mv())}function Wt(A,n){Yv=Ul(function(){A(t1.unstable_now())},n)}t1.unstable_IdlePriority=5;t1.unstable_ImmediatePriority=1;t1.unstable_LowPriority=4;t1.unstable_NormalPriority=3;t1.unstable_Profiling=null;t1.unstable_UserBlockingPriority=2;t1.unstable_cancelCallback=function(A){A.callback=null};t1.unstable_continueExecution=function(){N3||re||(N3=!0,mt(jt))};t1.unstable_forceFrameRate=function(A){0>A||125<A?console.error("forceFrameRate takes a positive int between 0 and 125, forcing frame rates higher than 125 fps is not supported"):_l=0<A?Math.floor(1000/A):5};t1.unstable_getCurrentPriorityLevel=function(){return bA};t1.unstable_getFirstCallbackNode=function(){return Wn(Rn)};t1.unstable_next=function(A){switch(bA){case 1:case 2:case 3:var n=3;break;default:n=bA}var f=bA;bA=n;try{return A()}finally{bA=f}};t1.unstable_pauseExecution=function(){};t1.unstable_requestPaint=function(){};t1.unstable_runWithPriority=function(A,n){switch(A){case 1:case 2:case 3:case 4:case 5:break;default:A=3}var f=bA;bA=A;try{return n()}finally{bA=f}};t1.unstable_scheduleCallback=function(A,n,f){var v=t1.unstable_now();switch(typeof f==="object"&&f!==null?(f=f.delay,f=typeof f==="number"&&0<f?v+f:v):f=v,A){case 1:var e=-1;break;case 2:e=250;break;case 5:e=1073741823;break;case 4:e=1e4;break;default:e=5000}return e=f+e,A={id:z1++,callback:n,priorityLevel:A,startTime:f,expirationTime:e,sortIndex:-1},f>v?(A.sortIndex=f,Pt(t3,A),Wn(Rn)===null&&A===Wn(t3)&&(Wv?(Ql(Yv),Yv=-1):Wv=!0,Wt(Zt,f-v))):(A.sortIndex=e,Pt(Rn,A),N3||re||(N3=!0,mt(jt))),A};t1.unstable_shouldYield=Au;t1.unstable_wrapCallback=function(A){var n=bA;return function(){var f=bA;bA=n;try{return A.apply(this,arguments)}finally{bA=f}}}});var O9={};zd(O9,{version:()=>Z5,unstable_renderSubtreeIntoContainer:()=>X5,unstable_batchedUpdates:()=>i5,unmountComponentAtNode:()=>d5,render:()=>c5,hydrateRoot:()=>P5,hydrate:()=>u5,flushSync:()=>l5,findDOMNode:()=>r5,createRoot:()=>t5,createPortal:()=>z5,__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED:()=>e5});function O(A){for(var n="https://reactjs.org/docs/error-decoder.html?invariant="+A,f=1;f<arguments.length;f++)n+="&args[]="+encodeURIComponent(arguments[f]);return"Minified React error #"+A+"; visit "+n+" for the full message or use the non-minified dev environment for full errors and additional helpful warnings."}function _3(A,n){Ef(A,n),Ef(A+"Capture",n)}function Ef(A,n){kv[A]=n;for(A=0;A<n.length;A++)r8.add(n[A])}function V1(A){if(Tt.call(vu,A))return!0;if(Tt.call(fu,A))return!1;if(M1.test(A))return vu[A]=!0;return fu[A]=!0,!1}function x1(A,n,f,v){if(f!==null&&f.type===0)return!1;switch(typeof n){case"function":case"symbol":return!0;case"boolean":if(v)return!1;if(f!==null)return!f.acceptsBooleans;return A=A.toLowerCase().slice(0,5),A!=="data-"&&A!=="aria-";default:return!1}}function I1(A,n,f,v){if(n===null||typeof n>"u"||x1(A,n,f,v))return!0;if(v)return!1;if(f!==null)switch(f.type){case 3:return!n;case 4:return n===!1;case 5:return isNaN(n);case 6:return isNaN(n)||1>n}return!1}function EA(A,n,f,v,e,z,l){this.acceptsBooleans=n===2||n===3||n===4,this.attributeName=v,this.attributeNamespace=e,this.mustUseProperty=f,this.propertyName=A,this.type=n,this.sanitizeURL=z,this.removeEmptyString=l}function Er(A){return A[1].toUpperCase()}function or(A,n,f,v){var e=aA.hasOwnProperty(n)?aA[n]:null;if(e!==null?e.type!==0:v||!(2<n.length)||n[0]!=="o"&&n[0]!=="O"||n[1]!=="n"&&n[1]!=="N")I1(n,f,e,v)&&(f=null),v||e===null?V1(n)&&(f===null?A.removeAttribute(n):A.setAttribute(n,""+f)):e.mustUseProperty?A[e.propertyName]=f===null?e.type===3?!1:"":f:(n=e.attributeName,v=e.attributeNamespace,f===null?A.removeAttribute(n):(e=e.type,f=e===3||e===4&&f===!0?"":""+f,v?A.setAttributeNS(v,n,f):A.setAttribute(n,f)))}function yv(A){if(A===null||typeof A!=="object")return null;return A=eu&&A[eu]||A["@@iterator"],typeof A==="function"?A:null}function xv(A){if(Yt===void 0)try{throw Error()}catch(f){var n=f.stack.trim().match(/\n( *(at )?)/);Yt=n&&n[1]||""}return`
 `+Yt+A}function at(A,n){if(!A||yt)return"";yt=!0;var f=Error.prepareStackTrace;Error.prepareStackTrace=void 0;try{if(n)if(n=function(){throw Error()},Object.defineProperty(n.prototype,"props",{set:function(){throw Error()}}),typeof Reflect==="object"&&Reflect.construct){try{Reflect.construct(n,[])}catch(X){var v=X}Reflect.construct(A,[],n)}else{try{n.call()}catch(X){v=X}A.call(n.prototype)}else{try{throw Error()}catch(X){v=X}A()}}catch(X){if(X&&v&&typeof X.stack==="string"){for(var e=X.stack.split(`
 `),z=v.stack.split(`
@@ -3535,6 +3468,7 @@ Error generating stack: `+z.message+`
 var bz=[{id:"g-war-cinematic",genre:"war",style:"Cinematic",image:L5,likes:1284,views:18420},{id:"g-war-pixar",genre:"war",style:"Pixar",image:s5,likes:964,views:12110},{id:"g-war-ghibli",genre:"war",style:"Ghibli",image:J5,likes:1102,views:14980},{id:"g-concert",genre:"entertainment",style:"Cinematic",image:R5,likes:2431,views:32840},{id:"g-star",genre:"entertainment",style:"Pixar",image:w5,likes:1876,views:21400},{id:"g-soccer-cinematic",genre:"sports",style:"Cinematic",image:H5,likes:2093,views:27650},{id:"g-soccer-pixar",genre:"sports",style:"Pixar",image:E5,likes:1540,views:18230},{id:"g-fantasy",genre:"fantasy",style:"Ghibli",image:o5,likes:1768,views:20120},{id:"g-neon",genre:"sf",style:"Cinematic",image:B5,likes:1932,views:24890},{id:"g-romance",genre:"romance",style:"Ghibli",image:N5,likes:2210,views:26400},{id:"g-jungle",genre:"adventure",style:"Pixar",image:h5,likes:1420,views:16940},{id:"g-baseball",genre:"sports",style:"Ghibli",image:T5,likes:1675,views:19370}].map((work)=>({...work,...galleryTranslations[work.id]})),ff=bz.map((work)=>({key:work.id,image:work.image}));
 function Kf(A){return ff.find((n)=>n.key===A)?.image||ff[0]?.image||""}var RX={exhibitBannerTitle:"내 작품 전시하기",exhibitBannerDesc:"내 작품을 갤러리에 전시하세요. 제목·장르·스타일·설명·이미지를 정하면 저장되어 새로고침해도 남아요.",exhibitBannerBtn:"내 작품 전시하기",uploadExhibitBtn:"업로드 / 내 작품 전시하기",editBtn:"수정",removeBtn:"내리기",restoreBtn:"다시 올리기",saveBtn:"저장",savingBtn:"저장 중…",descLabel:"설명",descPlaceholder:"작품에 대한 짧은 설명을 적어보세요…",imageLabel:"이미지",imageNote:"사진 업로드는 아직 지원하지 않아요. 아래 갤러리 이미지 중 하나를 고르면 선택이 저장돼요.",needTitle:"제목을 입력해 주세요.",savedMsg:"저장됐어요! 갤러리가 업데이트됐고 새로고침해도 그대로 남아요.",saveFailed:"저장하지 못했어요: ",confirmRemoveTitle:"이 작품을 갤러리에서 내릴까요?",confirmRemoveDesc:"내린 작품으로 이동해요. 언제든 다시 올릴 수 있어요.",confirmYes:"네, 내릴게요",confirmNo:"그대로 둘게요",archivedTitle:"내린 작품",archivedDesc:"갤러리에서 내린 작품들이에요. 다시 올리기를 누르면 갤러리에 다시 나타나요.",archivedEmpty:"내린 작품이 아직 없어요.",cancelBtn:"취소",newBadge:"NEW"},galleryDescriptionPlaceholders={en:"Write a short description of this work…",ko:"작품에 대한 짧은 설명을 적어보세요…",ja:"作品の短い説明を書いてください…",zh:"写一段作品简介…",fr:"Écrivez une courte description de cette œuvre…"},wX={destinationLabel:"보낼 곳 / 전시 위치",destinationMain:"갤러리 메인",destinationFeatured:"Featured 전시 (메인 전시)",destinationGenre:"장르별 전시 (선택한 장르)",sendBtn:"보내기 / 전시하기",previewHeading:"어디에 전시되는지 확인하세요",previewWillMain:"갤러리 메인에 전시됩니다.",previewWillFeatured:"Featured / 메인 전시에 전시됩니다.",previewWillGenre:"선택한 장르 전시에 전시됩니다.",backBtn:"폼으로 돌아가기",step1:"1단계 · 정보 입력",step2:"2단계 · 저장 전 미리보기"},HX={setupTitle:"관리자 비밀번호 설정",setupDesc:"먼저 비밀번호를 설정하세요. 비밀번호를 아는 사람만 Admin에 들어갈 수 있어요.",loginTitle:"관리자 비밀번호 입력",loginDesc:"Admin에 들어가려면 관리자 비밀번호를 입력하세요.",changeTitle:"비밀번호 변경",changeDesc:"현재 비밀번호를 입력하고 새 비밀번호를 입력하세요.",currentLabel:"현재 비밀번호",newLabel:"새 비밀번호",confirmLabel:"새 비밀번호 확인",passwordLabel:"관리자 비밀번호",setupBtn:"설정 / 저장",loginBtn:"관리자 모드 열기",changeBtn:"비밀번호 변경",cancelBtn:"취소",checkMsg:"비밀번호를 확인해주세요",wrongMsg:"비밀번호가 틀렸습니다",changedMsg:"변경됐어요",savedMsg:"관리자 비밀번호가 저장됐어요.",saveFailed:"저장하지 못했어요: ",savingBtn:"저장 중…",lockBtn:"관리자 모드 나가기 / 잠그기",changePasswordBtn:"비밀번호 변경",unlockHint:"비밀번호는 코드에 적어두지 않고, 해시 형태로 저장돼요."},EX={title:"Gallery / 전시장",subtitle:"다른 사람들이 만든 작품을 구경하고, 내 작품도 전시해보세요",featured:"Featured 전시장",featuredDesc:"전시장에서 가장 화려한 작품을 크게 전시합니다.",exhibitMine:"내 작품 전시하기",exhibitTitle:"내 작품 전시하기",exhibitDesc:"이미지나 비디오를 올리고 제목·장르·스타일을 입력하세요. 갤러리 맨 앞에 내 작품으로 추가됩니다.",titleLabel:"제목",genreLabel:"장르",styleLabel:"스타일",fileLabel:"이미지 / 비디오 파일",fileHint:"JPG · PNG · WebP · MP4 · WebM",submit:"전시하기",submitting:"전시 중…",cancel:"취소",searchPlaceholder:"제목으로 검색…",genreAll:"전체 장르",styleAll:"전체 스타일",sortLatest:"최신순",sortPopular:"인기순",sortLabel:"정렬",likesLabel:"좋아요",viewsLabel:"조회수",makeWithStyle:"이 스타일로 만들기",likeBtn:"좋아요",likedBtn:"좋아요 완료",empty:"해당 작품이 없습니다",emptyHint:"다른 장르·스타일·검색어를 시도해보세요.",needFile:"이미지나 비디오 파일을 먼저 선택해 주세요.",needTitle:"제목을 입력해 주세요.",saved:"전시됐어요! 내 작품이 갤러리 맨 앞에 추가됐습니다.",saveFailed:"전시하지 못했어요: ",detailDesc:"작품 설명",genres:{war:"전쟁",entertainment:"연예",sports:"스포츠",sf:"SF",fantasy:"판타지",romance:"로맨스",adventure:"모험"},styles:{Cinematic:"시네마틱",Pixar:"픽사",Ghibli:"지브리"},totalLabel:"작품",mineBadge:"내 작품"},C5={navStudio:"Studio",navModes:"Modes",navGallery:"Gallery",navPricing:"Pricing",navHow:"How it works",navAdmin:"Admin",adminOnNotice:"관리자 모드가 켜졌어요 — 갤러리에서 전시 / 수정 / 내리기가 가능해요.",adminOffNotice:"관리자 모드가 꺼졌어요 — 갤러리는 보기만 가능해요.",navLogin:"로그인",navGoStudio:"Studio로 이동",navLogout:"로그아웃",navLoggedIn:"로그인됨",navClose:"닫기",heroTagline:"고마워, 토스트! 나를 깨워 줘서.",heroTry:"toastai 체험하기",heroMoved:"스튜디오로 이동했어요 — 아래에서 내 이미지를 업로드하세요.",studioEyebrow:"01 · STUDIO",studioTitle:"Image to Video AI",studioDesc:"내 이미지 1장을 업로드하고 프롬프트를 적어 생성하세요. 결과는 아래 라이브러리에 저장됩니다.",studioAvg:"평균 2분 · 최대 10초",uploadTitle:"내 이미지 업로드",uploadDesc:"파일 선택 또는 드래그앤드롭으로 이미지 1장을 올리세요. 샘플 이미지는 사용하지 않아요.",dropIdle:"이미지를 여기로 끌어다 놓으세요",dropActive:"여기에 놓으면 바로 업로드돼요",reading:"이미지를 읽고 있어요…",chooseFile:"파일 선택",formats:"또는 파일 선택 버튼을 눌러 내 기기에서 이미지 1장을 골라보세요. JPG · PNG · WebP",uploadedFile:"업로드된 파일",sizeLabel:"크기",resolutionLabel:"해상도",replaceBtn:"교체하기",deleteBtn:"삭제하기",onlyImage:"이미지 파일만 업로드할 수 있어요. JPG, PNG, WebP 같은 이미지 파일을 선택해 주세요.",cannotRead:"이 이미지 파일을 읽을 수 없어요. 다른 이미지 파일을 선택해 주세요.",readError:"파일을 읽는 중 문제가 생겼어요. 다시 선택해 주세요.",promptTitle:"프롬프트",promptDesc:"움직임, 카메라, 빛, 감정을 구체적으로 적을수록 좋아요.",promptLabel:"Video prompt",styleLabel:"Style",durationLabel:"Duration",secondUnit:"초",generateBtn:"Generate video",generatingBtn:"생성 중…",needUpload:"이미지를 먼저 업로드해 주세요",startPoint:"업로드한 이미지 자체가 생성의 시작점이 됩니다.",defaultPrompt:"해변을 따라 전력 질주하는 장면, 카메라가 옆에서 함께 달리고, 모래가 튀고, 햇빛이 반짝인다.",previewTitle:"결과 프리뷰",previewEmpty:"아직 결과가 없어요",previewEmptyDesc:"이미지를 업로드하고 프롬프트를 입력한 뒤 Generate를 눌러보세요.",previewReady:"프리뷰가 준비됐어요",savedMsg:"라이브러리에 저장됐어요. 이미지 파일 자체는 저장되지 않고, 생성 정보만 저장돼요.",videoTestGuide:"테스트 방법: 이미지를 올리고 Generate를 누르면 브라우저에서 실제 5초 영상이 만들어집니다.",videoReadyLabel:"실제 영상이 준비됐어요 — 재생을 눌러보세요",videoPlay:"재생",videoPause:"일시정지",videoReplay:"다시 보기",videoDownload:".webm 다운로드",videoFailed:"이 브라우저에서는 영상 녹화가 지원되지 않아요. 다른 브라우저에서 시도해 주세요.",videoFile:"영상 파일",videoGenerating:"실제 영상을 녹화하고 있어요…",regenerate:"다시 생성",deleteResult:"결과 삭제",clearPrompt:"프롬프트 지우기",showFull:"전체 프롬프트 보기",collapse:"접기",startImage:"시작 이미지",libraryTitle:"저장된 생성 기록",libraryEmpty:"저장된 생성이 아직 없어요. 첫 생성을 만들면 여기에 나타납니다.",fileLabel:"파일",reuseBtn:"다시 쓰기",deletedMsg:"선택한 생성을 삭제했어요.",reuseNeedUpload:"이미지를 다시 업로드한 뒤 생성해 주세요.",saveFailedPrefix:"프리뷰는 준비됐지만 저장이 되지 않았어요: ",deleteFailedPrefix:"삭제하지 못했어요: ",loadFailedPrefix:"라이브러리를 불러오지 못했어요: ",countSuffix:"개",progressLabels:["업로드한 이미지를 분석하고 있어요","카메라 무브를 설계하고 있어요","움직임을 렌더링하고 있어요","마지막 색감과 디테일을 다듬고 있어요"],modeDescs:{"Image to Video":"업로드한 이미지에서 시작해 카메라 무브와 액션을 입힙니다.","Text to Video":"문장만으로 장면을 만듭니다. 레퍼런스 없이 처음부터 생성합니다.","Video to Video":"기존 영상의 무드와 스타일을 바꾸어 다시 렌더링합니다.","Character Studio":"캐릭터의 얼굴, 의상, 표정을 일관되게 유지합니다.","Story Mode":"여러 컷을 이어 하나의 짧은 이야기 구조로 만듭니다."},modesEyebrow:"02 · MODES",modesTitle:"하나의 스튜디오, 다섯 가지 시작",tipTitle:"빠른 시작 팁",tipDesc:"움직임은 한 번에 하나씩. “카메라가 천천히 다가가고, 인물이 고개를 돌린다”처럼 순서대로 적어보세요.",startWith:"이 모드로 시작",characterEyebrow:"CHARACTER STUDIO",characterTitle:"캐릭터를 끝까지 같은 인물로",characterDesc:"얼굴, 의상의 질감, 상처와 빛의 방향을 기억해 다음 컷에서도 이어지게 합니다. 표정만 바꾸고, 인물은 바꾸지 마세요.",characterPoints:["일관된 얼굴과 의상","표정 · 포즈 · 시선 조절","장면별 의상 유지"],characterBanner:"CHARACTER · 캐릭터 일관성",storyEyebrow:"STORY MODE",storyTitle:"컷이 모여 이야기가 되도록",storyDesc:"업로드한 이미지에서 시작해 장소와 감정을 바꾸고, 움직임의 절정을 만든 뒤 따뜻하게 마무리하세요. 네 컷의 리듬이 하나의 짧은 이야기가 됩니다.",storySteps:["1. 시작 — 인물을 보여준다","2. 전환 — 장소와 감정이 바뀐다","3. 절정 — 움직임이 폭발한다","4. 마무리 — 따뜻하게 가라앉는다"],storyBanner:"시작 → 전환 → 절정 → 마무리",galleryEyebrow:"03 · GALLERY",galleryTitle:"Prompt ideas",galleryDesc:"마음에 드는 아이디어를 눌러 스튜디오 프롬프트로 가져가세요. 이미지는 직접 업로드해 주세요.",galleryUse:"이 프롬프트 사용하기",galleryItems:[{title:"해변 달리기",desc:"카메라가 옆에서 함께 달리고, 모래가 튀고, 햇빛이 반짝인다.",prompt:"해변을 따라 전력 질주하는 장면, 카메라가 옆에서 함께 달리고, 모래가 튀고, 햇빛이 반짝인다."},{title:"조용한 카페",desc:"김 오르는 커피잔, 창가 빛이 천천히 움직인다.",prompt:"카페 창가에서 커피잔의 김이 천천히 오르고, 오후 빛이 테이블 위를 천천히 움직인다."},{title:"벚꽃 바람",desc:"꽃잎이 바람에 흩날리며 화면을 채운다.",prompt:"벚꽃잎이 바람에 흩날리고, 카메라가 꽃잎 사이를 천천히 통과한다."},{title:"인물 클로즈업",desc:"고개를 천천히 돌리며 미소 짓는 순간.",prompt:"인물이 천천히 고개를 돌려 카메라를 바라보며 미소 짓고, 머리카락이 바람에 살짝 흔들린다."}],howEyebrow:"04 · HOW IT WORKS",howTitle:"세 단계면 충분해요",howSteps:[{title:"이미지를 업로드한다",desc:"파일 선택이나 드래그앤드롭으로 내 이미지 1장을 올립니다."},{title:"프롬프트를 쓴다",desc:"움직임과 카메라, 빛을 문장으로 설명합니다."},{title:"생성하고 저장한다",desc:"프리뷰를 확인하고 라이브러리에 저장해 다시 씁니다."}],pricingEyebrow:"05 · PRICING",pricingTitle:"Pricing",pricingDesc:"먼저 만들어보고, 필요할 때 확장하세요.",pricingSelected:"선택된 플랜",pricingNote:"결제는 이 페이지에서 진행되지 않아요.",selectedPlan:"선택한 플랜",choosePlan:"이 플랜 선택",plans:[{name:"Starter",price:"Free",desc:"처음 만들어보는 분",feats:["월 5회 생성","4초 영상","워터마크 포함"]},{name:"Creator",price:"$19 / 월",desc:"꾸준히 만드는 분",feats:["월 60회 생성","10초 영상 · HD","캐릭터 일관성"]},{name:"Studio",price:"$49 / 월",desc:"팀과 시리즈물",feats:["월 200회 생성","스토리 모드","우선 렌더링"]}],footerTag:"AI Video Generator · 다크 테마 #060B12",backToTop:"맨 위로",loginWelcome:"Welcome to toastai",loginSubtitle:"원하는 방법으로 계속하고, 이미지를 영상으로 만들어보세요.",loginGoogle:"Continue with Google",loginNaver:"Continue with Naver",loginOr:"or",loginEmailBtn:"Continue with email",loginBack:"다른 방법으로 로그인",loginEmailLabel:"이메일",loginPasswordLabel:"비밀번호",loginEmailPlaceholder:"name@example.com",loginPasswordPlaceholder:"비밀번호를 입력해 주세요",loginSubmit:"로그인",loginLoggingIn:"로그인하고 있어요…",loginWait:"잠시만 기다려 주세요.",loginTermsPrefix:"By continuing, you agree to the ",loginTerms:"Terms and Conditions",loginAnd:" & ",loginPrivacy:"Privacy Policy",loginClose:"로그인 닫기",loginEmailRequired:"이메일을 입력해 주세요.",loginEmailInvalid:"이메일 형식을 확인해 주세요. 예: name@example.com",loginPasswordRequired:"비밀번호를 입력해 주세요.",loginSuccessSuffix:"로 로그인했어요.",loginEmailWord:"이메일",loggedOut:"로그아웃했어요.",loginNote:"이메일 로그인은 입력한 정보로 바로 계속됩니다.",frames:[{label:"베이지 니트 소녀",sub:"Pixar-style girl"},{label:"해변 달리기",sub:"Beach run"},{label:"벚꽃밭 소녀",sub:"Cherry blossom watercolor"},{label:"카페 커피 소녀",sub:"Café coffee"},{label:"겨울 마을 소녀",sub:"Winter village"}]};function pz(A){if(A<1024)return`${A} B`;if(A<1048576)return`${(A/1024).toFixed(1)} KB`;return`${(A/1048576).toFixed(2)} MB`}var CX={textTitle:"Text to Video",textDesc:"이미지 없이 문장으로 장면을 묘사하면 영상 모델이 장면을 생성합니다.",textPlaceholder:"석양 해변을 달리는 소녀, 바람에 꽃잎이 흩날린다…",textEmpty:"프롬프트를 먼저 적어 주세요.",videoTitle:"Video to Video",videoDesc:"영상을 올리고 바꾸고 싶은 조명, 시간대, 색감 또는 분위기를 적어보세요. 프롬프트가 변환 스타일보다 우선합니다.",videoChoose:"비디오 선택",videoNeed:"비디오를 먼저 업로드해 주세요.",videoOnly:"비디오 파일만 사용할 수 있어요. MP4 / WebM 파일을 선택해 주세요.",charTitle:"Character Studio",charDesc:"캐릭터를 업로드하고 얼굴·의상·감정을 컷마다 같은 인물로 유지하세요.",charChoose:"캐릭터 이미지 선택",charName:"캐릭터 이름",charNamePh:"예: 미나",charExpression:"표정 / 포즈",charNeed:"캐릭터 이미지를 먼저 업로드해 주세요.",storyTitle:"Story Mode",storyDesc:"네 컷을 다듬고 하나를 골라 생성하세요. 순서는 시작 → 전환 → 절정 → 마무리로 유지됩니다.",sceneLabel:"씬",scenePlaceholder:"이 컷을 설명해 보세요…",addScene:"씬 추가",removeScene:"삭제",generateScene:"이 씬 생성하기",useImageNote:"업로드한 이미지가 있으면 그 이미지를 쓰고, 없으면 씬 텍스트로 장면을 만듭니다.",modeHint:"지금 이 모드에 있어요. 위 버튼이 주황색으로 유지됩니다."};async function un(A,n){let f=await fetch("actions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:A,args:n})}),v=await f.json().catch(()=>({}));if(!f.ok||v?.error)throw Error(typeof v?.error==="string"?v.error:`Request failed (${f.status})`);return v.data}
 const SeedreamControls=createSeedreamControls(Y,t,u);
+const {HomeLanding,HomeCreate}=createHomeScreens(Y,t,u,SeedreamControls);
 const NanoBananaCard=createNanoBananaCard(Y,t,u);
 const HappyWanCard=createHappyWanCard(Y,t,u);
 const HomePricing=createHomePricing(Y,t,u);
@@ -3549,6 +3483,29 @@ const [mobileMenuOpen,setMobileMenuOpen]=Y.useState(false);
 const mobileDeepLMedia=Y.useMemo(()=>window.matchMedia("(max-width: 767px), (max-width: 1024px) and (pointer: coarse)"),[]);
 const [mobileDeepL,setMobileDeepL]=Y.useState(()=>mobileDeepLMedia.matches);
 const [homeDeepLVisible,setHomeDeepLVisible]=Y.useState(false);
+const [homeCreating,setHomeCreating]=Y.useState(()=>window.location.hash==="#create");
+const createHeading=Y.useRef(null);
+const wasHomeCreating=Y.useRef(false);
+Y.useEffect(()=>{
+  const sync=()=>setHomeCreating(window.location.hash==="#create");
+  window.addEventListener("hashchange",sync);
+  return ()=>window.removeEventListener("hashchange",sync);
+},[]);
+Y.useLayoutEffect(()=>{
+  if(homeCreating){
+    window.scrollTo({top:0,behavior:"instant"});
+    createHeading.current?.focus({preventScroll:true});
+  }else if(wasHomeCreating.current){
+    const hash=window.location.hash;
+    if(!hash||hash==="#top"){
+      window.scrollTo({top:0,behavior:"instant"});
+      document.querySelector(".home-landing .home-create-primary")?.focus({preventScroll:true});
+    }else{
+      document.getElementById(hash.slice(1))?.scrollIntoView({behavior:"instant"});
+    }
+  }
+  wasHomeCreating.current=homeCreating;
+},[homeCreating]);
 const [deepLOpen,setDeepLOpen]=Y.useState(false);
 const deepLControl=Y.useRef(null);
 const deepLToggle=Y.useRef(null);
@@ -3595,14 +3552,9 @@ function chooseDeepLLanguage(language){
 const nativeDeepLLanguage=mobileDeepL&&Object.hasOwn(galleryLanguages,deepLSelection)?deepLSelection:null;
 const deepLCopy=mobileDeepL&&deepLSelection===deepLResult?.language?deepLResult.copy:null;
 const pageLanguage=deepLCopy?deepLResult.language:nativeDeepLLanguage??navbarLanguage;
-const heroTaglineLanguage=mobileDeepL&&deepLSelection?deepLSelection:pageLanguage;
-const heroTagline=homeText(heroTaglineLanguage,C5.heroTagline,{},null);
 const translate=(source,values)=>homeText(pageLanguage,source,values,deepLCopy);
 const translateMessage=(message)=>homeMessage(pageLanguage,message,deepLCopy);
 const navbarLabels=deepLCopy?homeCopy(pageLanguage,homeNavbarLabels.ko,deepLCopy):homeNavbarLabels[pageLanguage];
-const translatedHero=deepLCopy?translate("AI Video Generator"):null;
-const heroSplit=translatedHero?.lastIndexOf(" ")??-1;
-const heroTitle=translatedHero?(heroSplit<0?[translatedHero,"",""]:[translatedHero.slice(0,heroSplit)," ",translatedHero.slice(heroSplit+1)]):heroTitles[pageLanguage];
 const deepLLoading=mobileDeepL&&deepLSelection&&deepLSelection!=="ko"&&deepLSelection!==deepLResult?.language&&!deepLError;
 const deepLStatus=(korean,english)=>deepLCopy?translate(korean):pageLanguage==="ko"?korean:english;
 function localizeHomeGalleryWork(work){
@@ -3612,10 +3564,10 @@ function localizeHomeGalleryWork(work){
 const navbarRef=Y.useRef(null);
 const mobileMenuToggleRef=Y.useRef(null);
 const navbarLoginRef=Y.useRef(null);
-const heroCopyRef=Y.useRef(null);
+const heroSectionRef=Y.useRef(null);
 Y.useEffect(()=>{
   if(!mobileDeepL){setHomeDeepLVisible(false);setDeepLOpen(false);return}
-  const hero=heroCopyRef.current.closest("section");
+  const hero=heroSectionRef.current;
   const update=()=>{
     const hash=window.location.hash;
     const visible=(!hash||hash==="#top")&&hero.getBoundingClientRect().bottom>window.innerHeight/2;
@@ -3655,24 +3607,6 @@ Y.useEffect(()=>{
   document.addEventListener("pointerdown",dismissOutside);
   return ()=>document.removeEventListener("pointerdown",dismissOutside);
 },[mobileMenuOpen]);
-Y.useLayoutEffect(()=>{
-  const login=navbarLoginRef.current;
-  const copy=heroCopyRef.current;
-  const frame=copy.parentElement;
-  const alignCopy=()=>{
-    const frameRight=frame.getBoundingClientRect().right-parseFloat(getComputedStyle(frame).paddingRight);
-    copy.style.setProperty("--home-hero-login-offset",`${frameRight-login.getBoundingClientRect().right}px`);
-  };
-  alignCopy();
-  const observer=new ResizeObserver(alignCopy);
-  observer.observe(login.parentElement);
-  observer.observe(frame);
-  window.addEventListener("resize",alignCopy);
-  return ()=>{
-    observer.disconnect();
-    window.removeEventListener("resize",alignCopy);
-  };
-},[]);
 const [homeLabels,modeLabels,galleryLabels,galleryAdminLabels,exhibitLabels,adminLabels]=Y.useMemo(
   ()=>[C5,CX,EX,RX,wX,HX].map((copy)=>homeCopy(pageLanguage,copy,deepLCopy)),[pageLanguage,deepLCopy]
 );
@@ -3941,8 +3875,17 @@ async function kc(){
   if(lA)return;
   const recording=finishPromptInput("text-prompt");
   if(!recording&&!c.trim()&&!e3.trim()){$(CX.textEmpty);return}
-  await runStudioMode("Text to Video",async()=>`${((await recording)??c).trim()||e3.trim()||v.defaultPrompt}\nVisual style: ${In}.`,
+  await generateTextVideo(async()=>((await recording)??c).trim()||e3.trim()||v.defaultPrompt);
+}
+function generateTextVideo(readPrompt){
+  return runStudioMode("Text to Video",async()=>`${await readPrompt()}\nVisual style: ${In}.`,
     prompt=>queueTextVideo(videoModel,prompt,videoDuration,videoRatio));
+}
+function generateHomeVideo(prompt){
+  if(lA||!canGenerateVideo(videoAccess))return;
+  X(prompt);
+  kz("Text to Video",false);
+  return generateTextVideo(()=>prompt);
 }
 async function Sc(){
   if(!y){$(CX.videoNeed);return}
@@ -4033,7 +3976,7 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
       t("a",{className:"hover:text-white",href:siteLanguageUrl("/academy/",navbarLanguage),translate:"no",children:navbarLabels.academy}),
       u("a",{className:"hover:text-white",href:`#${nanoBananaCardId}`,lang:"en",children:["Nano Banana 3",t("span",{className:"home-navbar-new",children:"NEW"})]})
       ]}),
-      t("a",{className:"hover:text-white",href:"#pricing",onClick:scrollToPricing,children:pricingText(pageLanguage,"Pricing")})
+      t("a",{className:"hover:text-white",href:"#pricing",onClick:(event)=>{scrollToPricing(event);if(event.defaultPrevented)setHomeCreating(false)},children:pricingText(pageLanguage,"Pricing")})
     ]}),
     u("div",{className:"home-navbar-actions",children:[
       !mobileDeepL&&u("label",{className:"home-navbar-language home-navbar-control rounded-full text-[#9AAFC8] hover:text-white",children:[
@@ -4050,15 +3993,20 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
     ]})
     ]})
   ]})}),
-translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#C9D7EA]",children:[t("strong",{className:"text-white",children:translateMessage(h9)}),D?u(WA,{children:[" · ",t("a",{href:"#gallery",className:"font-bold text-[#54E0FF] underline",children:v.navGallery})]}):null]}),u("button",{onClick:()=>w7(null),className:"flex shrink-0 items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),translateMessage(ml)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-nowrap items-center justify-between gap-1 px-3 py-1 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#9AAFC8]",children:[t("strong",{className:"text-white",children:translateMessage(ml)}),k7?u(WA,{children:[" · ",k7]}):null]}),u("button",{onClick:()=>Uz(null),className:"flex items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),u("main",{id:"top",children:[u("section",{className:"relative m-0 overflow-x-clip bg-[#060B12] p-0",children:[t(HomeHeroBackground,{}),t("div",{"aria-hidden":"true",className:"pointer-events-none absolute inset-0 h-full w-full",style:{background:"linear-gradient(to bottom, rgba(6,11,18,.72) 0%, rgba(6,11,18,.28) 32%, rgba(6,11,18,.18) 52%, rgba(6,11,18,.62) 84%, #060B12 100%), linear-gradient(to right, rgba(6,11,18,.55) 0%, transparent 38%, transparent 62%, rgba(6,11,18,.55) 100%)",border:"none",borderRadius:0,boxShadow:"none",padding:0,margin:0}}),t("div",{className:"hero-glow pointer-events-none absolute inset-0"}),u("div",{className:"home-hero-content relative z-20 mx-auto flex min-h-[calc(100svh-48px)] w-full max-w-[1280px] flex-col px-4 sm:px-6",children:[u("div",{ref:heroCopyRef,"data-english-title":pageLanguage==="ko"||pageLanguage==="en"?"":undefined,className:"home-hero-copy relative z-30 pt-16 sm:pt-20",children:[
-  u("h1",{className:"home-hero-title notranslate mt-1 font-bold tracking-[-0.04em]",translate:"no",lang:pageLanguage==="ko"?"en":pageLanguage,"aria-label":heroTitle.join(""),children:[
-    t("span",{className:"block text-[#F2F7FF] drop-shadow-[0_4px_24px_rgba(6,11,18,0.9)]",children:heroTitle[0]}),heroTitle[1],
-    t("span",{className:"mt-1 block text-white drop-shadow-[0_10px_36px_rgba(255,77,46,0.35)]",children:heroTitle[2]})
-  ]}),
-  t("p",{className:"mt-3 text-base leading-relaxed text-white/90 drop-shadow-[0_2px_16px_rgba(6,11,18,0.9)] sm:text-lg",lang:heroTaglineLanguage!==pageLanguage?heroTaglineLanguage:undefined,children:heroTaglineLanguage==="ko"?u(WA,{children:[
-    t("span",{className:"home-hero-tagline-desktop",children:heroTagline}),
-    t("span",{className:"home-hero-tagline-mobile",children:heroTagline})
-  ]}):heroTagline})]}),t("div",{className:"flex-1","aria-hidden":"true"}),u("div",{className:"relative z-30 flex flex-col items-center gap-3 pb-10 pt-4 text-center",children:[u("button",{hidden:true,onClick:ft,className:"home-hero-try flex items-center gap-2 rounded-full bg-[#FF4D2E] px-7 py-3.5 text-base font-bold shadow-[0_14px_40px_rgba(255,77,46,0.35)] hover:bg-[#ff6247]",children:[v.heroTry," ",t(kf,{className:"h-4 w-4"})]}),Mc&&t("p",{className:"text-sm text-[#54E0FF]",children:v.heroMoved})]})]})]}),
+translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#C9D7EA]",children:[t("strong",{className:"text-white",children:translateMessage(h9)}),D?u(WA,{children:[" · ",t("a",{href:"#gallery",className:"font-bold text-[#54E0FF] underline",children:v.navGallery})]}):null]}),u("button",{onClick:()=>w7(null),className:"flex shrink-0 items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),translateMessage(ml)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-nowrap items-center justify-between gap-1 px-3 py-1 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#9AAFC8]",children:[t("strong",{className:"text-white",children:translateMessage(ml)}),k7?u(WA,{children:[" · ",k7]}):null]}),u("button",{onClick:()=>Uz(null),className:"flex items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),u("main",{id:"top","data-home-create":homeCreating,children:[
+  t(HomeLanding,{sectionRef:heroSectionRef,language:pageLanguage,translated:deepLCopy}),
+  t(HomeCreate,{active:homeCreating,headingRef:createHeading,language:pageLanguage,translated:deepLCopy,
+    previsHref:siteLanguageUrl("/kling/previs/",navbarLanguage),
+    video:{model:videoModel,models:videoModels,setModel:setVideoModel,ratio:videoRatio,setRatio:(ratio)=>{setVideoRatio(ratio);$A(ratio)},
+      duration:videoDuration,setDuration:(duration)=>{setVideoDuration(duration);F7(String(duration))},
+      canGenerate:canGenerateVideo(videoAccess),busy:lA,status:lA?translateVideo(tv):null,error:!lA&&rl?translateVideo(rl):null,
+      accessMessage:translateVideo(accessMessage(videoAccess),{count:videoAccess?.remaining}),
+      loginHref:accessNeedsLogin(videoAccess)?siteLanguageUrl("/admin-users.html#login-box",navbarLanguage):null,
+      text:translateVideo,generate:generateHomeVideo,result:G?.mode==="Text to Video"?G:null,download:uv,downloadLabel:v.videoDownload},
+    imageStudio:{admin:videoAccess?.admin===true,canAnimate:!lA&&canGenerateVideo(videoAccess),onAnimate:(image)=>{
+      window.location.hash="studio";kz("Image to Video",false);void wl(false,image);
+    }},
+  }),
   t(HomePricing,{language:pageLanguage,adminUrl:D||videoAccess?.admin===true?siteLanguageUrl("/admin-users.html#pricing-settings",navbarLanguage):undefined}),
 t("section",{"aria-label":translate("Modes"),className:"mx-auto w-full max-w-[1280px] bg-[#060B12] px-4 pb-10 pt-10 sm:px-6 sm:pb-12 sm:pt-12",children:t("div",{className:"no-scrollbar mx-auto w-full max-w-[920px] overflow-x-auto pb-1",role:"tablist","aria-label":translate("Modes"),children:t("div",{className:"mx-auto flex flex-wrap items-center justify-center gap-2 px-1",children:modeTabs.map((r)=>{let d=r.icon,j=e===r.id;return u("button",{type:"button",role:"tab","aria-selected":j,"aria-controls":r.id===seedreamMode?"seedream-studio-panel":undefined,onClick:()=>kz(r.id,!0),className:`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2.5 text-sm font-bold shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all hover:-translate-y-0.5 active:scale-95 ${j?"border-[#FF4D2E] bg-[#FF4D2E] text-white shadow-[0_8px_24px_rgba(255,77,46,0.35)]":"border-white/25 bg-black/45 text-[#EAF0F7] backdrop-blur-sm hover:border-white/55 hover:text-white"}`,children:[t(d,{className:"h-4 w-4 shrink-0"}),translate(r.id)]},r.id)})})})}),u("section",{id:"studio",ref:hc,className:"mx-auto max-w-[1280px] scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16",children:[u("div",{className:"flex flex-wrap items-end justify-between gap-4",children:[u("div",{children:[t("p",{className:"mono text-xs tracking-[0.22em] text-[#54E0FF]",children:v.studioEyebrow}),t("h2",{className:"mt-2 text-[clamp(1.9rem,4vw,3.2rem)] font-bold leading-tight",children:v.studioTitle}),t("p",{className:"mt-2 max-w-[640px] text-[#9AAFC8]",children:translateVideo("사진 한 장을 올리고 원하는 움직임을 적어 주세요.")})]}),u("div",{className:"flex items-center gap-2 text-sm text-[#9AAFC8]",children:[t(j7,{className:"h-4 w-4"})," ",showVideoDuration?translateVideo("{count}초 · 무음 · 얼굴 유지 프롬프트 자동 적용",{count:e==="Story Mode"?storyDuration:videoDuration}):translateVideo("5초 · 무음 · 얼굴 유지 프롬프트 자동 적용")]})]}),
         t("div",{className:"mt-5 flex flex-wrap gap-2",role:"group","aria-label":translateVideo("모델 선택"),children:videoModels.map(model=>t("button",{type:"button",lang:"en","aria-pressed":videoModel===model.id,disabled:lA,onClick:()=>setVideoModel(model.id),className:"rounded-full border border-white/15 px-4 py-2 text-sm font-bold text-[#C9D7EA] aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15 aria-pressed:text-white disabled:opacity-50",children:model.name},model.id))}),

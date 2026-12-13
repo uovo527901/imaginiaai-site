@@ -141,8 +141,11 @@ async function waitForImage(job, signal, report) {
 export function createSeedreamControls(React, jsx, jsxs) {
   const VoicePrompt = createVoicePrompt(React, jsx, jsxs);
   const actionClass = "rounded-xl border border-white/20 px-3 py-2 text-sm font-bold hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-50";
-  return function SeedreamControls({ open, language, admin, canAnimate, onAnimate }) {
+  return function SeedreamControls({ open, language, admin, canAnimate, onAnimate, idPrefix = "seedream" }) {
     const text = message => copy(language, message);
+    const promptId = `${idPrefix}-prompt`;
+    const titleId = `${idPrefix}-studio-title`;
+    const referenceHelpId = `${idPrefix}-reference-help`;
     const [prompt, setPrompt] = React.useState("");
     const [references, setReferences] = React.useState([]);
     const [background, setBackground] = React.useState("opaque");
@@ -173,7 +176,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
 
     async function generate(retry = false) {
       if (operation.current || !admin) return;
-      const recording = retry ? undefined : finishPromptInput("seedream-prompt");
+      const recording = retry ? undefined : finishPromptInput(promptId);
       if (!retry && !recording && (!prompt.trim() || prompt.trim().length > 1500)) {
         setError("prompt");
         return;
@@ -231,21 +234,21 @@ export function createSeedreamControls(React, jsx, jsxs) {
       }
     }
 
-    return jsxs("section", { id: "seedream-studio-panel", hidden: !open, "aria-labelledby": "seedream-studio-title",
+    return jsxs("section", { id: `${idPrefix}-studio-panel`, hidden: !open, "aria-labelledby": titleId,
         className: "mt-4 rounded-2xl border border-white/15 bg-[#060B12] p-4", children: [
-          jsx("h3", { id: "seedream-studio-title", className: "font-bold", lang: "en", children: "Seedream 5.5" }),
+          jsx("h3", { id: titleId, className: "font-bold", lang: "en", children: "Seedream 5.5" }),
           jsxs("form", { className: "mt-3 space-y-3", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
             jsxs("fieldset", { disabled: busy, className: "space-y-3", children: [
-              jsxs("div", { className: "text-sm text-[#C9D7EA]", children: [jsx("label", { htmlFor: "seedream-prompt", className: "block", children: text("이미지 프롬프트") }), jsx(VoicePrompt, {
-                id: "seedream-prompt", language, enabled: open, fieldRef: promptField, value: prompt,
+              jsxs("div", { className: "text-sm text-[#C9D7EA]", children: [jsx("label", { htmlFor: promptId, className: "block", children: text("이미지 프롬프트") }), jsx(VoicePrompt, {
+                id: promptId, language, enabled: open, fieldRef: promptField, value: prompt,
                 onChange: event => setPrompt(event.target.value), onTranscript: setPrompt, onTranslation: setPrompt, required: true, maxLength: 1500,
                 rows: 4, className: "mt-1 block w-full rounded-xl border border-white/15 bg-[#0B1420] p-3 text-sm outline-none focus:border-[#54E0FF]",
               })] }),
               jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text("참고 사진 (선택, 최대 10장)"), jsx("input", {
-                type: "file", multiple: true, accept: imageTypes.join(","), onChange: selectReferences, "aria-describedby": "seedream-reference-help",
+                type: "file", multiple: true, accept: imageTypes.join(","), onChange: selectReferences, "aria-describedby": referenceHelpId,
                 className: "mt-1 block w-full text-sm",
               })] }),
-              jsx("p", { id: "seedream-reference-help", className: "text-xs text-[#9AAFC8]", children: text("참고 사진을 넣으면 Seedream이 원본을 참고해 이미지를 고칩니다.") }),
+              jsx("p", { id: referenceHelpId, className: "text-xs text-[#9AAFC8]", children: text("참고 사진을 넣으면 Seedream이 원본을 참고해 이미지를 고칩니다.") }),
               references.length > 0 && jsxs("div", { className: "text-xs text-[#C9D7EA]", children: [
                 jsx("ul", { className: "mb-2 [overflow-wrap:anywhere]", children: references.map((file, index) => jsx("li", { children: file.name }, index)) }),
                 jsx("button", { type: "button", className: "underline", onClick: () => { setReferences([]); setError(""); }, children: text("참고 사진 지우기") }),
@@ -253,7 +256,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
               jsxs("fieldset", { className: "text-sm text-[#C9D7EA]", children: [jsx("legend", { children: text("배경") }),
                 jsx("div", { className: "mt-1 flex gap-4", children: [["opaque", "일반"], ["transparent", "투명"]].map(([value, label]) => jsxs("label", {
                   className: "inline-flex cursor-pointer items-center gap-1.5", children: [jsx("input", {
-                    type: "radio", name: "seedream-background", value, checked: background === value, onChange: () => setBackground(value),
+                    type: "radio", name: `${idPrefix}-background`, value, checked: background === value, onChange: () => setBackground(value),
                     style: { accentColor: "#FF4D2E" },
                   }), text(label)],
                 }, value)) }),
