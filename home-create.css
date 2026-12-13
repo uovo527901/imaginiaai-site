@@ -12,7 +12,7 @@
   --create-muted: #a7b5c9;
   --create-line: #263244;
   --create-blue: #205dff;
-  --create-gutter: clamp(1rem, 4vw, 3rem);
+  --create-gutter: clamp(1rem, 2vw, 1.5rem);
   color: #f5f7ff;
   background-color: var(--create-bg);
 }
@@ -127,7 +127,7 @@
 }
 
 .home-sample-cards {
-  width: min(100%, 83rem);
+  width: 100%;
   min-width: 0;
 }
 
@@ -241,10 +241,10 @@
 .home-create-screen {
   --create-panel: #101824;
   --create-control: #0e1726;
-  width: min(100%, 68rem);
+  width: 100%;
   min-width: 0;
   margin-bottom: clamp(1.5rem, 5vw, 3.5rem);
-  padding: clamp(.75rem, 3.5vw, 2rem);
+  padding: clamp(.75rem, 3.5vw, 2rem) clamp(.75rem, 2vw, 1.5rem);
   border: 1px solid var(--create-line);
   border-radius: clamp(1rem, 3vw, 1.75rem);
   background: var(--create-bg);
@@ -335,16 +335,26 @@
   background: var(--create-panel);
 }
 
+.home-create-composer {
+  --create-composer-inset: calc(var(--create-panel-padding) + 1px);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--create-composer-inset) 0;
+  border: 0;
+  outline: 1px solid var(--create-line);
+  outline-offset: -1px;
+}
+
 .home-create-composer:focus-within {
-  border-color: #668dff;
+  outline-color: #668dff;
 }
 
 .home-create-composer textarea {
-  --create-prompt-inset: calc(var(--create-panel-padding) + 1px);
   display: block;
-  width: calc(100% + 2 * var(--create-prompt-inset));
-  min-height: 8rem;
-  margin-inline: calc(-1 * var(--create-prompt-inset));
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: clamp(10rem, 14vw, 15rem);
   padding: .35rem;
   outline: none;
   background: transparent;
@@ -355,6 +365,7 @@
 
 .home-create-attachment {
   margin-top: .6rem;
+  margin-inline: var(--create-composer-inset);
   color: var(--create-muted);
   font-size: .85rem;
   overflow-wrap: anywhere;
@@ -375,6 +386,7 @@
   flex-wrap: wrap;
   gap: .65rem 1rem;
   margin-top: .625rem;
+  margin-inline: var(--create-composer-inset);
   padding-top: .625rem;
   border-top: 1px solid var(--create-line);
 }
@@ -466,7 +478,8 @@
   align-content: start;
   gap: .35rem;
   height: 100%;
-  padding: clamp(.65rem, 2vw, 1rem);
+  min-height: clamp(7.75rem, 8vw, 9rem);
+  padding: clamp(.75rem, 1.8vw, 1.5rem);
   border: 1px solid var(--create-line);
   border-radius: .85rem;
   background: var(--create-panel);
@@ -482,8 +495,12 @@
   color: var(--create-icon, #9cb7ff);
 }
 
+.home-create-tool-cards strong {
+  font-size: clamp(1.05rem, 1.35vw, 1.15rem);
+}
+
 .home-create-tool-cards span {
-  font-size: .8rem;
+  font-size: .875rem;
   color: var(--create-muted);
 }
 
