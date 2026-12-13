@@ -113,7 +113,6 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const [magiAccess, setMagiAccess] = React.useState(null);
     const [magiStatus, setMagiStatus] = React.useState("");
     const [magiResult, setMagiResult] = React.useState(null);
-    const [extended, setExtended] = React.useState(false);
     const [selectedResolution, setSelectedResolution] = React.useState(null);
     const tabs = React.useRef(null);
     const fileInput = React.useRef(null);
@@ -122,7 +121,8 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const isHappyWan = selectedModel === happyWanModel;
     const model = studioVideoModels.find(option => option.id === selectedModel);
     const resolution = selectedResolution ?? model?.settings.resolution ?? homeVideoResolutions[0];
-    const duration = extended ? extendedHomeDuration : video.duration ?? defaultVideoDuration;
+    const duration = video.duration ?? defaultVideoDuration;
+    const extended = duration === extendedHomeDuration;
     const credits = model?.credits * (extended ? homeVideoParts.length : 1);
     const busy = submitting || video.busy;
     const magiAvailable = magiAccess?.models?.includes(magiModel);
@@ -247,11 +247,8 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
                   jsx("select", { "aria-label": text("해상도"), disabled: busy, value: resolution,
                     onChange: event => setSelectedResolution(event.target.value), children: homeVideoResolutions.map(size => jsx("option", { value: size, children: size.toUpperCase() }, size)) }),
                   jsx("select", { "aria-label": video.text("영상 길이"), disabled: busy, value: duration,
-                    onChange: event => {
-                      const next = Number(event.target.value);
-                      setExtended(next === extendedHomeDuration);
-                      if (next !== extendedHomeDuration) video.setDuration(next);
-                    }, children: homeVideoDurations.map(length => jsx("option", { value: length, children: `${length}s` }, length)) }),
+                    onChange: event => video.setDuration(Number(event.target.value)),
+                    children: homeVideoDurations.map(length => jsx("option", { value: length, children: `${length}s` }, length)) }),
                 ] }),
                 jsxs("div", { className: "home-create-submit", children: [
                   model && jsxs("span", { title: text("모델 기준 크레딧 · 무료 생성 횟수 별도"), children: [icon("M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z", 16), text("{count} 크레딧", { count: credits })] }),
