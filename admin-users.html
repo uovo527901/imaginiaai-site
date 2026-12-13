@@ -14,6 +14,22 @@ button { padding: 12px 18px; background: #111; color: #fff; border: 0; border-ra
 input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; box-sizing: border-box; }
 #login-box { background: #fff; border-radius: 12px; padding: 20px; max-width: 400px; margin: 40px auto; }
 #main-box { display: none; }
+#pricing-settings { max-width: 64rem; margin: 14px 0; }
+#pricing-settings summary { cursor: pointer; font-weight: 700; }
+#pricing-settings form > p, #pricing-settings [role="status"] { color: #444; font-size: 14px; }
+#pricing-settings [role="status"]:empty { display: none; }
+#pricing-settings fieldset { min-width: 0; margin: 12px 0; border: 1px solid #ddd; border-radius: 8px; }
+#pricing-settings legend { padding: 0 6px; font-weight: 700; }
+#pricing-settings .pricing-editor-body { margin: 0; border: 0; padding: 0; }
+#pricing-settings .pricing-editor-fields, #pricing-settings .pricing-editor-periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 0 12px; }
+#pricing-settings .pricing-editor-periods { grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); }
+#pricing-settings .pricing-editor-plan { margin: 8px 0; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
+#pricing-settings :is(.pricing-editor-plan, fieldset details)[open] > summary { margin-bottom: 10px; }
+#pricing-settings label { display: block; font-size: 14px; }
+#pricing-settings select { display: block; margin: 8px 0; padding: 8px; }
+#pricing-settings .pricing-editor-flag { display: flex; align-items: center; gap: 6px; }
+#pricing-settings input[type="checkbox"] { width: auto; }
+#pricing-settings button:disabled { opacity: .55; cursor: default; }
 </style>
 <link rel="stylesheet" href="/copy-protection.css">
 <script src="/copy-protection.js" defer></script>
@@ -34,16 +50,23 @@ input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; borde
 <button id="admin-refresh">새로고침</button>
 <button id="admin-home" style="background:#fff;color:#111;border:1px solid #ddd;">사이트로 돌아가기</button>
 <a href="/kling/">Kling Studio ↗</a>
+<details id="pricing-settings" class="card">
+  <summary>가격표 편집</summary>
+  <div class="pricing-editor-content"></div>
+  <p role="status"></p>
+</details>
 <div id="list"></div>
 </div>
 
 <script type="module">
 import { adminText } from "./admin-copy.mjs";
+import { initializePricingEditor } from "./pricing-admin.mjs";
 import { localizeStaticPage, readSiteLanguage, siteLanguageUrl } from "./site-language.mjs";
 
 const language = readSiteLanguage();
 const translate = (source, values) => adminText(language, source, values);
 localizeStaticPage(language, translate);
+const showPricingEditor = initializePricingEditor(document.getElementById("pricing-settings"), language);
 
 async function requestAdmin(action, args) {
   let response;
@@ -109,6 +132,7 @@ async function loadUsers({ silentUnauthorized = false } = {}) {
     const { data: { users } } = data;
     login.hidden = true;
     main.style.display = "block";
+    showPricingEditor();
     total.textContent = translate("총 {count}명 가입했어요", { count: users.length });
     list.replaceChildren();
     users.forEach(function (user) {
