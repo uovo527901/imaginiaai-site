@@ -486,6 +486,7 @@ async function run(create, referenceClip, blenderReference) {
       const profile = modelId === "seedance-2.5" ? "seedance" : modelId === "kling-4" ? "kling" : "standard";
       let reference;
       let stageReference = false;
+      let motionReference = false;
       if (blenderReference) {
         const { clip, camera } = blenderReference;
         blenderUploads.report(clip ? "Preparing the Blender Previs MP4…" : "Using Blender Camera as the motion guide.");
@@ -516,8 +517,9 @@ async function run(create, referenceClip, blenderReference) {
           return;
         }
         try {
-          reference = await previsMp4(stage, profile);
+          reference = stage.mocap ? stage.clip : await previsMp4(stage, profile);
           stageReference = true;
+          motionReference = !!stage.mocap;
         } catch {
           report("3D Previs 참조 영상을 준비하지 못했습니다. 다시 시도해 주세요.", true);
           return;
@@ -535,7 +537,9 @@ async function run(create, referenceClip, blenderReference) {
         ...(stageReference && { stagePrevis: true }),
       };
       jobFrame = frames.get(settings.ratio);
-      jobId = await queueStudioVideo(settings, selectedPhoto, dictatedPrompt ?? prompt.value, report, reference);
+      const scenePrompt = dictatedPrompt ?? prompt.value;
+      const generationPrompt = motionReference ? `${scenePrompt}\nMatch the moving mannequin’s full-body movements, gestures, and timing throughout the Previs reference.` : scenePrompt;
+      jobId = await queueStudioVideo(settings, selectedPhoto, generationPrompt, report, reference);
       clearVideo();
       void refreshAccess();
     }
@@ -579,8 +583,8 @@ function applyStageRecording(recording) {
     if (pendingStage !== pending) return pendingStage ?? appliedStage;
     pendingStage = undefined;
     if (!result) return undefined;
-    const { clip, state } = result;
-    appliedStage = { clip, state, controller: new AbortController(), encodes: new Map() };
+    const { clip, state, mocap } = result;
+    appliedStage = { clip, state, mocap, controller: new AbortController(), encodes: new Map() };
     return appliedStage;
   });
   pendingStage = pending;
