@@ -3,7 +3,10 @@ import { bindHomeMessage } from "./homepage-copy.mjs";
 
 export function mountHomeRgbMocap(panel, card, previsLink) {
   const find = selector => panel.querySelector(selector);
-  const inputs = [...panel.querySelectorAll('input[type="file"]')];
+  const pickers = [...panel.querySelectorAll("[data-rgb-input]")].map(button => ({
+    button,
+    input: find(`#${button.dataset.rgbInput}`),
+  }));
   const analyze = find("[data-rgb-analyze]"), apply = find("[data-rgb-apply]");
   const status = find("[data-rgb-status]"), preview = find("[data-rgb-preview]");
   const video = find("video"), canvas = find("canvas");
@@ -21,7 +24,7 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
   function refresh() {
     analyze.disabled = !file || Boolean(job) || sending;
     apply.disabled = !result || Boolean(job) || sending;
-    for (const input of inputs) input.disabled = sending;
+    for (const { button, input } of pickers) button.disabled = input.disabled = sending;
   }
 
   function clearVideo() {
@@ -91,17 +94,20 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
   }
 
   find("[data-rgb-close]").addEventListener("click", closePanel);
-  for (const input of inputs) input.addEventListener("change", () => {
-    const [selected] = input.files;
-    input.value = "";
-    if (!selected) return;
-    cancelAnalysis();
-    file = selected;
-    clearVideo();
-    handoffStatus.hidden = true;
-    report("{filename} · 분석하기를 눌러 주세요.", { filename: file.name });
-    refresh();
-  });
+  for (const { button, input } of pickers) {
+    button.addEventListener("click", () => input.click());
+    input.addEventListener("change", () => {
+      const [selected] = input.files;
+      input.value = "";
+      if (!selected) return;
+      cancelAnalysis();
+      file = selected;
+      clearVideo();
+      handoffStatus.hidden = true;
+      report("{filename} · ‘계속 → 분석하기’를 눌러 주세요.", { filename: file.name });
+      refresh();
+    });
+  }
 
   analyze.addEventListener("click", async () => {
     if (!file || job || sending) return;

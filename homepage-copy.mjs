@@ -42,12 +42,12 @@ NEW · 무료|NEW · FREE|NEW · 無料|NEW · 免费|NOUVEAU · GRATUIT
 영상만 올리면 마네킹에 움직임을 입혀줘.|Upload a video to animate a mannequin.|動画をアップロードしてマネキンを動かします。|上传视频，让模型动起来。|Importez une vidéo pour animer un mannequin.
 웹캠으로 찍기|Record with webcam|ウェブカメラで撮影|用摄像头录制|Filmer avec la webcam
 휴대폰 영상 올리기|Upload a phone video|スマートフォンの動画をアップロード|上传手机视频|Importer une vidéo du téléphone
-분석하기|Analyze|分析する|分析|Analyser
+계속 → 분석하기|Continue → Analyze|続ける → 分析する|继续 → 分析|Continuer → Analyser
 3D Previs에 적용하기|Apply to 3D Previs|3D Previsに適用|应用到3D Previs|Appliquer dans 3D Previs
 분석할 영상을 선택해 주세요. (최대 10초)|Choose a video to analyze (up to 10 seconds).|分析する動画を選択してください（最大10秒）。|请选择要分析的视频（最长10秒）。|Choisissez une vidéo à analyser (10 secondes maximum).
 스켈레톤 미리보기 영상|Skeleton preview video|スケルトンのプレビュー動画|骨架预览视频|Aperçu vidéo du squelette
 영상 분석을 다시 시작할 수 있습니다.|You can restart video analysis.|動画の分析をやり直せます。|可以重新开始视频分析。|Vous pouvez relancer l’analyse de la vidéo.
-{filename} · 분석하기를 눌러 주세요.|{filename} · Select Analyze to continue.|{filename} · 「分析する」を選択してください。|{filename} · 点击“分析”继续。|{filename} · Sélectionnez Analyser pour continuer.
+{filename} · ‘계속 → 분석하기’를 눌러 주세요.|{filename} · Select “Continue → Analyze”.|{filename} · 「続ける → 分析する」を選択してください。|{filename} · 点击“继续 → 分析”。|{filename} · Sélectionnez « Continuer → Analyser ».
 영상 분석 중… 자세 추적 모델을 준비하고 있습니다.|Analyzing video… Loading the pose tracking model.|動画を分析中… 姿勢追跡モデルを読み込んでいます。|正在分析视频… 正在加载姿态跟踪模型。|Analyse de la vidéo… Chargement du modèle de suivi de posture.
 영상 분석 중… {percent}%|Analyzing video… {percent}%|動画を分析中… {percent}%|正在分析视频… {percent}%|Analyse de la vidéo… {percent} %
 분석 완료. 영상을 재생하면 스켈레톤을 확인할 수 있습니다.|Analysis complete. Play the video to see the skeleton.|分析が完了しました。動画を再生してスケルトンを確認できます。|分析完成。播放视频即可查看骨架。|Analyse terminée. Lancez la vidéo pour voir le squelette.
