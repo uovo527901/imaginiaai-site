@@ -1,6 +1,7 @@
 import { createPrevisScene, shotHeight, shotWidth } from "./previs-3d-scene.mjs";
 import { encodePrevisMp4 } from "./previs-export.mjs";
 import { mountMotionCapture } from "./previs-mocap.mjs";
+import { listenForRgbMotion, saveRgbStage, takeRgbHandoff } from "./previs-rgb-transfer.mjs";
 
 const duration = 2_000;
 const frameRate = 25;
@@ -211,6 +212,8 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   let operation;
   let deferredStage;
   let hasAppliedStage = false;
+  let pendingRgbClip;
+  let selectionRevision = 0;
   const appliedMessage = "적용했습니다. 스튜디오에서 Generate를 누르면 이 배치와 경로를 사용합니다.";
   const capture = mountMotionCapture(find(".previs-3d-timeline"), {
     preview(person, pose) { scene.previewMotion(person, pose); draw(viewTime); },
@@ -261,8 +264,25 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     else draw(viewTime);
   }
 
+  function receiveRgbMotion(clip) {
+    if (operation || capture.busy) return null;
+    const person = scene.motionTarget(selectedObject);
+    if (!person) {
+      pendingRgbClip = clip;
+      report("RGB Mocap 영상 분석이 끝났습니다. 무대에서 움직일 마네킹을 선택해 주세요.");
+      return "waiting";
+    }
+    pendingRgbClip = undefined;
+    scene.setMotion(person, clip);
+    markStageEdited();
+    draw(0);
+    report("선택한 마네킹에 RGB Mocap 동작을 적용했습니다. Play 또는 모션 타임라인에서 확인하세요.");
+    return "applied";
+  }
+
   function selectObject(object) {
     if (transformDrag && object !== selectedObject) finishDrag();
+    if (object !== selectedObject) selectionRevision++;
     selectedObject = object;
     capture.select(scene.motionTarget(object));
     for (const button of objectButtons) button.setAttribute("aria-pressed", String(button.dataset.object === object));
@@ -283,6 +303,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
       input.disabled = !angles;
       if (angles) input.value = angles[input.dataset.rotation];
     }
+    if (pendingRgbClip && scene.motionTarget(object)) receiveRgbMotion(pendingRgbClip);
   }
 
   function finishDrag() {
@@ -560,6 +581,26 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   else {
     scene.resize();
     update();
+  }
+  const page = panel.closest(".previs-3d-page");
+  if (page) {
+    listenForRgbMotion(() => page.hidden ? null : {
+      selected: Boolean(scene.motionTarget(selectedObject)), revision: selectionRevision,
+    }, receiveRgbMotion);
+    if (!beginApply) {
+      const handoff = takeRgbHandoff();
+      if (handoff?.stage) {
+        scene.restore(handoff.stage.state);
+        const selection = scene.motionSelectionAt(handoff.stage.targetIndex);
+        if (selection && scene.motionTarget(selection)) selectObject(selection);
+        update();
+      }
+      if (handoff) receiveRgbMotion(handoff.clip);
+      window.addEventListener("pagehide", () => {
+        const targetIndex = scene.motionTarget(selectedObject) ? scene.motionTargetIndex(selectedObject) : -1;
+        saveRgbStage(scene.snapshot(), targetIndex);
+      });
+    }
   }
   return restoreStage;
 }

@@ -80,6 +80,48 @@ function waitForMedia(video, name, signal, start) {
   });
 }
 
+async function loadMocapVideo(video, url, signal) {
+  await waitForMedia(video, "loadeddata", signal, () => { video.src = url; video.load(); });
+  if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > captureLimit + .001) {
+    throw new Error("10초 이하의 영상을 선택해 주세요.");
+  }
+}
+
+async function sampleMocapVideo(video, signal, sample) {
+  const duration = video.duration;
+  const sampleCount = Math.ceil(duration * captureRate);
+  for (let index = 0; index < sampleCount; index++) {
+    signal.throwIfAborted();
+    const time = index / captureRate;
+    if (video.currentTime !== time) await waitForMedia(video, "seeked", signal, () => { video.currentTime = time; });
+    sample(time, time * 1000, index, sampleCount);
+  }
+  return duration;
+}
+
+export async function analyzeMocapVideo(video, url, signal, onProgress) {
+  await loadMocapVideo(video, url, signal);
+  const detector = await openDetector().catch(() => {
+    throw new Error("자세 추적 모델을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");
+  });
+  try {
+    const track = trackPose(video);
+    const frames = [], skeletons = [];
+    const duration = await sampleMocapVideo(video, signal, (time, stamp, index, count) => {
+      const result = detector.detectForVideo(video, stamp);
+      const pose = track(result);
+      if (pose) frames.push({ time, pose });
+      skeletons[index] = result.landmarks[0];
+      if (index % 5 === 0 || index + 1 === count) onProgress(Math.round((index + 1) / count * 100));
+    });
+    if (frames.length < 2) throw new Error("사람의 움직임을 찾지 못했습니다. 전신이 잘 보이는 영상을 선택해 주세요.");
+    const { PoseLandmarker } = await visionFiles;
+    return { clip: { duration, frames }, skeletons, connections: PoseLandmarker.POSE_CONNECTIONS, rate: captureRate };
+  } finally {
+    detector.close();
+  }
+}
+
 function importFbx(buffer, signal) {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
@@ -184,10 +226,7 @@ export function mountMotionCapture(timeline, callbacks) {
           await video.play();
         } else {
           url = URL.createObjectURL(file);
-          await waitForMedia(video, "loadeddata", signal, () => { video.src = url; video.load(); });
-          if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > captureLimit + .001) {
-            throw new Error("10초 이하의 영상을 선택해 주세요.");
-          }
+          await loadMocapVideo(video, url, signal);
         }
         report("브라우저에서 자세 추적 모델을 불러오는 중…");
         detector = await openDetector().catch(() => { throw new Error("자세 추적 모델을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요."); });
@@ -237,15 +276,10 @@ export function mountMotionCapture(timeline, callbacks) {
             animation = requestAnimationFrame(tick);
           });
         } else {
-          duration = video.duration;
-          const sampleCount = Math.max(1, Math.ceil(duration * captureRate));
-          for (let index = 0; index < sampleCount; index++) {
-            signal.throwIfAborted();
-            const time = index / captureRate;
-            if (index > 0) await waitForMedia(video, "seeked", signal, () => { video.currentTime = time; });
-            sample(time, time * 1000);
-            if (index % 5 === 0) report(`영상에서 동작 추출 중… ${Math.round((index + 1) / sampleCount * 100)}%`);
-          }
+          duration = await sampleMocapVideo(video, signal, (time, stamp, index, count) => {
+            sample(time, stamp);
+            if (index % 5 === 0) report(`영상에서 동작 추출 중… ${Math.round((index + 1) / count * 100)}%`);
+          });
         }
         signal.throwIfAborted();
         if (frames.length < 2 || duration <= 0) throw new Error("동작을 저장하지 못했습니다. 사람이 보이는 구간을 조금 더 길게 촬영해 주세요.");

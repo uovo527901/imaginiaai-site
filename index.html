@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" translate="no">
+<html lang="en" translate="no">
 <head><style data-metaai-safe-area>:root { scroll-padding-top: var(--safe-area-scroll-padding-top, 0px); }
 [data-safe-area-inset-root]::before {
   background: inherit;
@@ -3469,12 +3469,66 @@ a{
 </head>
 <body>
   <div id="root"></div>
+  <!-- RGB Mocap 카드 + 패널 - 여기부터 -->
+  <template id="rgb-mocap-template">
+    <a href="#rgb-mocap" class="studio-card rgb-mocap-card">
+      <span class="studio-badge" data-rgb-copy>NEW · 무료</span>
+      <h3>RGB Mocap</h3>
+      <p class="studio-sub" data-rgb-copy>일반 영상만으로 모션 따오기</p>
+      <p class="studio-desc" data-rgb-copy>모션캡쳐복 없이, 휴대폰 영상이나 웹캠 영상만으로 사람 움직임을 3D 모션으로 바꿔줘.</p>
+      <span class="studio-go" data-rgb-copy>열기 →</span>
+    </a>
+
+    <div id="rgb-mocap" class="mocap-panel" style="display:none;">
+      <h3>RGB Mocap</h3>
+      <p data-rgb-copy>영상만 올리면 마네킹에 움직임을 입혀줘.</p>
+      <button data-rgb-copy onclick="document.getElementById('mocap-webcam').click()">웹캠으로 찍기</button>
+      <button data-rgb-copy onclick="document.getElementById('mocap-upload').click()">휴대폰 영상 올리기</button>
+      <input id="mocap-webcam" type="file" accept="video/*" capture="user" hidden>
+      <input id="mocap-upload" type="file" accept="video/*" hidden>
+      <button type="button" data-rgb-copy data-rgb-analyze disabled>분석하기</button>
+      <button type="button" data-rgb-copy data-rgb-apply disabled>3D Previs에 적용하기</button>
+      <button type="button" data-rgb-copy data-rgb-close>닫기</button>
+      <p data-rgb-copy data-rgb-status role="status">분석할 영상을 선택해 주세요. (최대 10초)</p>
+      <div data-rgb-preview hidden style="position:relative;width:min(100%,32rem)">
+        <video controls playsinline aria-label="스켈레톤 미리보기 영상" style="display:block;width:100%"></video>
+        <canvas aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+      </div>
+    </div>
+    <p data-rgb-handoff-status role="status" hidden></p>
+  </template>
+
+  <script type="module">
+    import { mountHomeRgbMocap } from './home-rgb-mocap.mjs';
+    {
+      const homeRoot = document.getElementById('root');
+      const mocapContent = document.getElementById('rgb-mocap-template').content;
+      const attachMocap = () => {
+        const previsLink = homeRoot.querySelector('#home-create-panel-model > a.home-create-primary');
+        if (!previsLink) return false;
+        observer.disconnect();
+        previsLink.after(mocapContent);
+        const card = previsLink.nextElementSibling;
+        const panel = card.nextElementSibling;
+        mountHomeRgbMocap(panel, card, previsLink);
+        card.addEventListener('click', function(event) {
+          event.preventDefault();
+          panel.style.display = 'block';
+        });
+        return true;
+      };
+      const observer = new MutationObserver(attachMocap);
+      if (!attachMocap()) observer.observe(homeRoot, { childList: true, subtree: true });
+    }
+  </script>
+  <!-- RGB Mocap 카드 + 패널 - 여기까지 -->
   
   <script type="module">
 import { galleryLanguages, galleryTranslations, galleryTextFields, galleryWorkText, localizedGalleryWork, savedGalleryText } from "./gallery-localization.js";
 import { applySiteLanguage, formatSavedDate, homeCopy, homeMessage, homeText } from "./homepage-copy.mjs";
 import { mobileDeepLLanguages } from "./mobile-home-languages.mjs";
-import { readSiteLanguage, siteLanguageUrl } from "./site-language.mjs";
+import { siteLanguageUrl } from "./site-language.mjs";
+import { homeLanguageUrl, isHomeLanguage, readHomeLanguage, saveHomeLanguage } from "./home-language.mjs";
 import "./auth.js";
 import { accessMessage, accessNeedsLogin, canGenerateVideo, extendedVideoPolling, imageTypes, isPhotoUpload, loadHomeVideoAccess, prepareStudioPhoto, queueRestyledVideo, queueTextVideo, queueVideo, videoErrorMessage, videoModels, videoText, waitForVideo, watchVideoAccess } from "./video-studio.mjs";
 import { defaultVideoDuration, defaultVideoRatio, extendedHomeDuration, homeVideoDurations, homeVideoParts, restyleVideoDurations, studioVideoModels, studioVideoSizes, videoDurationPresets } from "./kling/models.mjs";
@@ -3543,7 +3597,10 @@ function homeNavIcon(name){
 function V9(){
 const readNavbarQuota=()=>window.ImaginiaAuth?.remainingToday()??null;
 const [navbarQuota,setNavbarQuota]=Y.useState(readNavbarQuota);
-const [navbarLanguage,setNavbarLanguage]=Y.useState(readSiteLanguage);
+const [homeLanguage,setHomeLanguage]=Y.useState(readHomeLanguage);
+const nativeHomeLanguage=Object.hasOwn(galleryLanguages,homeLanguage);
+const navbarLanguage=nativeHomeLanguage?homeLanguage:"en";
+const deepLSelection=nativeHomeLanguage?null:homeLanguage;
 const [mobileMenuOpen,setMobileMenuOpen]=Y.useState(false);
 const [menuLocation,setMenuLocation]=Y.useState(()=>window.location.hash);
 const currentMenuLocation=(hash)=>menuLocation===hash?"location":undefined;
@@ -3575,10 +3632,6 @@ Y.useEffect(()=>{
 const [deepLOpen,setDeepLOpen]=Y.useState(false);
 const deepLControl=Y.useRef(null);
 const deepLToggle=Y.useRef(null);
-const [deepLSelection,setDeepLSelection]=Y.useState(()=>{
-  const language=new URLSearchParams(window.location.search).get("deepl");
-  return Object.hasOwn(mobileDeepLLanguages,language)?language:null;
-});
 const [deepLResult,setDeepLResult]=Y.useState(null);
 const [deepLError,setDeepLError]=Y.useState(false);
 const [deepLAttempt,setDeepLAttempt]=Y.useState(0);
@@ -3588,7 +3641,7 @@ Y.useEffect(()=>{
   return ()=>mobileDeepLMedia.removeEventListener("change",update);
 },[mobileDeepLMedia]);
 Y.useEffect(()=>{
-  if(!mobileDeepL||!deepLSelection||deepLSelection==="ko")return;
+  if(!deepLSelection)return;
   const controller=new AbortController();
   setDeepLError(false);
   void (async()=>{
@@ -3603,21 +3656,21 @@ Y.useEffect(()=>{
     }
   })();
   return ()=>controller.abort();
-},[mobileDeepL,deepLSelection,deepLAttempt]);
+},[deepLSelection,deepLAttempt]);
+function selectHomeLanguage(language){
+  if(!isHomeLanguage(language))return;
+  window.history.replaceState(window.history.state,"",homeLanguageUrl(window.location.href,language,Object.hasOwn(galleryLanguages,language)));
+  if(language!==homeLanguage)setDeepLError(false);
+  setHomeLanguage(language);
+  saveHomeLanguage(language);
+}
 function chooseDeepLLanguage(language){
-  if(!Object.hasOwn(mobileDeepLLanguages,language))return;
-  const url=new URL(window.location.href);
-  url.searchParams.set("deepl",language);
-  window.history.replaceState(window.history.state,"",url);
-  setDeepLError(false);
+  selectHomeLanguage(language);
   setDeepLOpen(false);
   deepLToggle.current?.focus({preventScroll:true});
-  setDeepLSelection(language);
-  if(language==="ko")setDeepLResult(null);
 }
-const nativeDeepLLanguage=mobileDeepL&&Object.hasOwn(galleryLanguages,deepLSelection)?deepLSelection:null;
-const deepLCopy=mobileDeepL&&deepLSelection===deepLResult?.language?deepLResult.copy:null;
-const pageLanguage=deepLCopy?deepLResult.language:nativeDeepLLanguage??navbarLanguage;
+const deepLCopy=deepLSelection===deepLResult?.language?deepLResult.copy:null;
+const pageLanguage=deepLCopy?deepLResult.language:navbarLanguage;
 const [themeLabel,themeSaveError]=homeThemeLabels[pageLanguage]??homeThemeLabels.en;
 const translate=(source,values)=>homeText(pageLanguage,source,values,deepLCopy);
 const translateMessage=(message)=>homeMessage(pageLanguage,message,deepLCopy);
@@ -3672,9 +3725,7 @@ const [canRetryVideo,setCanRetryVideo]=Y.useState(false);
 const [seedreamVideoBusy,setSeedreamVideoBusy]=Y.useState(false);
 Y.useLayoutEffect(()=>applySiteLanguage(pageLanguage,deepLCopy),[pageLanguage,deepLCopy]);
 function changeLanguage({target}) {
-  const language=target.value;
-  window.history.replaceState(window.history.state,"",siteLanguageUrl(window.location.href,language));
-  setNavbarLanguage(language);
+  selectHomeLanguage(target.value);
 }
 let v=homeLabels,[e,z]=Y.useState("Image to Video"),P=modeLabels,[c,X]=Y.useState(""),[y,b]=Y.useState(null),[a,x]=Y.useState(null),[M,s]=Y.useState(null),[g,Z]=Y.useState(""),[i,m]=Y.useState("Smile · looking at camera"),[p,J]=Y.useState(()=>["Opening — show the person","Turn — the place and feeling change","Climax — the movement explodes","Ending — settle warmly"].map((source)=>({source}))),[w,H]=Y.useState([{style:"Cinematic",duration:"5"},{style:"Cinematic",duration:"5"},{style:"Pixar",duration:"10"},{style:"Ghibli",duration:"5"}]),[E,fA]=Y.useState(0),[T,$A]=Y.useState("16:9"),[gf,D5]=Y.useState(!0),[U5,Q5]=Y.useState("Smile"),[x9,_5]=Y.useState("Smile · looking at camera"),R=galleryLabels,[Df,I9]=Y.useState("all"),[Uf,L9]=Y.useState("all"),[Oz,$5]=Y.useState("latest"),[Mz,Ac]=Y.useState(""),[gallerySelection,Pn]=Y.useState(null),q=gallerySelection?localizedGalleryWork(gallerySelection,navbarLanguage):null,[Nn,nc]=Y.useState(new Set),[cn,s9]=Y.useState([]),[kA,J9]=Y.useState({}),N=galleryAdminLabels,iA=exhibitLabels,[vc,Qf]=Y.useState(!1),[hn,R9]=Y.useState(null),[galleryDraft,setGalleryDraft]=Y.useState({}),[galleryEditLanguage,setGalleryEditLanguage]=Y.useState("ko"),dn=galleryWorkText(galleryDraft,"title","ko"),ef=galleryWorkText(galleryDraft,"description","ko"),[s3,Iz]=Y.useState("war"),[_f,Lz]=Y.useState("Cinematic"),[A3,sz]=Y.useState(ff[0]?.key||""),[I7,XA]=Y.useState(null),[Xn,n3]=Y.useState(!1),[Vn,Jz]=Y.useState("main"),[w9,L7]=Y.useState(!1);function ec(r){return r==="featured"?iA.destinationFeatured:r==="genre"?iA.destinationGenre:iA.destinationMain}function zc(r){return r==="featured"?iA.previewWillFeatured:r==="genre"?iA.previewWillGenre:iA.previewWillMain}let[Rz,zf]=Y.useState(null),[tf,tc]=Y.useState(null),[H9,rc]=Y.useState(!0),[wz,xn]=Y.useState(!1),[Hz,E9]=Y.useState(!0);Y.useEffect(()=>{E9(!0),xn(!1),Zn(null)},[q?.id]);let[ZA,$f]=Y.useState(null),[B9,s7]=Y.useState(!1),[SA,Zn]=Y.useState(null),[lc,N9]=Y.useState({}),J7=Y.useRef(null),R7=Y.useRef(null),Av=Y.useRef(0),IA=homeCopy(navbarLanguage,{adminOn:"관리자 모드 켜기",adminOff:"관리자 모드 끄기",adminOnBadge:"관리자 모드 ON · 올리기 / 수정 / 내리기 가능",adminOffBadge:"일반 모드 · 보기만 가능",uploadTitle:"이미지 업로드",uploadDrop:"이미지를 여기로 끌어다 놓으세요",uploadDropActive:"여기에 놓으면 바로 미리보기가 돼요",chooseFile:"파일 선택",uploadHint:"JPG · PNG · WebP · 업로드한 이미지는 지금 화면에서 바로 보이고, 제목·장르·스타일·설명은 저장돼 새로고침해도 남아요. 파일 자체는 서버에 저장되지 않아서, 새로고침 뒤에는 선택한 갤러리 이미지가 표지로 보여요.",replaceImage:"이미지 교체",removeImage:"업로드 이미지 지우기",keepExisting:"이미지를 안 올리면 기존 이미지가 그대로 유지돼요."}),[h9,w7]=Y.useState(null),S=adminLabels,[oA,f3]=Y.useState(null),[J3,rf]=Y.useState(!1),[Nz,S9]=Y.useState(""),[q9,pA]=Y.useState(null),[Pc,nv]=Y.useState(!1);
 async function galleryRequest(action, values) {
@@ -4025,7 +4076,7 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
     }),
     mobileDeepL&&mobileMenuOpen&&t("div",{className:"home-navbar-backdrop","aria-hidden":"true",onClick:closeMobileMenu}),
     u("div",{id:"home-navbar-panel",ref:mobileMenuPanelRef,className:"home-navbar-panel","data-menu-open":mobileMenuOpen,onClick:(event)=>{if(event.target.closest("a[href]"))closeMobileMenu()},children:[
-    t("a",{href:siteLanguageUrl("/",navbarLanguage),className:"home-navbar-brand",translate:"no",children:
+    t("a",{href:homeLanguageUrl("/",homeLanguage,nativeHomeLanguage),className:"home-navbar-brand",translate:"no",children:
       t("img",{src:homeTheme==="light"?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})}),
     u("nav",{className:"home-navbar-menu text-[#9AAFC8]","aria-label":navbarLabels.menu,children:[
       u("a",{href:"#mode-nav","aria-current":currentMenuLocation("#mode-nav"),children:[homeNavIcon("studio"),t("span",{children:translate("스튜디오")})]}),
@@ -4052,7 +4103,10 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
         ]}),
       ]}):u("label",{className:"home-navbar-language home-navbar-control rounded-full text-[#9AAFC8] hover:text-white",children:[
         t("span",{"aria-hidden":"true",children:"🌐"}),
-        t("select",{"aria-label":navbarLabels.language,value:navbarLanguage,onChange:changeLanguage,children:Object.entries(galleryLanguages).map(([code,label])=>t("option",{lang:code,value:code,children:label},code))})
+        t("select",{"aria-label":navbarLabels.language,value:homeLanguage,onChange:changeLanguage,children:[
+          ...Object.entries(galleryLanguages).map(([code,label])=>t("option",{lang:code,value:code,children:label},code)),
+          !nativeHomeLanguage&&t("option",{lang:homeLanguage,value:homeLanguage,children:mobileDeepLLanguages[homeLanguage][0]},homeLanguage)
+        ]})
       ]}),
       t("div",{className:"home-navbar-theme home-navbar-control",role:"group","aria-label":themeLabel,title:themeStatus==="error"?themeSaveError:undefined,translate:"no",children:["dark","light"].map(theme=>
         t("button",{type:"button",lang:"en","aria-pressed":homeTheme===theme,"aria-disabled":themeStatus==="saving",onClick:()=>changeHomeTheme(theme),children:theme==="dark"?"Dark":"Light"},theme))}),

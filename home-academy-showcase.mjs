@@ -9,6 +9,7 @@ export { showcaseSessionEvent };
 const photoCardIds = new Set(showcasePhotoCards.map(card => card.id));
 
 const text = copyCatalog(`
+아카데미 작품|Academy Showcase|アカデミー作品|学院作品|Vitrine de l’Académie
 우리의 작품들을 만나보세요|Discover our work.|私たちの作品をご覧ください。|欣赏我们的作品。|Découvrez nos créations.
 로봇의 결전|Robot Showdown|ロボットの決戦|机器人决战|Le duel des robots
 네온이 켜진 거리|A Street Lit by Neon|ネオンが灯る街|霓虹点亮的街道|Une rue éclairée au néon
@@ -250,10 +251,10 @@ export function createHomeAcademyShowcase({ useEffect, useRef, useState }, jsx, 
     return jsx("section", { className: "home-academy-showcase", "aria-labelledby": "home-academy-heading", children:
       jsxs("div", { className: "home-academy-inner", children: [
         jsxs("header", { className: "home-academy-heading", children: [
-          jsxs("h2", { id: "home-academy-heading", children: [
+          jsxs("h2", { id: "home-academy-heading", children: language === "ko" ? [
             jsx("span", { lang: "ko", children: "아카데미 작품" }), " / ",
             jsx("span", { lang: "en", children: "Academy Showcase" }),
-          ] }),
+          ] : jsx("span", { lang: language, children: translate("아카데미 작품") }) }),
           jsx("p", { children: translate("우리의 작품들을 만나보세요") }),
         ] }),
         !!works.length && jsx("ul", { className: "home-academy-grid", children: works.map(card => {
