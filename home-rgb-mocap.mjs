@@ -1,4 +1,5 @@
 import { sendRgbMotion } from "./kling/previs-rgb-transfer.mjs";
+import { prepareMocapVideo } from "./kling/previs-mocap-video.mjs";
 import { bindHomeMessage } from "./homepage-copy.mjs";
 
 export function mountHomeRgbMocap(panel, card, previsLink) {
@@ -18,23 +19,36 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
   bindHomeMessage(video, video.getAttribute("aria-label"), {}, "aria-label");
   const report = (source, values) => bindHomeMessage(status, source, values);
   const completeMessage = "분석 완료. 영상을 재생하면 스켈레톤을 확인할 수 있습니다.";
-  let file, url, job, result, animation;
+  let selection, job, result, animation;
   let sending = false;
 
   function refresh() {
-    analyze.disabled = !file || Boolean(job) || sending;
+    analyze.disabled = !selection?.ready || Boolean(job) || sending;
+    if (!job) bindHomeMessage(analyze, "계속 → 분석하기");
     apply.disabled = !result || Boolean(job) || sending;
     for (const { button, input } of pickers) button.disabled = input.disabled = sending;
   }
 
-  function clearVideo() {
+  function reportProgress(percent) {
+    const message = "영상 분석 중… {percent}%";
+    const values = { percent };
+    bindHomeMessage(analyze, message, values);
+    report(message, values);
+  }
+
+  function clearPreview() {
     result = undefined;
     preview.hidden = true;
     video.pause();
+  }
+
+  function releaseSelection() {
+    if (!selection) return;
+    selection.controller.abort();
     video.removeAttribute("src");
     video.load();
-    if (url) URL.revokeObjectURL(url);
-    url = undefined;
+    URL.revokeObjectURL(selection.url);
+    selection = undefined;
   }
 
   function draw() {
@@ -81,8 +95,8 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
     if (!job) return;
     job.abort();
     job = undefined;
-    clearVideo();
-    report(file ? "영상 분석을 다시 시작할 수 있습니다." : "분석할 영상을 선택해 주세요. (최대 10초)");
+    clearPreview();
+    report("영상 분석을 다시 시작할 수 있습니다.");
     refresh();
   }
 
@@ -96,35 +110,54 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
   find("[data-rgb-close]").addEventListener("click", closePanel);
   for (const { button, input } of pickers) {
     button.addEventListener("click", () => input.click());
-    input.addEventListener("change", () => {
+    input.addEventListener("change", async () => {
       const [selected] = input.files;
       input.value = "";
       if (!selected) return;
       cancelAnalysis();
-      file = selected;
-      clearVideo();
+      clearPreview();
+      releaseSelection();
+      const controller = new AbortController();
+      const source = selection = { url: URL.createObjectURL(selected), controller, ready: false };
       handoffStatus.hidden = true;
-      report("{filename} · ‘계속 → 분석하기’를 눌러 주세요.", { filename: file.name });
+      report("영상 정보를 읽는 중…");
       refresh();
+      try {
+        await prepareMocapVideo(video, source.url, controller.signal);
+        controller.signal.throwIfAborted();
+        source.ready = true;
+        report("{filename} · ‘계속 → 분석하기’를 눌러 주세요.", { filename: selected.name });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        releaseSelection();
+        report(error.message);
+      } finally {
+        refresh();
+      }
     });
   }
 
   analyze.addEventListener("click", async () => {
-    if (!file || job || sending) return;
+    if (!selection?.ready || job || sending) return;
     const controller = job = new AbortController();
     const { signal } = controller;
-    clearVideo();
+    clearPreview();
     refresh();
     handoffStatus.hidden = true;
-    report("영상 분석 중… 자세 추적 모델을 준비하고 있습니다.");
+    reportProgress(0);
+    const startupTimeout = setTimeout(() => {
+      cancelAnalysis();
+      report("자세 추적 준비 시간이 너무 오래 걸립니다. 연결을 확인하고 다시 시도해 주세요.");
+    }, 30_000);
+    signal.addEventListener("abort", () => clearTimeout(startupTimeout), { once: true });
     try {
       const { analyzeMocapVideo } = await import("./kling/previs-mocap.mjs").catch(() => {
         throw new Error("영상 분석기를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");
       });
       signal.throwIfAborted();
-      url = URL.createObjectURL(file);
-      const analysis = await analyzeMocapVideo(video, url, signal, percent => {
-        report("영상 분석 중… {percent}%", { percent });
+      const analysis = await analyzeMocapVideo(video, signal, percent => {
+        clearTimeout(startupTimeout);
+        reportProgress(percent);
       });
       signal.throwIfAborted();
       result = analysis;
@@ -136,9 +169,10 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
       report(completeMessage);
     } catch (error) {
       if (signal.aborted) return;
-      clearVideo();
+      clearPreview();
       report(error.message || "영상을 분석하지 못했습니다. 다시 시도해 주세요.");
     } finally {
+      clearTimeout(startupTimeout);
       if (job === controller) { job = undefined; refresh(); }
     }
   });
@@ -166,7 +200,10 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
 
   window.addEventListener("pagehide", event => {
     cancelAnalysis();
-    if (!event.persisted) clearVideo();
+    if (!event.persisted) {
+      clearPreview();
+      releaseSelection();
+    }
     else video.pause();
   });
   refresh();

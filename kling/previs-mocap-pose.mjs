@@ -1,7 +1,6 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 
 export const captureRate = 20;
-export const captureLimit = 10;
 export const joints = ["hips", "chest", "head", ...["left", "right"].flatMap(side =>
   ["shoulder", "elbow", "wrist", "hip", "knee", "ankle", "toe"].map(part => `${side}${part}`))];
 
