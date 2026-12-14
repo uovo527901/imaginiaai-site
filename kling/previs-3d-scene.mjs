@@ -1,6 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 import { createShapeDrag } from "./previs-shape-drag.mjs";
 import { createTransformHandles } from "./previs-transform-handles.mjs";
+import { createCaptureRig, poseAtTime } from "./previs-mocap-pose.mjs";
 
 export const shotWidth = 640;
 export const shotHeight = 360;
@@ -100,6 +101,20 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     box(subject, [.14, .56, .2], [side * .34, 1.08, 0], 0x318fea);
     box(subject, [.2, .78, .24], [side * .135, .4, 0], 0x2866ba);
   }
+  const personParts = [...subject.children];
+  const captureRigs = new WeakMap();
+  const motions = new Map();
+  let motionPreview;
+  function showMotion(person, pose) {
+    if (pose && !captureRigs.has(person)) captureRigs.set(person, createCaptureRig(person));
+    captureRigs.get(person)?.show(pose);
+  }
+
+  function endMotionPreview() {
+    if (motionPreview && !motions.has(motionPreview.person)) showMotion(motionPreview.person);
+    motionPreview = undefined;
+  }
+
   const spawnColumns = [-1, 1, 0, -2, -3, -4];
   const objectAngles = new Map([[subject, { x: 0, y: 0, z: 0 }], [wall, { x: 0, y: 0, z: 0 }]]);
   const objectBounds = new THREE.Box3();
@@ -240,6 +255,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   }
 
   function poseAt(time) {
+    time = Math.min(time, frames.length - 1);
     const section = Math.min(Math.floor(time), frames.length - 2);
     const blend = time - section;
     const start = frames[section];
@@ -249,9 +265,14 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     shot.updateMatrixWorld();
   }
 
-  function cropsFace() {
+  function cropsFace(animated = false) {
+    const capturedHead = animated && captureRigs.get(subject)?.head;
+    if (capturedHead && capturedHead !== head) capturedHead.updateWorldMatrix(true, false);
     return faceBounds.some(corner => {
-      headCorner.copy(corner).applyMatrix4(subject.matrixWorld).project(shot);
+      if (capturedHead && capturedHead !== head) {
+        headCorner.set(corner.x / .36, (corner.y - head.position.y) / .38, corner.z / .34).applyMatrix4(capturedHead.matrixWorld);
+      } else headCorner.copy(corner).applyMatrix4(subject.matrixWorld);
+      headCorner.project(shot);
       return Math.abs(headCorner.x) >= 1 || Math.abs(headCorner.y) >= 1 || Math.abs(headCorner.z) >= 1;
     });
   }
@@ -326,13 +347,15 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
 
   function render(time, selectedObject) {
     poseAt(time);
+    for (const [person, clip] of motions) showMotion(person, poseAtTime(clip, time));
+    if (motionPreview) showMotion(motionPreview.person, motionPreview.pose);
     rig.position.copy(shot.position);
     rig.quaternion.copy(shot.quaternion);
     selection.visible = !!selectedObject;
     if (selection.visible) selection.setFromObject(stageObject(selectedObject));
     renderStage(selectedObject);
     shotRenderer.render(scene, shot);
-    return cropsFace() || wallBounds.containsPoint(wallStart.copy(shot.position).applyMatrix4(wallInverse));
+    return cropsFace(true) || wallBounds.containsPoint(wallStart.copy(shot.position).applyMatrix4(wallInverse));
   }
 
   function pointRay(event) {
@@ -346,10 +369,9 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     mouseRay.layers.enable(guideLayer);
     const hit = mouseRay.intersectObjects([...rig.children.filter(child => child.isMesh), ...objectAngles.keys()], true)[0];
     let object = hit?.object;
-    if (object && !objectAngles.has(object)) {
-      const parent = object.parent;
-      object = parent === rig ? "camera" : parent === subject ? "subject" : parent;
-    }
+    while (object && object !== rig && !objectAngles.has(object)) object = object.parent;
+    if (object === rig) object = "camera";
+    if (object === subject) object = "subject";
     if (!object) {
       let nearest = 22;
       for (const candidate of ["camera", ...objectAngles.keys()]) {
@@ -391,7 +413,8 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   function createObject(type, horizontal, depth) {
     let object;
     if (type === "person") {
-      object = subject.clone();
+      object = subject.clone(false);
+      object.add(...personParts.map(part => part.clone()));
       object.position.set(horizontal, 0, depth);
       object.rotation.set(0, 0, 0);
       scene.add(object);
@@ -422,18 +445,31 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   return {
     resize, render, checkPath, setStageView,
     get stageView() { return stageView; },
+    motionTarget(selection) {
+      const object = stageObject(selection);
+      return object === subject || (object?.userData.previsType === "person" && objectAngles.has(object)) ? object : undefined;
+    },
+    previewMotion(person, pose) { motionPreview = { person, pose }; },
+    endMotionPreview,
+    setMotion(person, clip) { motions.set(person, clip); },
+    get motionDuration() { return Math.max(0, ...Array.from(motions.values(), clip => clip.duration)); },
+    get motionKeyframes() { return Array.from(motions.values()).reduce((total, clip) => total + clip.frames.length, 0); },
     snapshot() {
       return {
         frames: frames.map(({ position, rotation }) => ({ position: position.toArray(), rotation: rotation.toArray() })),
         objects: [...objectAngles.keys()].filter(object => object !== wall).map(object => ({
           type: object === subject ? "subject" : object.userData.previsType,
           ...snapshotTransform(object),
+          ...(motions.has(object) && { motion: motions.get(object) }),
         })),
         wall: snapshotTransform(wall),
         nextSpawn, backOfStage,
       };
     },
     restore(state) {
+      endMotionPreview();
+      for (const person of motions.keys()) showMotion(person);
+      motions.clear();
       for (const object of objectAngles.keys()) {
         if (object === subject || object === wall) continue;
         scene.remove(object);
@@ -452,6 +488,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
         const { type, position } = entry;
         const object = type === "subject" ? subject : createObject(type, position[0], position[2]);
         restoreTransform(object, entry);
+        if (entry.motion) motions.set(object, entry.motion);
       }
       nextSpawn = state.nextSpawn;
       backOfStage = state.backOfStage;
@@ -486,6 +523,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       const angles = objectAngles.get(object);
       angles[axis] = degrees;
       object.rotation[axis] = THREE.MathUtils.degToRad(degrees % 360);
+      if (captureRigs.has(object)) showMotion(object);
       groundObject(object);
     },
     aimAt: frameIndex => aimAtSubject(frames[frameIndex]),

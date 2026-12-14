@@ -1,10 +1,11 @@
 import { createPrevisScene, shotHeight, shotWidth } from "./previs-3d-scene.mjs";
 import { encodePrevisMp4 } from "./previs-export.mjs";
+import { mountMotionCapture } from "./previs-mocap.mjs";
 
 const duration = 2_000;
 const frameRate = 25;
 
-function playPath(draw, signal) {
+function playPath(draw, signal, seconds = duration / 1000) {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(signal.reason);
     let frame;
@@ -16,13 +17,13 @@ function playPath(draw, signal) {
     function tick(now) {
       const elapsed = now - started;
       try {
-        draw(2 * Math.min(elapsed / (duration - 1000 / frameRate), 1));
+        draw(seconds * Math.min(elapsed / (seconds * 1000 - 1000 / frameRate), 1));
       } catch (error) {
         signal.removeEventListener("abort", cancel);
         reject(error);
         return;
       }
-      if (elapsed < duration) frame = requestAnimationFrame(tick);
+      if (elapsed < seconds * 1000) frame = requestAnimationFrame(tick);
       else {
         signal.removeEventListener("abort", cancel);
         resolve();
@@ -211,6 +212,12 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   let deferredStage;
   let hasAppliedStage = false;
   const appliedMessage = "적용했습니다. 스튜디오에서 Generate를 누르면 이 배치와 경로를 사용합니다.";
+  const capture = mountMotionCapture(find(".previs-3d-timeline"), {
+    preview(person, pose) { scene.previewMotion(person, pose); draw(viewTime); },
+    save(person, clip) { scene.setMotion(person, clip); markStageEdited(); },
+    endPreview(applied) { scene.endMotionPreview(); draw(applied ? 0 : viewTime); },
+    seek(time) { finishDrag(); draw(time); },
+  });
 
   function reportApply(message, error = false) {
     applyStatus.textContent = message;
@@ -234,7 +241,8 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     viewTime = time;
     const atRisk = scene.render(viewTime, operation ? undefined : selectedObject);
     shot.toggleAttribute("data-warning", atRisk);
-    timeLabel.textContent = operation ? `PLAYHEAD ${time.toFixed(1)}s` : `EDITING ${selectedFrame}s`;
+    timeLabel.textContent = operation ? `PLAYHEAD ${time.toFixed(1)}s` : `EDITING ${scene.motionDuration ? Number(time.toFixed(2)) : selectedFrame}s`;
+    capture.render(Math.max(2, scene.motionDuration), scene.motionKeyframes, time);
   }
 
   function update() {
@@ -256,6 +264,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   function selectObject(object) {
     if (transformDrag && object !== selectedObject) finishDrag();
     selectedObject = object;
+    capture.select(scene.motionTarget(object));
     for (const button of objectButtons) button.setAttribute("aria-pressed", String(button.dataset.object === object));
     const angles = scene.objectAngles(object);
     const canScale = object.isMesh === true;
@@ -291,6 +300,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
       return;
     }
     finishDrag();
+    capture.stop();
     scene.restore(state);
     selectObject("camera");
     hasAppliedStage = true;
@@ -466,30 +476,41 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   });
 
   async function runPath(mode) {
-    if (operation) return;
+    if (operation || capture.busy) return;
     finishDrag();
     const controller = operation = new AbortController();
     const { signal } = controller;
+    const motionDuration = scene.motionDuration;
+    const editTime = viewTime;
     controls.disabled = true;
+    capture.block(true);
     for (const button of stageViewButtons) button.disabled = true;
-    report(mode === "export" ? "Recording the camera path…" : "");
-    if (mode === "apply") reportApply("무대 배치와 카메라 경로를 적용하는 중…");
+    report(mode === "export" ? motionDuration ? "마네킹 동작을 MP4로 만드는 중…" : "Recording the camera path…" : "");
+    if (mode === "apply") reportApply(motionDuration ? "마네킹 동작과 카메라 경로를 적용하는 중…" : "무대 배치와 카메라 경로를 적용하는 중…");
     try {
       draw(0);
       if (mode === "play") {
-        await playPath(draw, signal);
+        await playPath(draw, signal, Math.max(2, motionDuration));
         return;
       }
-      const clip = await recordPath(shot, draw, signal);
+      let clip;
+      if (motionDuration) {
+        const { renderMotionMp4 } = await import("./previs-mocap-export.mjs");
+        clip = await renderMotionMp4(shot, draw, motionDuration, signal, mode === "apply").catch(error => {
+          if (error.message?.endsWith("주세요.")) throw error;
+          throw new Error("마네킹 동작을 MP4로 만들지 못했습니다. 지원되는 브라우저에서 다시 시도해 주세요.");
+        });
+      } else clip = await recordPath(shot, draw, signal);
       signal.throwIfAborted();
       if (mode === "apply") {
         hasAppliedStage = true;
         applyStatus.removeAttribute("data-dirty");
-        reportApply(appliedMessage);
-        return { clip, state: scene.snapshot() };
+        reportApply(motionDuration > 10 ? "모션을 적용했습니다. Studio 참조 영상에서는 전체 동작을 10초에 맞춥니다."
+          : motionDuration ? "동작을 적용했습니다. Studio에서 Generate를 누르면 이 동작을 참조합니다." : appliedMessage);
+        return { clip, state: scene.snapshot(), mocap: !!motionDuration };
       }
-      report("Encoding the 3D Previs MP4…");
-      const mp4 = await encodePrevisMp4(clip, "standard", signal);
+      if (!motionDuration) report("Encoding the 3D Previs MP4…");
+      const mp4 = motionDuration ? clip : await encodePrevisMp4(clip, "standard", signal);
       signal.throwIfAborted();
       const link = document.createElement("a");
       const url = link.href = URL.createObjectURL(mp4);
@@ -500,7 +521,9 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       report("3D Previs MP4 downloaded.");
     } catch (error) {
-      if (mode === "apply") {
+      if (motionDuration && mode !== "play" && !signal.aborted) {
+        (mode === "apply" ? reportApply : report)(error.message, true);
+      } else if (mode === "apply") {
         reportApply(hasAppliedStage ? "변경 사항을 적용하지 못했습니다. 이전에 적용한 배치를 유지합니다."
           : "무대 배치를 적용하지 못했습니다. 브라우저에서 영상 녹화를 지원하는지 확인하고 다시 시도해 주세요.", true);
       } else if (!signal.aborted) report(error.message === "This browser does not support video recording."
@@ -508,8 +531,9 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     } finally {
       operation = undefined;
       controls.disabled = false;
+      capture.block(false);
       for (const button of stageViewButtons) button.disabled = false;
-      viewTime = selectedFrame;
+      viewTime = motionDuration ? editTime : selectedFrame;
       if (deferredStage) {
         const stageToRestore = deferredStage;
         deferredStage = undefined;
@@ -525,7 +549,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     applyStatus.innerHTML = '<a href="/kling/#previs-3d">스튜디오</a>에서 3D Previs를 열면 배치를 적용할 수 있습니다.';
   } else {
     applyButton.addEventListener("click", () => {
-      if (operation) return;
+      if (operation || capture.busy) return;
       const send = beginApply();
       if (send) send(runPath("apply"));
       else reportApply("스튜디오에서 3D Previs를 다시 열어 주세요.", true);
