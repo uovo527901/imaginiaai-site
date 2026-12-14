@@ -1,5 +1,6 @@
 import { Vector3 } from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
-import { captureLimit, captureRate, createPoseSolver } from "./previs-mocap-pose.mjs";
+import { captureRate, createPoseSolver } from "./previs-mocap-pose.mjs";
+import { captureLimit, waitForMedia } from "./previs-mocap-video.mjs";
 
 const visionRoot = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
 const modelAssetPath = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
@@ -58,28 +59,6 @@ function trackPose(video) {
   };
 }
 
-function waitForMedia(video, name, signal, start) {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(signal.reason);
-    const timeout = setTimeout(() => finish(new Error("영상 프레임을 읽는 데 시간이 너무 오래 걸립니다.")), 12_000);
-    const onEvent = () => finish();
-    const onError = () => finish(new Error("이 영상 형식을 브라우저에서 재생할 수 없습니다."));
-    const onAbort = () => finish(signal.reason);
-    function finish(error) {
-      clearTimeout(timeout);
-      video.removeEventListener(name, onEvent);
-      video.removeEventListener("error", onError);
-      signal.removeEventListener("abort", onAbort);
-      if (error) reject(error);
-      else resolve();
-    }
-    video.addEventListener(name, onEvent, { once: true });
-    video.addEventListener("error", onError, { once: true });
-    signal.addEventListener("abort", onAbort, { once: true });
-    try { start(); } catch (error) { finish(error); }
-  });
-}
-
 async function loadMocapVideo(video, url, signal) {
   await waitForMedia(video, "loadeddata", signal, () => { video.src = url; video.load(); });
   if (!Number.isFinite(video.duration) || video.duration <= 0 || video.duration > captureLimit + .001) {
@@ -93,32 +72,43 @@ async function sampleMocapVideo(video, signal, sample) {
   for (let index = 0; index < sampleCount; index++) {
     signal.throwIfAborted();
     const time = index / captureRate;
-    if (video.currentTime !== time) await waitForMedia(video, "seeked", signal, () => { video.currentTime = time; });
+    if (video.error || video.seeking || video.readyState < video.HAVE_CURRENT_DATA || video.currentTime !== time) {
+      await waitForMedia(video, "seeked", signal, () => { video.currentTime = time; });
+    }
+    signal.throwIfAborted();
     sample(time, time * 1000, index, sampleCount);
   }
   return duration;
 }
 
-export async function analyzeMocapVideo(video, url, signal, onProgress) {
-  await loadMocapVideo(video, url, signal);
-  const detector = await openDetector().catch(() => {
+export async function analyzeMocapVideo(video, signal, onProgress) {
+  signal.throwIfAborted();
+  const detector = await openDetector().catch(error => {
+    if (/webgl|gl context/i.test(error?.message)) {
+      throw new Error("이 브라우저에서 MediaPipe에 필요한 그래픽 기능(WebGL)을 사용할 수 없습니다.");
+    }
     throw new Error("자세 추적 모델을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");
   });
   try {
     const track = trackPose(video);
     const frames = [], skeletons = [];
     const duration = await sampleMocapVideo(video, signal, (time, stamp, index, count) => {
-      const result = detector.detectForVideo(video, stamp);
-      const pose = track(result);
+      let detection, pose;
+      try {
+        detection = detector.detectForVideo(video, stamp);
+        pose = track(detection);
+      } catch (error) {
+        throw new Error("MediaPipe가 영상 프레임을 분석하지 못했습니다. 다른 영상이나 브라우저에서 다시 시도해 주세요.", { cause: error });
+      }
       if (pose) frames.push({ time, pose });
-      skeletons[index] = result.landmarks[0];
+      skeletons[index] = detection.landmarks[0];
       if (index % 5 === 0 || index + 1 === count) onProgress(Math.round((index + 1) / count * 100));
     });
     if (frames.length < 2) throw new Error("사람의 움직임을 찾지 못했습니다. 전신이 잘 보이는 영상을 선택해 주세요.");
     const { PoseLandmarker } = await visionFiles;
     return { clip: { duration, frames }, skeletons, connections: PoseLandmarker.POSE_CONNECTIONS, rate: captureRate };
   } finally {
-    detector.close();
+    try { detector.close(); } catch { }
   }
 }
 

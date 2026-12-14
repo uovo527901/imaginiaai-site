@@ -48,15 +48,21 @@ NEW · 무료|NEW · FREE|NEW · 無料|NEW · 免费|NOUVEAU · GRATUIT
 스켈레톤 미리보기 영상|Skeleton preview video|スケルトンのプレビュー動画|骨架预览视频|Aperçu vidéo du squelette
 영상 분석을 다시 시작할 수 있습니다.|You can restart video analysis.|動画の分析をやり直せます。|可以重新开始视频分析。|Vous pouvez relancer l’analyse de la vidéo.
 {filename} · ‘계속 → 분석하기’를 눌러 주세요.|{filename} · Select “Continue → Analyze”.|{filename} · 「続ける → 分析する」を選択してください。|{filename} · 点击“继续 → 分析”。|{filename} · Sélectionnez « Continuer → Analyser ».
-영상 분석 중… 자세 추적 모델을 준비하고 있습니다.|Analyzing video… Loading the pose tracking model.|動画を分析中… 姿勢追跡モデルを読み込んでいます。|正在分析视频… 正在加载姿态跟踪模型。|Analyse de la vidéo… Chargement du modèle de suivi de posture.
+영상 정보를 읽는 중…|Reading video details…|動画情報を読み込んでいます…|正在读取视频信息…|Lecture des informations vidéo…
 영상 분석 중… {percent}%|Analyzing video… {percent}%|動画を分析中… {percent}%|正在分析视频… {percent}%|Analyse de la vidéo… {percent} %
 분석 완료. 영상을 재생하면 스켈레톤을 확인할 수 있습니다.|Analysis complete. Play the video to see the skeleton.|分析が完了しました。動画を再生してスケルトンを確認できます。|分析完成。播放视频即可查看骨架。|Analyse terminée. Lancez la vidéo pour voir le squelette.
 영상 분석기를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.|Could not load the video analyzer. Check your connection and try again.|動画分析器を読み込めませんでした。接続を確認して再試行してください。|无法加载视频分析器。请检查连接后重试。|Impossible de charger l’analyseur vidéo. Vérifiez votre connexion et réessayez.
 영상을 분석하지 못했습니다. 다시 시도해 주세요.|Could not analyze the video. Try again.|動画を分析できませんでした。もう一度お試しください。|无法分析视频。请重试。|Impossible d’analyser la vidéo. Réessayez.
 영상 프레임을 읽는 데 시간이 너무 오래 걸립니다.|Reading the video frames took too long.|動画フレームの読み込みに時間がかかりすぎています。|读取视频帧超时。|La lecture des images de la vidéo a pris trop de temps.
+영상 정보를 읽는 데 시간이 너무 오래 걸립니다.|Reading the video details took too long.|動画情報の読み込みに時間がかかりすぎています。|读取视频信息超时。|La lecture des informations vidéo a pris trop de temps.
 이 영상 형식을 브라우저에서 재생할 수 없습니다.|This browser cannot play this video format.|このブラウザではこの動画形式を再生できません。|此浏览器无法播放这种视频格式。|Ce navigateur ne peut pas lire ce format vidéo.
+영상 길이나 화면 크기를 확인할 수 없습니다. 다른 영상 파일을 선택해 주세요.|Could not read the video duration or dimensions. Choose another video file.|動画の長さまたはサイズを確認できません。別の動画ファイルを選択してください。|无法读取视频时长或尺寸。请选择其他视频文件。|Impossible de lire la durée ou les dimensions de la vidéo. Choisissez un autre fichier vidéo.
 10초 이하의 영상을 선택해 주세요.|Choose a video that is 10 seconds or shorter.|10秒以下の動画を選択してください。|请选择不超过10秒的视频。|Choisissez une vidéo de 10 secondes maximum.
+10초 이하로 줄여주세요|Trim the video to 10 seconds or less.|動画を10秒以下に短くしてください。|请将视频缩短至 10 秒以内。|Raccourcissez la vidéo à 10 secondes maximum.
 자세 추적 모델을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.|Could not load the pose tracking model. Check your connection and try again.|姿勢追跡モデルを読み込めませんでした。接続を確認して再試行してください。|无法加载姿态跟踪模型。请检查连接后重试。|Impossible de charger le modèle de suivi de posture. Vérifiez votre connexion et réessayez.
+자세 추적 준비 시간이 너무 오래 걸립니다. 연결을 확인하고 다시 시도해 주세요.|Pose tracking took too long to start. Check your connection and try again.|姿勢追跡の準備に時間がかかりすぎています。接続を確認して再試行してください。|姿态跟踪启动超时。请检查连接后重试。|Le suivi de posture a mis trop de temps à démarrer. Vérifiez votre connexion et réessayez.
+이 브라우저에서 MediaPipe에 필요한 그래픽 기능(WebGL)을 사용할 수 없습니다.|This browser cannot use the WebGL graphics features required by MediaPipe.|このブラウザではMediaPipeに必要なグラフィックス機能（WebGL）を利用できません。|此浏览器无法使用 MediaPipe 所需的 WebGL 图形功能。|Ce navigateur ne peut pas utiliser WebGL, requis par MediaPipe.
+MediaPipe가 영상 프레임을 분석하지 못했습니다. 다른 영상이나 브라우저에서 다시 시도해 주세요.|MediaPipe could not analyze the video frames. Try another video or browser.|MediaPipeで動画フレームを分析できませんでした。別の動画やブラウザで再試行してください。|MediaPipe 无法分析视频帧。请尝试其他视频或浏览器。|MediaPipe n’a pas pu analyser les images de la vidéo. Essayez une autre vidéo ou un autre navigateur.
 사람의 움직임을 찾지 못했습니다. 전신이 잘 보이는 영상을 선택해 주세요.|No human motion detected. Choose a video that shows the whole body clearly.|人物の動きを検出できませんでした。全身がよく見える動画を選んでください。|未检测到人体动作。请选择能清楚看到全身的视频。|Aucun mouvement humain détecté. Choisissez une vidéo où le corps entier est bien visible.
 3D Previs에 움직임을 전달하는 중…|Sending motion to 3D Previs…|3D Previsに動きを送信中…|正在将动作发送到3D Previs…|Envoi du mouvement vers 3D Previs…
 3D Previs를 여는 중…|Opening 3D Previs…|3D Previsを開いています…|正在打开3D Previs…|Ouverture de 3D Previs…
