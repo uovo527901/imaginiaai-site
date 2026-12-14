@@ -442,9 +442,13 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     objectAngles.set(object, { ...angles });
   }
 
+  const stageObjects = () => [...objectAngles.keys()].filter(object => object !== wall);
+
   return {
     resize, render, checkPath, setStageView,
     get stageView() { return stageView; },
+    motionTargetIndex(selection) { return stageObjects().indexOf(stageObject(selection)); },
+    motionSelectionAt(index) { return index === 0 ? "subject" : stageObjects()[index]; },
     motionTarget(selection) {
       const object = stageObject(selection);
       return object === subject || (object?.userData.previsType === "person" && objectAngles.has(object)) ? object : undefined;
@@ -457,7 +461,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
     snapshot() {
       return {
         frames: frames.map(({ position, rotation }) => ({ position: position.toArray(), rotation: rotation.toArray() })),
-        objects: [...objectAngles.keys()].filter(object => object !== wall).map(object => ({
+        objects: stageObjects().map(object => ({
           type: object === subject ? "subject" : object.userData.previsType,
           ...snapshotTransform(object),
           ...(motions.has(object) && { motion: motions.get(object) }),
