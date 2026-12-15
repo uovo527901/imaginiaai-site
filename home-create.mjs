@@ -68,7 +68,7 @@ const toolPanels = {
   audio: ["동영상에 다른 언어의 음성을 입혀 보세요.", "동영상 더빙 열기", "/academy/tools/?tool=dub-video"],
   music: ["음악 생성 기능은 아직 제공되지 않습니다."],
   avatar: ["업로드한 영상의 입 모양을 오디오에 맞춰 보세요.", "립싱크 열기", "/academy/tools/?tool=lip-sync"],
-  model: ["기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.", "3D Previs 열기", "/kling/previs/"],
+  model: ["기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.", "3D Previs 열기", "/previs/"],
 };
 
 export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBananaCard, HappyWanCard }) {

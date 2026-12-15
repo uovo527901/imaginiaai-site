@@ -1,7 +1,8 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js";
 import { createShapeDrag } from "./previs-shape-drag.mjs";
 import { createTransformHandles } from "./previs-transform-handles.mjs";
-import { createCaptureRig, poseAtTime } from "./previs-mocap-pose.mjs";
+import { createMannequin, headRadius, restHeadHeight } from "./previs-mannequin.mjs";
+import { poseAtTime } from "./previs-mocap-pose.mjs";
 
 export const shotWidth = 640;
 export const shotHeight = 360;
@@ -93,21 +94,19 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   const wallStart = new THREE.Vector3();
   const wallEnd = new THREE.Vector3();
 
-  const subject = new THREE.Group();
-  scene.add(subject);
-  const head = box(subject, [.36, .38, .34], [0, 1.63, 0], 0x5db9fb);
-  box(subject, [.5, .61, .28], [0, 1.11, 0], 0x318fea);
-  for (const side of [-1, 1]) {
-    box(subject, [.14, .56, .2], [side * .34, 1.08, 0], 0x318fea);
-    box(subject, [.2, .78, .24], [side * .135, .4, 0], 0x2866ba);
+  const mannequins = new WeakMap();
+  function addMannequin() {
+    const mannequin = createMannequin();
+    scene.add(mannequin.person);
+    mannequins.set(mannequin.person, mannequin);
+    return mannequin.person;
   }
-  const personParts = [...subject.children];
-  const captureRigs = new WeakMap();
+  const subject = addMannequin();
+  const { head } = mannequins.get(subject);
   const motions = new Map();
   let motionPreview;
   function showMotion(person, pose) {
-    if (pose && !captureRigs.has(person)) captureRigs.set(person, createCaptureRig(person));
-    captureRigs.get(person)?.show(pose);
+    mannequins.get(person).show(pose);
   }
 
   function endMotionPreview() {
@@ -122,10 +121,10 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   let backOfStage = -5.5;
   let nextSpawn = 0;
   const faceBounds = [];
-  for (const horizontal of [-.18, .18]) {
-    for (const vertical of [-.19, .19]) {
-      for (const depth of [-.17, .17]) {
-        faceBounds.push(new THREE.Vector3(horizontal, vertical, depth).add(head.position));
+  for (const horizontal of [-headRadius, headRadius]) {
+    for (const vertical of [-headRadius, headRadius]) {
+      for (const depth of [-headRadius, .127]) {
+        faceBounds.push(new THREE.Vector3(horizontal, vertical, depth));
       }
     }
   }
@@ -266,12 +265,11 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   }
 
   function cropsFace(animated = false) {
-    const capturedHead = animated && captureRigs.get(subject)?.head;
-    if (capturedHead && capturedHead !== head) capturedHead.updateWorldMatrix(true, false);
+    if (animated) head.updateWorldMatrix(true, false);
     return faceBounds.some(corner => {
-      if (capturedHead && capturedHead !== head) {
-        headCorner.set(corner.x / .36, (corner.y - head.position.y) / .38, corner.z / .34).applyMatrix4(capturedHead.matrixWorld);
-      } else headCorner.copy(corner).applyMatrix4(subject.matrixWorld);
+      headCorner.copy(corner);
+      if (animated) headCorner.applyMatrix4(head.matrixWorld);
+      else headCorner.setY(corner.y + restHeadHeight).applyMatrix4(subject.matrixWorld);
       headCorner.project(shot);
       return Math.abs(headCorner.x) >= 1 || Math.abs(headCorner.y) >= 1 || Math.abs(headCorner.z) >= 1;
     });
@@ -413,11 +411,8 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
   function createObject(type, horizontal, depth) {
     let object;
     if (type === "person") {
-      object = subject.clone(false);
-      object.add(...personParts.map(part => part.clone()));
+      object = addMannequin();
       object.position.set(horizontal, 0, depth);
-      object.rotation.set(0, 0, 0);
-      scene.add(object);
     } else if (type === "wall" || type === "door-wall" || type === "window-wall") {
       const geometry = placeableWallGeometry(type);
       object = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: 0x656a70 }));
@@ -527,7 +522,7 @@ export function createPrevisScene(stageCanvas, shotCanvas) {
       const angles = objectAngles.get(object);
       angles[axis] = degrees;
       object.rotation[axis] = THREE.MathUtils.degToRad(degrees % 360);
-      if (captureRigs.has(object)) showMotion(object);
+      if (motions.has(object)) showMotion(object);
       groundObject(object);
     },
     aimAt: frameIndex => aimAtSubject(frames[frameIndex]),

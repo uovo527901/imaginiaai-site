@@ -185,6 +185,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   const scene = createPrevisScene(stage, shot);
   if (!standalone) mountStageView(panel);
   const controls = find(".previs-3d-controls");
+  const playPathButton = find("[data-play]");
   const top = find("[data-top]");
   const stageViewButtons = [...panel.querySelectorAll("[data-stage-view]")];
   const cameraHeight = find("[data-height]");
@@ -210,6 +211,9 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   let orbitOrigin;
   let transformDrag;
   let operation;
+  let playback;
+  let pathPaused = false;
+  let playLockedUntil = 0;
   let deferredStage;
   let hasAppliedStage = false;
   let pendingRgbClip;
@@ -240,11 +244,13 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     status.hidden = !message;
   }
 
-  function draw(time) {
+  function draw(time, paused = false) {
     viewTime = time;
+    pathPaused = paused;
     const atRisk = scene.render(viewTime, operation ? undefined : selectedObject);
     shot.toggleAttribute("data-warning", atRisk);
-    timeLabel.textContent = operation ? `PLAYHEAD ${time.toFixed(1)}s` : `EDITING ${scene.motionDuration ? Number(time.toFixed(2)) : selectedFrame}s`;
+    timeLabel.textContent = operation ? `PLAYHEAD ${time.toFixed(1)}s` : paused ? `PAUSED ${time.toFixed(1)}s`
+      : `EDITING ${scene.motionDuration ? Number(time.toFixed(2)) : selectedFrame}s`;
     capture.render(Math.max(2, scene.motionDuration), scene.motionKeyframes, time);
   }
 
@@ -333,7 +339,7 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
   function refresh() {
     if (panel.hidden) return;
     scene.resize();
-    draw(viewTime);
+    draw(viewTime, pathPaused);
   }
 
   for (const button of pathButtons) button.addEventListener("click", () => {
@@ -503,14 +509,20 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
     const { signal } = controller;
     const motionDuration = scene.motionDuration;
     const editTime = viewTime;
-    controls.disabled = true;
+    const isPlayback = mode === "play";
     capture.block(true);
+    const lockedControls = isPlayback ? controls.querySelectorAll("button:enabled:not([data-play]), input:enabled") : [];
+    if (isPlayback) {
+      playback = controller;
+      playPathButton.textContent = "Pause";
+      for (const control of lockedControls) control.disabled = true;
+    } else controls.disabled = true;
     for (const button of stageViewButtons) button.disabled = true;
     report(mode === "export" ? motionDuration ? "마네킹 동작을 MP4로 만드는 중…" : "Recording the camera path…" : "");
     if (mode === "apply") reportApply(motionDuration ? "마네킹 동작과 카메라 경로를 적용하는 중…" : "무대 배치와 카메라 경로를 적용하는 중…");
     try {
       draw(0);
-      if (mode === "play") {
+      if (isPlayback) {
         await playPath(draw, signal, Math.max(2, motionDuration));
         return;
       }
@@ -551,19 +563,29 @@ export function mountPrevis3d(panel, beginApply, { standalone = false, initialSt
         ? error.message : mode === "export" ? "Could not export the 3D Previs MP4. Please try again." : "Could not play the camera path.", true);
     } finally {
       operation = undefined;
+      playback = undefined;
+      playPathButton.textContent = "Play path";
       controls.disabled = false;
+      for (const control of lockedControls) control.disabled = false;
       capture.block(false);
       for (const button of stageViewButtons) button.disabled = false;
-      viewTime = motionDuration ? editTime : selectedFrame;
+      pathPaused = isPlayback && signal.aborted;
+      if (!pathPaused) viewTime = motionDuration ? editTime : selectedFrame;
       if (deferredStage) {
         const stageToRestore = deferredStage;
         deferredStage = undefined;
         restoreStage(stageToRestore);
-      } else if (!panel.hidden) draw(viewTime);
+      } else if (!panel.hidden) draw(viewTime, pathPaused);
     }
   }
 
-  find("[data-play]").addEventListener("click", () => void runPath("play"));
+  playPathButton.addEventListener("click", () => {
+    const now = performance.now();
+    if (now < playLockedUntil || (operation && !playback) || capture.busy) return;
+    playLockedUntil = now + 300;
+    if (playback) playback.abort();
+    else void runPath("play");
+  });
   find("[data-export]").addEventListener("click", () => void runPath("export"));
   if (!beginApply) {
     applyButton.disabled = true;
