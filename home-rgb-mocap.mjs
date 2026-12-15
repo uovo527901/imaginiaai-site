@@ -16,7 +16,7 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
   const video = find("video"), canvas = find("canvas");
   const context = canvas.getContext("2d");
   const handoffStatus = panel.nextElementSibling;
-  for (const element of [...card.querySelectorAll("[data-rgb-copy]"), ...panel.querySelectorAll("[data-rgb-copy]")]) {
+  for (const element of panel.querySelectorAll("[data-rgb-copy]")) {
     bindHomeMessage(element, element.textContent);
   }
   bindHomeMessage(close, close.getAttribute("aria-label"), {}, "aria-label");
@@ -109,10 +109,15 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
   function closePanel() {
     cancelAnalysis();
     video.pause();
-    panel.style.display = "none";
+    panel.hidden = true;
+    card.setAttribute("aria-expanded", "false");
     card.focus({ preventScroll: true });
   }
 
+  card.addEventListener("click", () => {
+    panel.hidden = false;
+    card.setAttribute("aria-expanded", "true");
+  });
   close.addEventListener("click", closePanel);
   for (const { button, input } of pickers) {
     button.addEventListener("click", () => input.click());

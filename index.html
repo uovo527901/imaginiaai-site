@@ -3471,15 +3471,11 @@ a{
   <div id="root"></div>
   <!-- RGB Mocap 카드 + 패널 - 여기부터 -->
   <template id="rgb-mocap-template">
-    <a href="#rgb-mocap" class="studio-card rgb-mocap-card">
-      <span class="studio-badge" data-rgb-copy>NEW · 무료</span>
-      <h3>RGB Mocap</h3>
-      <p class="studio-sub" data-rgb-copy>일반 영상만으로 모션 따오기</p>
-      <p class="studio-desc" data-rgb-copy>모션캡쳐복 없이, 휴대폰 영상이나 웹캠 영상만으로 사람 움직임을 3D 모션으로 바꿔줘.</p>
-      <span class="studio-go" data-rgb-copy>열기 →</span>
-    </a>
+    <button type="button" class="rgb-mocap-card" aria-controls="rgb-mocap" aria-expanded="false">
+      NEW · RGB Mocap · OPEN
+    </button>
 
-    <section id="rgb-mocap" class="mocap-panel" aria-label="RGB Mocap" style="display:none;">
+    <section id="rgb-mocap" class="mocap-panel" aria-label="RGB Mocap" hidden>
       <button type="button" class="mocap-close" data-rgb-close aria-label="닫기">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
           <path d="m6 6 12 12M18 6 6 18" />
@@ -3528,10 +3524,6 @@ a{
         const card = previsLink.nextElementSibling;
         const panel = card.nextElementSibling;
         mountHomeRgbMocap(panel, card, previsLink);
-        card.addEventListener('click', function(event) {
-          event.preventDefault();
-          panel.style.display = 'block';
-        });
         return true;
       };
       const observer = new MutationObserver(attachMocap);

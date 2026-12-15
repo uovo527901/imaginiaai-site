@@ -125,6 +125,25 @@
   background: #1b2c49;
 }
 
+.rgb-mocap-card {
+  width: 100%;
+  min-height: 4.5rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--create-line);
+  border-radius: .85rem;
+  background: var(--create-control);
+  color: inherit;
+  cursor: pointer;
+  font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+  font-weight: 750;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.rgb-mocap-card:is(:hover, [aria-expanded="true"]) {
+  border-color: #7096ff;
+}
+
 .mocap-panel {
   --mocap-outline: #8aafff;
   --mocap-muted: #a7b5c9;

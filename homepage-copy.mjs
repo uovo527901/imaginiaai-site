@@ -35,10 +35,6 @@ const heroTaglines = {
 };
 
 const phrases = new Map(`
-NEW · 무료|NEW · FREE|NEW · 無料|NEW · 免费|NOUVEAU · GRATUIT
-일반 영상만으로 모션 따오기|Capture motion from ordinary video|普通の動画から動きをキャプチャ|从普通视频捕捉动作|Capturez des mouvements à partir d’une vidéo ordinaire
-모션캡쳐복 없이, 휴대폰 영상이나 웹캠 영상만으로 사람 움직임을 3D 모션으로 바꿔줘.|Turn phone or webcam footage into 3D motion without a motion capture suit.|モーションキャプチャスーツなしで、スマートフォンやウェブカメラの映像を3Dモーションに変換します。|无需动作捕捉服，只用手机或摄像头视频即可生成3D动作。|Transformez une vidéo de téléphone ou de webcam en mouvement 3D, sans combinaison de capture.
-열기 →|Open →|開く →|打开 →|Ouvrir →
 웹캠으로 찍기|Record with webcam|ウェブカメラで撮影|用摄像头录制|Filmer avec la webcam
 휴대폰 영상 올리기|Upload a phone video|スマートフォンの動画をアップロード|上传手机视频|Importer une vidéo du téléphone
 3D Previs에 적용하기|Apply to 3D Previs|3D Previsに適用|应用到3D Previs|Appliquer dans 3D Previs
