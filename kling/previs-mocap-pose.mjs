@@ -8,7 +8,6 @@ const up = new THREE.Vector3(0, 1, 0);
 const down = new THREE.Vector3(0, -1, 0);
 const forward = new THREE.Vector3(0, 0, 1);
 const across = new THREE.Vector3(1, 0, 0);
-const unitBox = new THREE.BoxGeometry(1, 1, 1);
 
 function direction(start, end, fallback) {
   if (!start || !end || start.distanceToSquared(end) < 1e-8) return fallback.clone();
@@ -62,71 +61,4 @@ export function poseAtTime(clip, time) {
   const start = frames[low], end = frames[high];
   const blend = (time - start.time) / (end.time - start.time);
   return start.pose.map((value, index) => THREE.MathUtils.lerp(value, end.pose[index], blend));
-}
-
-export function createCaptureRig(person) {
-  const rest = [...person.children];
-  const [headRest, torsoRest, armRest, legRest] = rest;
-  const points = Object.fromEntries(joints.map(name => [name, new THREE.Vector3()]));
-  const vertical = new THREE.Vector3(), lateral = new THREE.Vector3(), depth = new THREE.Vector3();
-  const basis = new THREE.Matrix4();
-  const rig = new THREE.Group();
-  rig.userData.previsCaptureRig = true;
-  const mesh = material => {
-    const part = new THREE.Mesh(unitBox, material);
-    rig.add(part);
-    return part;
-  };
-  const head = mesh(headRest.material);
-  const torso = mesh(torsoRest.material);
-  const segments = ["left", "right"].flatMap(side => [
-    [mesh(armRest.material), `${side}shoulder`, `${side}elbow`, .14, .20],
-    [mesh(armRest.material), `${side}elbow`, `${side}wrist`, .125, .17],
-    [mesh(legRest.material), `${side}hip`, `${side}knee`, .20, .24],
-    [mesh(legRest.material), `${side}knee`, `${side}ankle`, .175, .20],
-    [mesh(legRest.material), `${side}ankle`, `${side}toe`, .16, .105],
-  ]);
-  let active = false;
-  return {
-    get head() { return active ? head : headRest; },
-    show(pose) {
-      if (!pose) {
-        if (!active) return;
-        person.remove(rig);
-        person.add(...rest);
-        active = false;
-        return;
-      }
-      if (!active) {
-        person.remove(...rest);
-        person.add(rig);
-        active = true;
-      }
-      joints.forEach((name, index) => points[name].fromArray(pose, index * 3));
-      const { hips, chest, head: headPoint, leftshoulder, rightshoulder } = points;
-      vertical.subVectors(chest, hips).normalize();
-      lateral.subVectors(leftshoulder, rightshoulder).normalize();
-      depth.crossVectors(lateral, vertical).normalize();
-      if (depth.lengthSq() < .01) depth.copy(forward);
-      lateral.crossVectors(vertical, depth).normalize();
-      torso.position.copy(hips).lerp(chest, .5).addScaledVector(vertical, .032);
-      torso.quaternion.setFromRotationMatrix(basis.makeBasis(lateral, vertical, depth));
-      torso.scale.set(.50, .61, .28);
-      head.position.copy(headPoint);
-      vertical.subVectors(headPoint, chest).normalize();
-      depth.crossVectors(lateral, vertical).normalize();
-      if (depth.lengthSq() > .01) {
-        lateral.crossVectors(vertical, depth).normalize();
-        head.quaternion.setFromRotationMatrix(basis.makeBasis(lateral, vertical, depth));
-      } else head.quaternion.copy(torso.quaternion);
-      head.scale.set(.36, .38, .34);
-      for (const [part, start, end, width, thickness] of segments) {
-        part.position.copy(points[start]).lerp(points[end], .5);
-        vertical.subVectors(points[end], points[start]);
-        const length = vertical.length();
-        part.scale.set(width, length + .025, thickness);
-        part.quaternion.setFromUnitVectors(up, vertical.normalize());
-      }
-    },
-  };
 }
