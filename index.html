@@ -3479,29 +3479,39 @@ a{
       <span class="studio-go" data-rgb-copy>열기 →</span>
     </a>
 
-    <div id="rgb-mocap" class="mocap-panel" style="display:none;">
-      <h3>RGB Mocap</h3>
-      <p data-rgb-copy>영상만 올리면 마네킹에 움직임을 입혀줘.</p>
+    <section id="rgb-mocap" class="mocap-panel" aria-label="RGB Mocap" style="display:none;">
+      <button type="button" class="mocap-close" data-rgb-close aria-label="닫기">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
       <input id="mocap-webcam" type="file" accept="video/*" capture="user" hidden>
       <input id="mocap-upload" type="file" accept="video/*" hidden>
       <div class="mocap-actions">
-        <button type="button" class="mocap-upload-button" data-rgb-input="mocap-upload">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
-          </svg>
+        <button type="button" data-rgb-input="mocap-webcam">
+          <span aria-hidden="true">📹</span>
+          <span data-rgb-copy>웹캠으로 찍기</span>
+        </button>
+        <button type="button" data-rgb-input="mocap-upload">
+          <span aria-hidden="true">📱</span>
           <span data-rgb-copy>휴대폰 영상 올리기</span>
         </button>
-        <button type="button" data-rgb-copy data-rgb-analyze disabled>계속 → 분석하기</button>
-        <button type="button" data-rgb-copy data-rgb-apply disabled>3D Previs에 적용하기</button>
-        <button type="button" class="mocap-text-button" data-rgb-copy data-rgb-input="mocap-webcam">웹캠으로 찍기</button>
-        <button type="button" class="mocap-text-button" data-rgb-copy data-rgb-close>닫기</button>
+        <button type="button" data-rgb-analyze disabled>
+          <span aria-hidden="true">▶️</span>
+          <span data-rgb-analyze-label>Continue → Analyze</span>
+        </button>
+        <button type="button" data-rgb-apply disabled>
+          <span aria-hidden="true">🧍</span>
+          <span data-rgb-copy>3D Previs에 적용하기</span>
+        </button>
       </div>
-      <p data-rgb-copy data-rgb-status role="status">분석할 영상을 선택해 주세요. (최대 10초)</p>
+      <p class="mocap-note" data-rgb-copy>10초 이하 · 영상은 서버로 안 보내고 브라우저에서만 분석해요</p>
+      <p class="mocap-status" data-rgb-status role="status"></p>
       <div data-rgb-preview hidden style="position:relative;width:min(100%,32rem)">
         <video controls playsinline preload="metadata" aria-label="스켈레톤 미리보기 영상" style="display:block;width:100%"></video>
         <canvas aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
       </div>
-    </div>
+    </section>
     <p data-rgb-handoff-status role="status" hidden></p>
   </template>
 

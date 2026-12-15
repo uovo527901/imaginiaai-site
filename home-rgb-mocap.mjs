@@ -9,6 +9,9 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
     input: find(`#${button.dataset.rgbInput}`),
   }));
   const analyze = find("[data-rgb-analyze]"), apply = find("[data-rgb-apply]");
+  const analyzeLabel = find("[data-rgb-analyze-label]");
+  const analyzeText = analyzeLabel.textContent;
+  const close = find("[data-rgb-close]");
   const status = find("[data-rgb-status]"), preview = find("[data-rgb-preview]");
   const video = find("video"), canvas = find("canvas");
   const context = canvas.getContext("2d");
@@ -16,15 +19,18 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
   for (const element of [...card.querySelectorAll("[data-rgb-copy]"), ...panel.querySelectorAll("[data-rgb-copy]")]) {
     bindHomeMessage(element, element.textContent);
   }
+  bindHomeMessage(close, close.getAttribute("aria-label"), {}, "aria-label");
   bindHomeMessage(video, video.getAttribute("aria-label"), {}, "aria-label");
-  const report = (source, values) => bindHomeMessage(status, source, values);
-  const completeMessage = "분석 완료. 영상을 재생하면 스켈레톤을 확인할 수 있습니다.";
+  const report = (source = "", values, announceOnly = false) => {
+    status.classList.toggle("sr-only", announceOnly);
+    bindHomeMessage(status, source, values);
+  };
   let selection, job, result, animation;
   let sending = false;
 
   function refresh() {
     analyze.disabled = !selection?.ready || Boolean(job) || sending;
-    if (!job) bindHomeMessage(analyze, "계속 → 분석하기");
+    if (!job) bindHomeMessage(analyzeLabel, analyzeText);
     apply.disabled = !result || Boolean(job) || sending;
     for (const { button, input } of pickers) button.disabled = input.disabled = sending;
   }
@@ -32,8 +38,8 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
   function reportProgress(percent) {
     const message = "영상 분석 중… {percent}%";
     const values = { percent };
-    bindHomeMessage(analyze, message, values);
-    report(message, values);
+    bindHomeMessage(analyzeLabel, message, values);
+    report(message, values, true);
   }
 
   function clearPreview() {
@@ -96,7 +102,7 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
     job.abort();
     job = undefined;
     clearPreview();
-    report("영상 분석을 다시 시작할 수 있습니다.");
+    report();
     refresh();
   }
 
@@ -107,7 +113,7 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
     card.focus({ preventScroll: true });
   }
 
-  find("[data-rgb-close]").addEventListener("click", closePanel);
+  close.addEventListener("click", closePanel);
   for (const { button, input } of pickers) {
     button.addEventListener("click", () => input.click());
     input.addEventListener("change", async () => {
@@ -126,7 +132,7 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
         await prepareMocapVideo(video, source.url, controller.signal);
         controller.signal.throwIfAborted();
         source.ready = true;
-        report("{filename} · ‘계속 → 분석하기’를 눌러 주세요.", { filename: selected.name });
+        report();
       } catch (error) {
         if (controller.signal.aborted) return;
         releaseSelection();
@@ -166,7 +172,7 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
       preview.hidden = false;
       video.currentTime = result.clip.frames[0].time;
       draw();
-      report(completeMessage);
+      report("분석 완료", {}, true);
     } catch (error) {
       if (signal.aborted) return;
       clearPreview();
@@ -185,7 +191,7 @@ export function mountHomeRgbMocap(panel, card, previsLink) {
     try {
       const delivery = await sendRgbMotion(result.clip, previsLink.href);
       closePanel();
-      report(completeMessage);
+      report();
       handoffStatus.hidden = false;
       bindHomeMessage(handoffStatus, delivery === "navigating" ? "3D Previs를 여는 중…" : delivery === "waiting"
         ? "열려 있는 3D Previs 탭에서 움직일 마네킹을 선택해 주세요."
