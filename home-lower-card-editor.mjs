@@ -1,5 +1,6 @@
 import { showcaseSessionEvent } from "./home-academy-config.mjs";
-import { homeMainSampleId, homeSampleVideoLimit, homeSampleVideoPartBytes, isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoLimit, isHomePreviewSampleId, isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
+import { isHomeCardMedia, saveHomeSampleVideo } from "./home-sample-video-upload.mjs";
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, watchVideoAccess } from "./video-studio.mjs";
 import { addCardMedia, cardMediaAccept, cardMediaText, cardMediaUrl, isCardMedia, isCardVideo, isCardVideoKey, isLandscapeSample } from "./card-media-upload.mjs";
@@ -23,21 +24,6 @@ const copy = copyCatalog(`
 사진을 열 수 없습니다. 다른 사진을 선택해 주세요.|Could not open the photo. Choose another one.|写真を開けませんでした。別の写真を選んでください。|无法打开照片，请选择其他照片。|Impossible d’ouvrir la photo. Choisissez-en une autre.
 기본 샘플을 복원했습니다.|Default sample restored.|既定のサンプルを復元しました。|已恢复默认示例。|L’exemple par défaut a été restauré.
 `, "ko");
-
-async function saveHomeSampleVideo(file) {
-  const send = (operation, params, body) => fetch(`${lowerCardEndpoint}?${new URLSearchParams({ "sample-video": operation, ...params })}`, {
-    method: "PUT",
-    ...(body && { headers: { "Content-Type": "application/octet-stream" }, body }),
-  });
-  const started = await send("start", { type: file.type, size: file.size });
-  if (!started.ok) return started;
-  const { key } = await started.json();
-  for (let offset = 0; offset < file.size; offset += homeSampleVideoPartBytes) {
-    const response = await send("part", { key, part: offset / homeSampleVideoPartBytes }, file.slice(offset, offset + homeSampleVideoPartBytes));
-    if (!response.ok) return response;
-  }
-  return send("finish", { key });
-}
 
 export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, jsxs) {
   function MainSampleEditor({ media, render, text, language, canChoose, enabled, change }) {
@@ -128,6 +114,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
   function CardEditor({ id, title, description, text, language, enabled, change }) {
     const mediaOnly = isSampleMediaId(id);
     const allowsVideo = lowerCardAllowsVideo(id);
+    const homePreview = isHomePreviewSampleId(id);
     const [editing, setEditing] = useState(false);
     const [titleDraft, setTitleDraft] = useState(null);
     const [descriptionDraft, setDescriptionDraft] = useState(null);
@@ -160,10 +147,11 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       if (!canSave) return;
       setError("");
       setNotice("");
+      const video = homePreview && isCardVideo(photo) ? photo : undefined;
       const result = await change("save", id, async form => {
         if (titleChanged) form.set("title", newTitle);
         if (descriptionChanged) form.set("description", newDescription);
-        if (!photo) return true;
+        if (!photo || video) return true;
         if (mediaOnly && id.endsWith(":main") && !await isLandscapeSample(photo)) {
           setError("메인 샘플에는 16:9 파일을 선택해 주세요.");
           return false;
@@ -172,7 +160,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
           setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
           return false;
         });
-      });
+      }, video);
       if (result === "error") setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
       if (result !== "saved") return;
       setEditing(false);
@@ -201,8 +189,8 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         event.target.value = "";
         if (!selected) return;
         setNotice("");
-        if (!(allowsVideo ? isCardMedia(selected) : isPhotoUpload(selected))) {
-          setError(allowsVideo ? "JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(4MB 이하)을 선택해 주세요." : "10MB 이하의 JPEG, PNG 또는 WebP 사진을 선택해 주세요.");
+        if (!(homePreview ? isHomeCardMedia(selected) : allowsVideo ? isCardMedia(selected) : isPhotoUpload(selected))) {
+          setError(homePreview ? "JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(100MB 이하)을 선택해 주세요." : allowsVideo ? "JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(4MB 이하)을 선택해 주세요." : "10MB 이하의 JPEG, PNG 또는 WebP 사진을 선택해 주세요.");
           return;
         }
         setError("");
@@ -289,7 +277,8 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         form.set("action", action);
         form.set("id", id);
         if (await fill?.(form) === false || !verified.current) return "cancelled";
-        const response = video ? await saveHomeSampleVideo(video) : await fetch(lowerCardEndpoint, { method: "PUT", body: form });
+        const response = video ? await saveHomeSampleVideo(lowerCardEndpoint, video, { id: id === homeMainSampleId ? undefined : id })
+          : await fetch(lowerCardEndpoint, { method: "PUT", body: form });
         if (response.status === 401) {
           requestNumber.current++;
           verified.current = false;

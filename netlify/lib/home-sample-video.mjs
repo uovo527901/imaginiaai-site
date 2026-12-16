@@ -13,7 +13,7 @@ function matchesType(bytes, type) {
     decoder.decode(bytes.subarray(4, 256)).includes("webm");
 }
 
-export async function writeHomeSampleVideo(request, params, json, save) {
+export async function writeHomeSampleVideo(request, params, json, save, scope) {
   const operation = params.get("sample-video");
   const store = homeSampleVideoStore();
   const invalid = () => json({ error: "Invalid video upload" }, 400);
@@ -24,14 +24,14 @@ export async function writeHomeSampleVideo(request, params, json, save) {
     if (!extension || !Number.isSafeInteger(size) || size < 12) return invalid();
     if (size > homeSampleVideoLimit) return json({ error: "Upload too large" }, 413);
     const key = `home-sample-${crypto.randomUUID()}.${extension}`;
-    await store.setJSON(`${key}/manifest`, { type, size, ready: false });
+    await store.setJSON(`${key}/manifest`, { type, size, ready: false, scope });
     return json({ key }, 201);
   }
 
   const key = params.get("key");
   if (!isHomeSampleVideoKey(key)) return invalid();
   const manifest = await homeSampleVideoManifest(store, key);
-  if (!manifest) return invalid();
+  if (!manifest || manifest.scope !== scope) return invalid();
   if (operation === "part") {
     const value = params.get("part");
     if (manifest.ready || !/^(0|[1-9]\d?)$/.test(value ?? "") || request.headers.get("content-type") !== "application/octet-stream") return invalid();
