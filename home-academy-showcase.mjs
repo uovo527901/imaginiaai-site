@@ -163,7 +163,7 @@ export function createHomeAcademyShowcase({ useEffect, useRef, useState }, jsx, 
         jsx("input", { type: "file", ref: fileInput, accept: cardMediaAccept, hidden: true, onChange: selectPhoto }),
         jsxs("div", { className: "home-academy-edit-buttons", children: [
           jsx("button", { type: "button", disabled: !enabled, "aria-expanded": editing, onClick: () => setEditing(!editing), children: translate("바꾸기") }),
-          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: cardMediaText(language, "이미지 또는 영상 올리기") }),
+          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: cardMediaText(language, "교체 / 업로드") }),
           jsx("button", { type: "submit", disabled: !canSave, children: translate("저장") }),
           jsx("button", { type: "button", disabled: !enabled, onClick: () => {
             if (window.confirm(translate("홈 전시에서 {title} 카드를 삭제할까요?", { title }))) void change("delete", card.id);

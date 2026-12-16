@@ -129,7 +129,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
         jsx("input", { type: "file", hidden: true, ref: fileInput, accept: cardMediaAccept, onChange: selectPhoto }),
         jsxs("div", { className: "home-sample-card-buttons", children: [
           jsx("button", { type: "button", disabled: !enabled, "aria-expanded": editing, onClick: () => setEditing(!editing), children: text("바꾸기") }),
-          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: cardMediaText(language, "이미지 또는 영상 올리기") }),
+          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: cardMediaText(language, "교체 / 업로드") }),
           jsx("button", { type: "submit", disabled: !enabled || (!editing && !photo), children: text("저장") }),
           jsx("button", { type: "button", disabled: !enabled, onClick: () => {
             if (window.confirm(text("{title} 카드를 삭제할까요?", { title: card.title }))) void change("delete", card.id);

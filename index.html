@@ -4129,7 +4129,7 @@ function renderWorkspace(){
   const text=label=>studioCopy(pageLanguage,label);
   const linkFor=href=>homeLanguageUrl(href,homeLanguage,nativeHomeLanguage);
   const studioFields={prompt:workspacePrompt,setPrompt:setWorkspacePrompt};
-  const select=(label,value,choose,options,disabled=false)=>u("label",{className:"tool-studio-select",children:[label,
+  const select=(label,value,choose,options,disabled=false)=>u("label",{className:"tool-studio-select",children:[t("span",{children:label}),
     t("select",{value,disabled,onChange:event=>choose(event.target.value),children:options.map(([key,name])=>t("option",{value:key,children:name},key))})]});
   const moveToImageVideo=()=>{
     setStudioTool("image-to-video");
@@ -4143,6 +4143,7 @@ function renderWorkspace(){
   };
   const mediaType={"ai-avatar":"avatar","ai-music":"music","text-to-speech":"audio"}[studioTool];
   let controls;
+  let feedback;
 
   if(mediaType){
     controls=t(StudioMediaPanel,{type:mediaType,open:true,language:pageLanguage,studio:mediaType==="avatar"?{}:studioFields});
@@ -4163,6 +4164,7 @@ function renderWorkspace(){
     const reference=studioTool==="reference-to-video";
     const restyle=studioTool==="video-editor";
     const imageSource=!fromText&&!restyle;
+    const pinOptions=imageSource&&!reference;
     const source=reference?M:restyle?y:F;
     const currentDuration=restyle?restyleDuration:videoDuration;
     const durations=restyle?restyleVideoDurations:homeVideoDurations;
@@ -4183,24 +4185,7 @@ function renderWorkspace(){
       accept:restyle?".mp4,.mov,.webm":imageTypes.join(","),onChange:event=>{
         const file=event.target.files[0];event.target.value="";void upload(file);
       }}),{video:restyle,filename:source?.name,disabled:lA||pl});
-    controls=u(WA,{children:[
-      (studioTool==="image-to-video"||reference)&&studioVideoTabs(t,pageLanguage,linkFor,reference),
-      u("form",{className:"tool-studio-form",ref:uf,onSubmit:event=>{event.preventDefault();void generate()},"aria-busy":lA,children:[
-        imageSource?u("div",{className:"creator-upload-panel",children:[uploadField,
-          t("a",{className:"home-create-secondary creator-image-link",href:linkFor(studioPath("ai-image")),children:text("이미지 생성")})]}):uploadField,
-        source&&!fromText&&u("div",{children:[t(restyle?"video":"img",{className:"tool-studio-input-preview",src:source.url,
-          ...(restyle?{controls:true,playsInline:true,preload:"metadata"}:{alt:source.name})}),
-          t("button",{type:"button",className:"home-create-secondary mt-2",disabled:lA,onClick:()=>{
-            if(reference){characterUpload.current++;URL.revokeObjectURL(M.url);s(null);}
-            else if(restyle){URL.revokeObjectURL(y.url);b(null);x(null);}
-            else Ll();
-          },children:v.deleteBtn})]}),
-        uploadError&&t("p",{role:"alert",className:"tool-studio-subtext",children:translateMessage(uploadError)}),
-        u("div",{className:"tool-studio-field tool-studio-prompt",children:[t("label",{htmlFor:promptId,children:v.promptLabel}),
-          t(VoicePrompt,{id:promptId,value:sharedPrompt,...voicePromptProps(setSharedPrompt),rows:4,disabled:lA,placeholder:fromText?P.textPlaceholder:imageSource?text("이 이미지에서 생성된 동영상 콘텐츠를 설명하세요."):undefined,
-            "aria-describedby":imageSource?`${promptId}-count`:undefined}),
-          imageSource&&t("span",{id:`${promptId}-count`,className:"creator-prompt-count",children:sharedPrompt?.length??0})]}),
-        fromText&&t("div",{className:"tool-studio-prompt-presets",children:Yc.map(value=>t("button",{type:"button",disabled:lA,onClick:()=>X(value),children:value},value))}),
+    const options=u("div",{className:"tool-studio-form-options",children:[
         u("div",{className:"tool-studio-settings",children:[
           !restyle&&select(translateVideo("모델 선택"),videoModel,setVideoModel,videoModels.map(model=>{
             const preset=studioVideoModels.find(option=>option.id===model.id);
@@ -4223,8 +4208,33 @@ function renderWorkspace(){
               el.map(option=>[option.v,translate(option.l)]),lA)]}),
         ]}),
         imageSource&&selectedModel&&t("p",{className:"creator-options-summary",children:`${selectedModel.settings.resolution.toUpperCase()} | ${currentDuration}s | ${text("1 출력")}`}),
+    ]});
+    controls=u(WA,{children:[
+      (studioTool==="image-to-video"||reference)&&studioVideoTabs(t,pageLanguage,linkFor,reference),
+      u("form",{className:"tool-studio-form",ref:uf,onSubmit:event=>{event.preventDefault();void generate()},"aria-busy":lA,children:[
+        u("div",{className:"tool-studio-form-fields",children:[
+          imageSource?u("div",{className:"creator-upload-panel",children:[uploadField,
+            t("a",{className:"home-create-secondary creator-image-link",href:linkFor(studioPath("ai-image")),children:text("이미지 생성")})]}):uploadField,
+          source&&!fromText&&u("div",{children:[t(restyle?"video":"img",{className:"tool-studio-input-preview",src:source.url,
+            ...(restyle?{controls:true,playsInline:true,preload:"metadata"}:{alt:source.name})}),
+            t("button",{type:"button",className:"home-create-secondary mt-2",disabled:lA,onClick:()=>{
+              if(reference){characterUpload.current++;URL.revokeObjectURL(M.url);s(null);}
+              else if(restyle){URL.revokeObjectURL(y.url);b(null);x(null);}
+              else Ll();
+            },children:v.deleteBtn})]}),
+          uploadError&&t("p",{role:"alert",className:"tool-studio-subtext",children:translateMessage(uploadError)}),
+          u("div",{className:"tool-studio-field tool-studio-prompt",children:[t("label",{htmlFor:promptId,children:v.promptLabel}),
+            t(VoicePrompt,{id:promptId,value:sharedPrompt,...voicePromptProps(setSharedPrompt),rows:4,disabled:lA,placeholder:fromText?P.textPlaceholder:imageSource?text("이 이미지에서 생성된 동영상 콘텐츠를 설명하세요."):undefined,
+              "aria-describedby":imageSource?`${promptId}-count`:undefined}),
+            imageSource&&t("span",{id:`${promptId}-count`,className:"creator-prompt-count",children:sharedPrompt?.length??0})]}),
+          fromText&&t("div",{className:"tool-studio-prompt-presets",children:Yc.map(value=>t("button",{type:"button",disabled:lA,onClick:()=>X(value),children:value},value))}),
+          !pinOptions&&options,
+        ]}),
+        pinOptions&&options,
         t("button",{type:"submit",disabled:lA||pl||!canGenerateVideo(videoAccess)||(!fromText&&!source),children:text(lA?"생성 중...":"생성")}),
       ]}),
+    ]});
+    feedback=u(WA,{children:[
       modeGenerateFeedback(),
       !lA&&t("p",{className:"tool-studio-subtext mt-2",children:translateVideo(accessMessage(videoAccess),{count:videoAccess?.remaining})}),
       !lA&&accessNeedsLogin(videoAccess)&&t("button",{type:"button",className:"home-create-secondary mt-2",onClick:Ml,children:navbarLabels.login}),
@@ -4240,7 +4250,7 @@ function renderWorkspace(){
 
   const activeModel=studioTool==="image-editor"||studioTool==="ai-image"&&workspaceImageModel==="nano-banana"?"nano-banana-3":
     ["image-to-video","reference-to-video","text-to-video"].includes(studioTool)?videoModel:null;
-  return t(StudioWorkspace,{tool:studioTool,language:pageLanguage,linkFor,children:controls,cardMedia:lowerCards,activeModel,sections:{label:navbarLabels.menu,links:[
+  return t(StudioWorkspace,{tool:studioTool,language:pageLanguage,linkFor,children:controls,feedback,cardMedia:lowerCards,activeModel,sections:{label:navbarLabels.menu,links:[
     [translate("스튜디오"),studioPath()],[navbarLabels.gallery,"/#gallery"],[navbarLabels.academy,"/academy/"],[pricingText(pageLanguage,"Pricing"),"/#pricing"]
   ]}},studioTool);
 }

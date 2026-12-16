@@ -109,7 +109,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       } }),
       jsxs("div", { className: "home-academy-edit-buttons", children: [
         !mediaOnly && jsx("button", { type: "button", disabled: !enabled, "aria-expanded": editing, onClick: () => setEditing(!editing), children: text("바꾸기") }),
-        jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: allowsVideo ? cardMediaText(language, "이미지 또는 영상 올리기") : text("사진올리기") }),
+        jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: allowsVideo ? cardMediaText(language, "교체 / 업로드") : text("사진올리기") }),
         jsx("button", { type: "submit", disabled: !canSave, children: text("저장") }),
         jsx("button", { type: "button", disabled: !enabled, onClick: async () => {
           if (!window.confirm(text("홈에서 {title} 카드를 삭제할까요?", { title }))) return;

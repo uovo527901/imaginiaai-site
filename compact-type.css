@@ -8,7 +8,7 @@
   --type-leading: 1.35;
 }
 
-[data-home-page] :is(.home-navbar-menu, .home-navbar-language, .home-navbar-theme, .home-deepl-options, .home-mobile-deepl, .home-landing-studio, .home-academy-showcase, .home-pricing, .home-pricing ~ section, .home-navigation-layout > footer),
+[data-home-page] :is(.home-navbar-control, .home-navbar-menu, .home-navbar-language, .home-navbar-theme, .home-deepl-options, .home-mobile-deepl, .home-landing-studio, .home-academy-showcase, .home-pricing, .home-pricing ~ section, .home-navigation-layout > footer),
 [data-tool-studio] :is(.tool-studio, .home-navbar-language, .home-mobile-deepl, .home-deepl-options) {
   font-size: var(--type-body);
   line-height: var(--type-leading);
@@ -104,11 +104,15 @@ html[data-home-page][data-home-theme="light"] .home-academy-heading p { color: v
 .creator-upload-panel .tool-studio-upload {
   width: 100%;
   min-height: 0;
-  gap: .2rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: start;
+  gap: .1rem .45rem;
   padding: .45rem .35rem .15rem;
   border: 0;
   background: transparent;
+  text-align: start;
 }
+.creator-upload-panel .tool-studio-upload-icon { grid-row: span 2; }
 .creator-upload-panel .tool-studio-upload-icon svg { width: 1.45rem; height: 1.45rem; }
 .creator-upload-panel .creator-image-link { justify-self: center; min-height: 1.75rem; line-height: var(--type-leading); }
 .creator-prompt-count { justify-self: end; color: var(--create-muted); font-size: var(--type-caption); font-variant-numeric: tabular-nums; }
