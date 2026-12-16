@@ -319,6 +319,7 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
   border-radius: 1rem;
   background: var(--create-bg);
 }
+.home-create-sample > .home-create-sample-frame { background: #000; }
 .home-create-sample > .home-create-sample-frame > :is(img, video) { object-fit: cover; }
 .home-create-sample > .matched-workspace-extras { padding: .55rem; }
 .home-create-sample .home-main-sample-hint:not([role="alert"]) { color: inherit; }
@@ -497,17 +498,14 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
   .home-preview-strip { scroll-behavior: auto; }
 }
 .home-preview-strip .home-lower-card-edit { overflow-wrap: anywhere; }
-.home-preview-thumbnail { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .6rem; overflow: hidden; background: var(--create-control); }
+.home-preview-thumbnail { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .6rem; overflow: hidden; background: #000; }
 .home-preview-thumbnail > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
-.home-create-sample [data-home-card-preview] .card-preview-video[hidden] { display: none; }
-.home-create-sample [data-home-card-preview]:has(.card-preview-video:not([hidden])) [data-card-preview-frame] > video:not(.card-preview-video) { visibility: hidden; }
-.home-create-sample [data-home-card-preview] > .card-preview-sound { inset: .35rem .35rem auto auto; }
-.home-create-sample [data-home-card-preview]:has(.card-preview-video:not([hidden])) > .card-preview-sound {
+.home-create-sample [data-home-card-preview] > .card-preview-sound { inset: .35rem .35rem auto auto; display: none; }
+.home-create-sample [data-home-preview-playing] > .card-preview-sound {
   display: grid;
   opacity: 1;
   pointer-events: auto;
 }
-.home-create-sample [data-home-card-preview]:not(:has(.card-preview-video:not([hidden]))) > .card-preview-sound { display: none; }
 .home-preview-thumbnail[aria-pressed="true"] { outline: 2px solid var(--create-icon, #8eb7ff); outline-offset: -2px; }
 .home-create-screen .home-preview-thumbnail:focus-visible { outline-offset: -3px; }
 .home-create-sample > .home-lower-card-feedback { padding: .5rem 0 0; }

@@ -36,9 +36,9 @@ export default async function homeLowerCards(request: Request) {
       const mainSample = id === homeMainSampleId;
       if (!mainSample && !isHomePreviewSampleId(id)) return json({ error: "Invalid card" }, 400);
       return await writeHomeSampleVideo(request, url.searchParams, json, async (photo: string) => {
-        const fields = mainSample ? { photo, hidden: false, label: null } : { photo };
+        const fields = { photo, hidden: false, label: null };
         const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
-          target: homeCardOverrides.id, set: fields, setWhere: mainSample ? undefined : eq(homeCardOverrides.hidden, false),
+          target: homeCardOverrides.id, set: fields,
         }).returning();
         return card ? json({ card }) : json({ error: "Card is hidden" }, 409);
       }, mainSample ? undefined : id);
@@ -52,9 +52,16 @@ export default async function homeLowerCards(request: Request) {
     const action = form?.get("action");
     if (!form || typeof id !== "string" || !isLowerCardId(id)) return json({ error: "Invalid card" }, 400);
     const mainSample = id === homeMainSampleId;
+    const previewSample = isHomePreviewSampleId(id);
     if (mainSample && action === "delete") {
       await database().delete(homeCardOverrides).where(eq(homeCardOverrides.id, id));
       return json({ card: { id, hidden: false, photo: null } });
+    }
+    if (previewSample && action === "delete") {
+      const fields = { photo: null, hidden: false, label: null };
+      const [card] = await database().insert(homeCardOverrides).values({ id, ...fields })
+        .onConflictDoUpdate({ target: homeCardOverrides.id, set: fields }).returning();
+      return json({ card });
     }
     if (action === "restore") {
       const [card] = await database().update(homeCardOverrides).set({ hidden: false, label: null })
@@ -87,10 +94,10 @@ export default async function homeLowerCards(request: Request) {
       ...(typeof title === "string" ? { title: title.trim() } : {}),
       ...(typeof description === "string" ? { description: description.trim() } : {}),
       ...(photoKey ? { photo: photoKey } : {}),
-      ...(mainSample ? { hidden: false, label: null } : {}),
+      ...(mainSample || previewSample ? { hidden: false, label: null } : {}),
     };
     const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
-      target: homeCardOverrides.id, set: fields, setWhere: mainSample ? undefined : eq(homeCardOverrides.hidden, false),
+      target: homeCardOverrides.id, set: fields, setWhere: mainSample || previewSample ? undefined : eq(homeCardOverrides.hidden, false),
     }).returning();
     if (!card && photoKey) await photos().delete(photoKey).catch(() => {});
     return card ? json({ card }) : json({ error: "Card is hidden" }, 409);
