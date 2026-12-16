@@ -88,7 +88,7 @@ const toolLink = (href, linkLanguage, onRestyle) => href === "#mode-nav"
 
 export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBananaCard, HappyWanCard }) {
   const HomePreviewCarousel = createHomeToolCarousel(React, jsx, jsxs, {
-    className: "home-preview-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", verticalWheel: false,
+    className: "home-preview-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", visibleCards: 4, verticalWheel: false,
   });
   const HomeSampleCards = createHomeSampleCards(React, jsx, jsxs);
   const { MediaPanel } = createHomeMediaTools(React, jsx, jsxs);

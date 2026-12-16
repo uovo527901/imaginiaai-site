@@ -19,6 +19,7 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
   className = "home-tool-carousel",
   trackClassName = "home-create-tool-cards home-tool-carousel-track",
   arrowClassName = "home-tool-carousel-arrow",
+  visibleCards = 0,
   verticalWheel = true,
 } = {}) {
   return function HomeToolCarousel({ cards, label, previous, next, renderArrow }) {
@@ -27,8 +28,9 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
     const blockClick = React.useRef(false);
     const [atStart, setAtStart] = React.useState(true);
     const [atEnd, setAtEnd] = React.useState(true);
+    const hasMoreCards = cards.length > visibleCards;
 
-    React.useEffect(() => {
+    React.useLayoutEffect(() => {
       const track = trackRef.current;
       let wheelTime = -Infinity;
       function updateArrows() {
@@ -36,7 +38,7 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
         setAtEnd(track.scrollLeft >= scrollLimit(track) - 1);
       }
       function wheel(event) {
-        if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+        if (!hasMoreCards || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
         const right = event.deltaY > 0;
         if (right ? track.scrollLeft >= scrollLimit(track) - 1 : track.scrollLeft <= 1) return;
         event.preventDefault();
@@ -48,8 +50,13 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
         const current = drag.current;
         if (event.pointerId !== current?.pointerId) return;
         const distance = event.clientX - current.startX;
-        if (!current.moved && Math.abs(distance) < 6) return;
         if (!current.moved) {
+          const verticalDistance = Math.abs(event.clientY - current.startY);
+          if (verticalDistance >= 6 && verticalDistance > Math.abs(distance)) {
+            drag.current = null;
+            return;
+          }
+          if (Math.abs(distance) < 6) return;
           current.moved = true;
           blockClick.current = true;
           track.dataset.dragging = "";
@@ -83,15 +90,15 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
         window.removeEventListener("pointerup", finish);
         window.removeEventListener("pointercancel", finish);
       };
-    }, [cards.length]);
+    }, [cards.length, hasMoreCards]);
 
     return jsxs("div", { className, children: [
       jsx("ul", { className: trackClassName, ref: trackRef, tabIndex: 0, "aria-label": label,
         onPointerDown: event => {
           blockClick.current = false;
-          if (event.pointerType !== "mouse" || event.button !== 0 || event.target.closest("form")) return;
+          if (!hasMoreCards || event.pointerType !== "mouse" || event.button !== 0 || event.target.closest("form")) return;
           const track = event.currentTarget;
-          drag.current = { pointerId: event.pointerId, startX: event.clientX, startLeft: track.scrollLeft, moved: false };
+          drag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startLeft: track.scrollLeft, moved: false };
         },
         onDragStart: event => { if (drag.current) event.preventDefault(); },
         onClickCapture: event => {
@@ -102,9 +109,9 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
         },
         children: cards,
       }),
-      jsx("button", { className: arrowClassName, type: "button", "aria-label": previous, disabled: atStart,
+      jsx("button", { className: arrowClassName, type: "button", "aria-label": previous, disabled: !hasMoreCards || atStart,
         onClick: () => step(trackRef.current, -1), children: renderArrow(-1) }),
-      jsx("button", { className: arrowClassName, type: "button", "aria-label": next, disabled: atEnd,
+      jsx("button", { className: arrowClassName, type: "button", "aria-label": next, disabled: !hasMoreCards || atEnd,
         onClick: () => step(trackRef.current, 1), children: renderArrow(1) }),
     ] });
   };

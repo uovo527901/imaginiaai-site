@@ -496,7 +496,7 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 .home-preview-arrow:last-of-type { inset-inline-end: -.375rem; }
 .home-preview-arrow:hover:not(:disabled) { background: #303741; }
 .home-preview-arrow:focus-visible { outline: 2px solid var(--home-focus, #6ac0ff); outline-offset: 2px; }
-.home-preview-arrow:disabled { opacity: .65; }
+.home-preview-arrow:disabled { opacity: .35; cursor: default; }
 .home-preview-add .home-academy-edit-buttons { grid-template-columns: repeat(2, minmax(0, 10rem)); }
 @media (prefers-reduced-motion: reduce) {
   .home-preview-strip { scroll-behavior: auto; }
