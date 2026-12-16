@@ -1,0 +1,143 @@
+import { copyCatalog } from './site-language.mjs';
+
+const previewText = copyCatalog(`
+미리보기 소리|Preview sound|プレビューの音声|预览声音|Son de l’aperçu
+소리와 함께 재생|Play with sound|音声付きで再生|播放声音|Lire avec le son
+`, 'ko');
+
+let stopActivePreview;
+
+export function bindCardVideoPreview(card, frame, source, language) {
+  if (!frame || !source) return;
+
+  const shell = card.parentElement;
+  const video = document.createElement('video');
+  video.className = 'card-preview-video';
+  video.loop = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.hidden = true;
+  video.setAttribute('aria-hidden', 'true');
+  frame.setAttribute('data-card-preview-frame', '');
+  frame.append(video);
+
+  const sound = document.createElement('button');
+  sound.className = 'card-preview-sound';
+  sound.type = 'button';
+  const soundLabel = previewText(language, '미리보기 소리');
+  const playSoundLabel = previewText(language, '소리와 함께 재생');
+  setMuted(false);
+  shell.append(sound);
+
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const observer = new MutationObserver(() => {
+    if (!video.isConnected) dispose();
+  });
+  let hoverPointer;
+  let pointerType;
+  let playback;
+
+  function setMuted(muted) {
+    video.muted = muted;
+    sound.textContent = muted ? '🔇' : '🔊';
+    sound.setAttribute('aria-label', soundLabel);
+    sound.setAttribute('aria-pressed', String(!muted));
+    sound.removeAttribute('title');
+  }
+
+  function stop() {
+    if (stopActivePreview !== stop) return;
+    stopActivePreview = undefined;
+    observer.disconnect();
+    playback = undefined;
+    video.hidden = true;
+    video.pause();
+    if (video.currentTime !== 0) video.currentTime = 0;
+    setMuted(false);
+  }
+
+  function play(withSound) {
+    setMuted(!withSound);
+    const attempt = video.play();
+    playback = attempt;
+    void attempt.catch(error => {
+      if (playback !== attempt) return;
+      stop();
+      if (withSound && error.name === 'NotAllowedError') {
+        sound.setAttribute('aria-label', playSoundLabel);
+        sound.removeAttribute('aria-pressed');
+        sound.title = playSoundLabel;
+      }
+    });
+  }
+
+  function start(withSound) {
+    if (stopActivePreview !== stop) {
+      stopActivePreview?.();
+      stopActivePreview = stop;
+      observer.observe(document.body, { childList: true, subtree: true });
+      const poster = frame.querySelector('img');
+      if (poster) video.style.objectPosition = getComputedStyle(poster).objectPosition;
+    } else if (video.muted === !withSound && !video.paused) return;
+    play(withSound);
+  }
+
+  function isMouseHover(event) {
+    return !event.sourceCapabilities?.firesTouchEvents && (!hoverPointer || hoverPointer === 'mouse');
+  }
+
+  video.addEventListener('playing', () => {
+    if (stopActivePreview === stop) video.hidden = false;
+  }, { signal });
+  video.addEventListener('error', stop, { signal });
+  shell.addEventListener('pointerenter', event => { hoverPointer = event.pointerType; }, { signal });
+  shell.addEventListener('mouseenter', event => {
+    if (!isMouseHover(event)) return;
+    start(true);
+  }, { signal });
+  shell.addEventListener('mouseleave', event => {
+    if (isMouseHover(event)) stop();
+  }, { signal });
+  sound.addEventListener('blur', () => {
+    if (!shell.matches(':hover')) stop();
+  }, { signal });
+  sound.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (stopActivePreview === stop && !video.paused) setMuted(!video.muted);
+    else start(true);
+  }, { signal });
+  card.addEventListener('pointerdown', event => { pointerType = event.pointerType; }, { signal });
+  card.addEventListener('click', event => {
+    const input = event.pointerType || pointerType;
+    pointerType = undefined;
+    if (event.detail === 0 || (input !== 'touch' && input !== 'pen')) {
+      stop();
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (stopActivePreview === stop) stop();
+    else start(false);
+  }, { capture: true, signal });
+
+  video.src = source;
+
+  function dispose() {
+    stop();
+    listeners.abort();
+    video.removeAttribute('src');
+    video.load();
+    video.remove();
+    sound.remove();
+    frame.removeAttribute('data-card-preview-frame');
+  }
+
+  return dispose;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopActivePreview?.();
+});
+window.addEventListener('pagehide', () => stopActivePreview?.());
