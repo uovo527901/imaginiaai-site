@@ -1,6 +1,6 @@
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
-import { studioUpload } from "./studio-workspace.mjs";
+import { studioCopy, studioUpload } from "./studio-workspace.mjs";
 
 export const nanoBananaCardId = "nano-banana-3";
 const studioHandoffKey = "imaginia:nano-banana-video";
@@ -183,6 +183,10 @@ export function createNanoBananaCard(React, jsx, jsxs) {
         setError(file && !isPhotoUpload(file) ? "image" : "");
       },
     });
+    const resolutionField = jsxs("label", { className: studio ? "tool-studio-select" : "block text-sm text-[#C9D7EA]", children: [text("이미지 크기"), jsx("select", {
+      value: resolution, onChange: event => setResolution(event.target.value), className: "ml-2 rounded-xl border border-white/15 bg-[#0B1420] px-3 py-2",
+      children: ["1K", "2K", "4K"].map(value => jsx("option", { value, children: value }, value)),
+    })] });
     return jsxs(embedded ? "div" : "details", { id: embedded ? undefined : nanoBananaCardId, className: embedded ? "home-create-native" : "mt-4 scroll-mt-24 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
       !studio && jsxs(embedded ? "div" : "summary", { className: embedded ? undefined : "cursor-pointer text-[#C9D7EA]", children: [
         jsx("span", { className: "text-lg font-bold text-white", lang: "en", children: "Nano Banana 3" }),
@@ -190,7 +194,7 @@ export function createNanoBananaCard(React, jsx, jsxs) {
         jsx("span", { className: "mt-1 block text-sm", children: text("이미지 만들기 / 이미지 고치기, 얼굴과 상품 일관성 유지") }),
       ] }),
       jsxs("form", { className: studio ? undefined : "mt-4", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
-        jsxs("fieldset", { disabled: busy || handingOff, className: "space-y-3", children: [
+        jsxs("fieldset", { disabled: busy || handingOff, className: studio ? "tool-studio-form" : "space-y-3", children: [
           !studio && jsx("div", { className: "flex flex-wrap gap-2", children: Object.entries(modes).map(([value, label]) => jsx("button", {
             type: "button", "aria-pressed": mode === value, className: `${actionClass} aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15`,
             onClick: () => { setMode(value); setError(""); }, children: text(label),
@@ -200,12 +204,10 @@ export function createNanoBananaCard(React, jsx, jsxs) {
               reference && jsx("span", { className: "mt-1 block text-xs [overflow-wrap:anywhere]", children: reference.name })] })),
           jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text("이미지 프롬프트"), jsx("textarea", {
             required: true, minLength: 3, maxLength: 1500, rows: 3, value: prompt, onChange: event => setPrompt(event.target.value),
+            placeholder: studio ? studioCopy(language, "프롬프트를 입력하세요") : undefined,
             className: "mt-1 block w-full rounded-xl border border-white/15 bg-black/30 p-3 text-white",
           })] }),
-          jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text("이미지 크기"), jsx("select", {
-            value: resolution, onChange: event => setResolution(event.target.value), className: "ml-2 rounded-xl border border-white/15 bg-[#0B1420] px-3 py-2",
-            children: ["1K", "2K", "4K"].map(value => jsx("option", { value, children: value }, value)),
-          })] }),
+          studio ? jsxs("div", { className: "tool-studio-settings tool-studio-image-settings", children: [studio.modelField, resolutionField] }) : resolutionField,
           jsx("button", { type: "submit", disabled: !admin || busy || handingOff, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text(mode === "edit" ? "이미지 고치기" : "이미지 만들기") }),
         ] }),
       ] }),

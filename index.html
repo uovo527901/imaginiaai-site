@@ -4120,11 +4120,12 @@ function renderWorkspace(){
     if(mediaType==="avatar"){sharedPrompt="";setSharedPrompt=undefined;}
   }else if(studioTool==="ai-image"||studioTool==="image-editor"){
     const editing=studioTool==="image-editor";
+    const modelField=select(text("이미지 모델"),editing?"nano-banana":workspaceImageModel,setWorkspaceImageModel,
+      editing?[["nano-banana","Nano Banana 3"]]:[["seedream","Seedream 5.5"],["nano-banana","Nano Banana 3"]],editing);
     controls=u(WA,{children:[
-      select(text("이미지 모델"),editing?"nano-banana":workspaceImageModel,setWorkspaceImageModel,
-        editing?[["nano-banana","Nano Banana 3"]]:[["seedream","Seedream 5.5"],["nano-banana","Nano Banana 3"]],editing),
+      !editing&&modelField,
       editing||workspaceImageModel==="nano-banana"?t(NanoBananaCard,{embedded:true,language:pageLanguage,admin:D,canAnimate:!lA&&!pl,
-        onAnimate:workspaceNanoAnimate,studio:{...studioFields,mode:editing?"edit":"text"}}):
+        onAnimate:workspaceNanoAnimate,studio:{...studioFields,mode:editing?"edit":"text",modelField:editing?modelField:undefined}}):
         t(SeedreamControls,{open:true,language:pageLanguage,admin:D,canAnimate:!lA&&canGenerateVideo(videoAccess),idPrefix:"workspace-seedream",
           focusOnOpen:false,studio:studioFields,onAnimate:image=>{moveToImageVideo();void wl(false,image)}}),
       happyWanImage&&t(HappyWanCard,{embedded:true,language:pageLanguage,admin:D,nanoBananaImage:happyWanImage}),
@@ -4166,27 +4167,29 @@ function renderWorkspace(){
         u("div",{className:"tool-studio-field",children:[t("label",{htmlFor:promptId,children:v.promptLabel}),
           t(VoicePrompt,{id:promptId,value:sharedPrompt,...voicePromptProps(setSharedPrompt),rows:4,disabled:lA,placeholder:fromText?P.textPlaceholder:undefined})]}),
         fromText&&t("div",{className:"tool-studio-prompt-presets",children:Yc.map(value=>t("button",{type:"button",disabled:lA,onClick:()=>X(value),children:value},value))}),
-        !restyle&&select(translateVideo("모델 선택"),videoModel,setVideoModel,videoModels.map(model=>{
-          const preset=studioVideoModels.find(option=>option.id===model.id);
-          return [model.id,`${model.name} · ${preset.settings.resolution}`];
-        }),lA),
-        t("div",{className:"tool-studio-grid",children: [
-          select(translateVideo("영상 길이"),String(currentDuration),changeDuration,durations.map(duration=>[String(duration),`${duration}s`]),lA),
-          select(translateVideo("영상 비율"),videoRatio,ratio=>{setVideoRatio(ratio);if(fromText||restyle)$A(ratio)},
-            Object.entries(studioVideoSizes).map(([ratio,label])=>[ratio,translateVideo(label)]),lA),
+        u("div",{className:"tool-studio-settings",children:[
+          !restyle&&select(translateVideo("모델 선택"),videoModel,setVideoModel,videoModels.map(model=>{
+            const preset=studioVideoModels.find(option=>option.id===model.id);
+            return [model.id,`${model.name} · ${preset.settings.resolution}`];
+          }),lA),
+          u("div",{className:"tool-studio-grid",children:[
+            select(translateVideo("영상 길이"),String(currentDuration),changeDuration,durations.map(duration=>[String(duration),`${duration}s`]),lA),
+            select(translateVideo("영상 비율"),videoRatio,ratio=>{setVideoRatio(ratio);if(fromText||restyle)$A(ratio)},
+              Object.entries(studioVideoSizes).map(([ratio,label])=>[ratio,translateVideo(label)]),lA),
+          ]}),
+          !restyle&&currentDuration===extendedHomeDuration&&selectedModel&&t("output",{className:"tool-studio-subtext",
+            children:translateVideo("{count} 크레딧",{count:selectedModel.credits*homeVideoParts.length})}),
+          (fromText||restyle)&&select(v.styleLabel,In,zv,(restyle?["Cinematic","Pixar","Ghibli","Realistic"]:
+            ["Cinematic","Pixar","Ghibli","Realistic","Horror","Action","Anime"]).map(value=>[value,translate(value)]),lA),
+          restyle&&u("label",{className:"tool-studio-field",children:[`${translateVideo("변화 강도")} · ${videoStrength}%`,
+            t("input",{type:"range",min:0,max:100,step:1,value:videoStrength,disabled:lA,onChange:event=>setVideoStrength(Number(event.target.value))})]}),
+          reference&&u(WA,{children:[u("label",{className:"tool-studio-field",children:[translate("캐릭터 이름"),
+            t("input",{type:"text",value:g,disabled:lA,onChange:event=>Z(event.target.value)})]}),
+            select(translate("포즈 · Pose"),U5,value=>{Q5(value);const pose=el.find(option=>option.v===value)?.l??value;_5(pose);m(pose);},
+              el.map(option=>[option.v,translate(option.l)]),lA),
+            u("label",{className:"tool-studio-check",children:[t("input",{type:"checkbox",checked:gf,disabled:lA,onChange:event=>D5(event.target.checked)}),
+              translate("일관성 유지 · Consistency")]})]}),
         ]}),
-        !restyle&&currentDuration===extendedHomeDuration&&selectedModel&&t("output",{className:"tool-studio-subtext",
-          children:translateVideo("{count} 크레딧",{count:selectedModel.credits*homeVideoParts.length})}),
-        (fromText||restyle)&&select(v.styleLabel,In,zv,(restyle?["Cinematic","Pixar","Ghibli","Realistic"]:
-          ["Cinematic","Pixar","Ghibli","Realistic","Horror","Action","Anime"]).map(value=>[value,translate(value)]),lA),
-        restyle&&u("label",{className:"tool-studio-field",children:[`${translateVideo("변화 강도")} · ${videoStrength}%`,
-          t("input",{type:"range",min:0,max:100,step:1,value:videoStrength,disabled:lA,onChange:event=>setVideoStrength(Number(event.target.value))})]}),
-        reference&&u(WA,{children:[u("label",{className:"tool-studio-field",children:[translate("캐릭터 이름"),
-          t("input",{type:"text",value:g,disabled:lA,onChange:event=>Z(event.target.value)})]}),
-          select(translate("포즈 · Pose"),U5,value=>{Q5(value);const pose=el.find(option=>option.v===value)?.l??value;_5(pose);m(pose);},
-            el.map(option=>[option.v,translate(option.l)]),lA),
-          u("label",{className:"tool-studio-check",children:[t("input",{type:"checkbox",checked:gf,disabled:lA,onChange:event=>D5(event.target.checked)}),
-            translate("일관성 유지 · Consistency")]})]}),
         t("button",{type:"submit",disabled:lA||pl||!canGenerateVideo(videoAccess)||(!fromText&&!source),children:text(lA?"생성 중...":"생성")}),
       ]}),
       modeGenerateFeedback(),
@@ -4231,7 +4234,7 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
     ]}),
     u("div",{className:"home-navbar-actions",children:[
       mobileDeepL?u("div",{ref:deepLControl,className:"home-mobile-deepl",translate:"no",children:[
-        t("button",{ref:deepLToggle,type:"button",className:"home-navbar-control rounded-full","aria-label":`DeepL · ${navbarLabels.language}`,"aria-controls":"home-deepl-options","aria-expanded":deepLOpen,"aria-busy":!!deepLLoading,onClick:()=>{closeMobileMenu();setDeepLOpen(open=>!open)},children:t("span",{"aria-hidden":"true",children:"🌐"})}),
+        t("button",{ref:deepLToggle,type:"button",className:"home-navbar-control rounded-full","aria-label":`DeepL · ${navbarLabels.language}`,"aria-controls":"home-deepl-options","aria-expanded":deepLOpen,"aria-busy":!!deepLLoading,onClick:()=>{closeMobileMenu();setDeepLOpen(open=>!open)},children:studioTool?studioIcon(t,"globe"):t("span",{"aria-hidden":"true",children:"🌐"})}),
         u("div",{id:"home-deepl-options",className:"home-deepl-options",hidden:!deepLOpen,children:[
           deepLLoading&&t("p",{role:"status",children:deepLStatus("번역 중…","Translating…")}),
           deepLError&&u(WA,{children:[t("p",{role:"status",children:deepLStatus("번역을 불러오지 못했습니다.","Translation unavailable.")}),
