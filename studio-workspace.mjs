@@ -60,7 +60,7 @@ const icons = {
   music: "M9 17V5l11-2v12 M9 17a3 2 0 1 1-6 0 3 2 0 1 1 6 0 M20 15a3 2 0 1 1-6 0 3 2 0 1 1 6 0",
   speech: "M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4",
   ads: "M3 11v3h4l7 4V7l-7 4H3z M7 14l2 5h3l-2-4 M17 10l3-2m-3 8 3 2",
-  upload: "M12 16V4m-4 4 4-4 4 4M4 15v5h16v-5",
+  upload: "M14 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5M3 16l5-5 4 4 3-3 3 3m-2 4h6m-3-3v6M8 8h.01",
   back: "m15 18-6-6 6-6",
   next: "m9 18 6-6-6-6",
   play: "m9 5 12 7-12 7z",
@@ -152,7 +152,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
       setSampleIndex((index + samples.length) % samples.length);
     }
 
-    return jsxs("main", { className: "tool-studio", "data-sidebar-open": sidebarOpen, children: [
+    return jsxs("div", { className: "tool-studio", "data-sidebar-open": sidebarOpen, children: [
       jsx("button", { className: "sidebar-toggle tool-studio-sidebar-toggle", type: "button", "aria-expanded": sidebarOpen,
         "aria-controls": sidebarId, "aria-label": sidebarLabel, title: sidebarLabel, onClick: () => setSidebarOpen(open => !open),
         children: studioIcon(jsx, sidebarOpen ? "back" : "next", 18),
@@ -165,7 +165,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
         jsx("nav", { "aria-labelledby": "tool-studio-nav-title", children: Object.entries(tools).map(([id, [label, icon]]) =>
           jsxs("a", { href: linkFor(studioPath(id)), "aria-current": id === tool ? "page" : undefined, children: [studioIcon(jsx, icon),
             jsx("span", { className: "tool-studio-nav-label", children: text(label) }),
-            id === "image-editor" && jsx("small", { children: "Nano Banana" }),
+            id === "image-editor" && jsx("small", { className: "tool-studio-model-badge", lang: "en", children: "Nano Banana" }),
             id === "ai-music" && jsx("small", { children: text("신규") }),
           ] }, id)),
         }),
@@ -176,21 +176,24 @@ export function createStudioWorkspace(React, jsx, jsxs) {
       ] }),
       jsxs("section", { className: "tool-studio-preview", "aria-labelledby": "tool-studio-sample-title", children: [
         jsx("h2", { id: "tool-studio-sample-title", children: imageSamples[tool] ? text("샘플 미리보기") : text("샘플 동영상") }),
-        jsxs("div", { className: "tool-studio-feature", children: [
-          playing && video
-            ? jsx("video", { src: video, poster, autoPlay: true, controls: true, playsInline: true, "aria-label": sampleName })
-            : jsx("img", { src: poster, alt: sampleName || text("샘플 {count}", { count: sampleIndex + 1 }) }),
-          !playing && video && jsx("button", { className: "tool-studio-play", type: "button", "aria-label": sampleName, onClick: () => setPlaying(true),
-            children: studioIcon(jsx, "play", 26) }),
-        ] }),
-        jsxs("form", { className: "tool-studio-quick", onSubmit: event => {
-          event.preventDefault();
-          center.current.querySelector("form button[type=submit]")?.click();
-        }, children: [
-          jsx("input", { "aria-label": text(onPrompt ? "프롬프트를 입력하세요" : "사진을 올리고 스타일을 선택하세요"),
-            placeholder: text(onPrompt ? "프롬프트를 입력하세요" : "사진을 올리고 스타일을 선택하세요"), value: prompt ?? "",
-            maxLength: 1000, readOnly: !onPrompt, onChange: onPrompt ? event => onPrompt(event.target.value) : undefined }),
-          jsx("button", { type: "submit", className: "tool-studio-primary", disabled: !canSubmit, children: "Create" }),
+        jsxs("div", { className: "tool-studio-stage", "data-playing": playing && !!video, children: [
+          jsxs("div", { className: "tool-studio-feature", children: [
+            playing && video
+              ? jsx("video", { src: video, poster, autoPlay: true, controls: true, playsInline: true, "aria-label": sampleName })
+              : jsx("img", { src: poster, alt: sampleName || text("샘플 {count}", { count: sampleIndex + 1 }) }),
+            !playing && video && jsx("button", { className: "tool-studio-play", type: "button", "aria-label": sampleName, onClick: () => setPlaying(true),
+              children: studioIcon(jsx, "play", 26) }),
+          ] }),
+          jsxs("form", { className: "tool-studio-quick", onSubmit: event => {
+            event.preventDefault();
+            center.current.querySelector("form button[type=submit]")?.click();
+          }, children: [
+            studioIcon(jsx, "spark", 18),
+            jsx("input", { "aria-label": text(onPrompt ? "프롬프트를 입력하세요" : "사진을 올리고 스타일을 선택하세요"),
+              placeholder: text(onPrompt ? "프롬프트를 입력하세요" : "사진을 올리고 스타일을 선택하세요"), value: prompt ?? "",
+              maxLength: 1000, readOnly: !onPrompt, onChange: onPrompt ? event => onPrompt(event.target.value) : undefined }),
+            jsx("button", { type: "submit", className: "tool-studio-primary", disabled: !canSubmit, children: "Create" }),
+          ] }),
         ] }),
         jsxs("div", { className: "tool-studio-carousel", "aria-label": text("샘플 미리보기"), children: [
           jsx("button", { className: "tool-studio-arrow", type: "button", "aria-label": text("이전 샘플"), onClick: () => chooseSample(sampleIndex - 1), children: studioIcon(jsx, "back", 18) }),
