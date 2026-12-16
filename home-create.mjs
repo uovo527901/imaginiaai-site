@@ -1,4 +1,5 @@
 import { defaultVideoDuration, defaultVideoRatio, extendedHomeDuration, homeVideoDurations, homeVideoParts, homeVideoResolutions, magiModel, studioVideoModels, studioVideoSizes } from "./kling/models.mjs";
+import { createHomeMediaTools } from "./home-media-tools.mjs";
 import { createHomeSampleCards } from "./home-sample-cards.mjs";
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { accessMessage, canGenerateVideo, extendedVideoPolling, imageTypes, isPhotoUpload, loadVideoAccess, prepareStudioPhoto, queueStudioVideo, videoErrorMessage, waitForVideo } from "./video-studio.mjs";
@@ -15,7 +16,6 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 제작 기능|Creative tools|制作ツール|创作工具|Outils de création
 상상하는 무엇이든 만들어 보세요|Create anything you imagine|想像したものを何でも作ろう|创造你能想象的一切|Créez tout ce que vous imaginez
 생성 유형|Generation type|生成タイプ|生成类型|Type de création
-준비 중|Coming soon|準備中|即将推出|Bientôt disponible
 동영상을 설명하거나 기호를 사용하여 요소를 멘션하세요|Describe your video or use symbols to mention elements|動画を説明するか、記号で要素に言及してください|描述视频，或使用符号提及元素|Décrivez la vidéo ou utilisez des symboles pour mentionner des éléments
 사진 올리기|Upload photo|写真をアップロード|上传照片|Importer une photo
 사진 제거|Remove photo|写真を削除|移除照片|Retirer la photo
@@ -28,11 +28,6 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 생성한 동영상|Generated video|生成した動画|生成的视频|Vidéo générée
 3D Previs 열기|Open 3D Previs|3D Previsを開く|打开 3D Previs|Ouvrir 3D Previs
 기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.|Plan your scene and camera motion in the existing 3D Previs.|既存の3D Previsでシーンとカメラの動きを設計しましょう。|在现有的 3D Previs 中设计场景和镜头运动。|Préparez votre scène et les mouvements de caméra dans 3D Previs.
-동영상 더빙 열기|Open video dubbing|動画の吹き替えを開く|打开视频配音|Ouvrir le doublage vidéo
-동영상에 다른 언어의 음성을 입혀 보세요.|Dub a video in another language.|動画に別の言語の音声を付けましょう。|为视频添加其他语言的配音。|Doublez une vidéo dans une autre langue.
-립싱크 열기|Open lip sync|リップシンクを開く|打开口型同步|Ouvrir la synchronisation labiale
-업로드한 영상의 입 모양을 오디오에 맞춰 보세요.|Match lip movement in an uploaded video to your audio.|アップロードした動画の口の動きを音声に合わせましょう。|让上传视频的口型与音频匹配。|Synchronisez les lèvres d’une vidéo importée avec votre audio.
-음악 생성 기능은 아직 제공되지 않습니다.|Music generation is not available yet.|音楽生成はまだ利用できません。|音乐生成功能尚未开放。|La génération de musique n’est pas encore disponible.
 마케팅 스튜디오|Marketing Studio|マーケティングスタジオ|营销工作室|Studio marketing
 스마트 편집|Smart Edit|スマート編集|智能编辑|Montage intelligent
 동영상 다시 만들기|Remake Video|動画を作り直す|重制视频|Recréer la vidéo
@@ -64,15 +59,9 @@ const toolCards = [
   ["동영상 다시 만들기", "기존 영상의 스타일 바꾸기", "#mode-nav", "M19 10a7 7 0 1 0 0 5m0-11v6h-6 M10 9l5 3-5 3z"],
   ["세그먼트 편집", "장면별 스토리보드 가이드", "/academy/guide/?topic=smart-shot", "M3 5h18v14H3z M9 5v14m6-14v14 M3 9h18m-18 6h18"],
 ];
-const toolPanels = {
-  audio: ["동영상에 다른 언어의 음성을 입혀 보세요.", "동영상 더빙 열기", "/academy/tools/?tool=dub-video"],
-  music: ["음악 생성 기능은 아직 제공되지 않습니다."],
-  avatar: ["업로드한 영상의 입 모양을 오디오에 맞춰 보세요.", "립싱크 열기", "/academy/tools/?tool=lip-sync"],
-  model: ["기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.", "3D Previs 열기", "/previs/"],
-};
-
 export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBananaCard, HappyWanCard }) {
   const HomeSampleCards = createHomeSampleCards(React, jsx, jsxs);
+  const { MediaPanel } = createHomeMediaTools(React, jsx, jsxs);
   function icon(path, size = 18) {
     return jsx("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
       strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, children: jsx("path", { d: path }) });
@@ -221,7 +210,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
         jsx("div", { ref: tabs, className: "home-create-tabs", role: "tablist", "aria-label": text("생성 유형"), onKeyDown: navigateCategories,
           children: categories.map(([type, label, path]) => jsxs("button", { id: `home-create-tab-${type}`, type: "button", role: "tab", tabIndex: category === type ? 0 : -1,
             "aria-selected": category === type, "aria-controls": `home-create-panel-${type}`,
-            onClick: () => setCategory(type), children: [icon(path), text(label), type === "music" && jsx("small", { children: text("준비 중") })],
+            onClick: () => setCategory(type), children: [icon(path), text(label)],
           }, type)),
         }),
         jsxs("div", { id: "home-create-panel-video", role: "tabpanel", "aria-labelledby": "home-create-tab-video", hidden: category !== "video", children: [
@@ -275,13 +264,15 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
           jsx("div", { hidden: imageModel !== nanoBananaModel, children: jsx(NanoBananaCard, { embedded: true, language,
             admin: imageStudio.admin, canAnimate: imageStudio.canAnimate, onAnimate: onAnimateNano }) }),
         ] }),
-        ...Object.entries(toolPanels).map(([type, [description, action, href]]) => jsxs("div", {
-          id: `home-create-panel-${type}`, role: "tabpanel", "aria-labelledby": `home-create-tab-${type}`, hidden: category !== type,
+        jsx(MediaPanel, { type: "audio", open: category === "audio", language }),
+        jsx(MediaPanel, { type: "music", open: category === "music", language }),
+        jsx(MediaPanel, { type: "avatar", open: category === "avatar", language }),
+        jsxs("div", { id: "home-create-panel-model", role: "tabpanel", "aria-labelledby": "home-create-tab-model", hidden: category !== "model",
           className: "home-create-tool-panel", tabIndex: 0, children: [
-            jsx("p", { children: text(description) }),
-            action && jsxs("a", { className: "home-create-primary", href: hrefFor(href), children: [text(action), icon("M5 12h14m-6-6 6 6-6 6")] }),
+            jsx("p", { children: text("기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.") }),
+            jsxs("a", { className: "home-create-primary", href: hrefFor("/previs/"), children: [text("3D Previs 열기"), icon("M5 12h14m-6-6 6 6-6 6")] }),
           ],
-        }, type)),
+        }),
       ] }),
       jsx("ul", { className: "home-create-tool-cards", "aria-label": text("제작 기능"), children: toolCards.map(([label, description, href, path]) =>
         jsx("li", { children: jsxs("a", { href: href === "#mode-nav" ? href : hrefFor(href), onClick: href === "#mode-nav" ? onRestyle : undefined,
