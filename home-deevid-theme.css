@@ -217,6 +217,12 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
   .home-create-layout:has(.home-create-sample-frame) > .home-create-controls[data-fill-composer] .home-create-settings {
     grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(max-content, 1fr);
   }
+  .home-create-layout:has(.home-create-sample-frame) > .home-create-controls:has(#home-create-prompt[style*="height:"]) {
+    contain: inline-size;
+  }
+  .home-create-layout:has(#home-create-prompt[style*="height:"]) > .home-create-sample {
+    grid-template-rows: max-content max-content;
+  }
   .home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample::before {
     content: "";
     grid-area: 1 / 1;
@@ -269,7 +275,13 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
   border-radius: .6rem;
   background: var(--create-control);
 }
-#home-create-prompt { scrollbar-width: none; }
+#home-create-prompt {
+  position: relative;
+  z-index: 1;
+  max-height: 600px;
+  resize: vertical;
+  scrollbar-width: none;
+}
 #home-create-prompt::-webkit-scrollbar { display: none; }
 .home-create-controls .home-create-composer {
   gap: .35rem;
@@ -278,6 +290,10 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
   background: transparent;
 }
 .home-create-composer-fields { display: grid; flex: 1; min-height: 0; grid-template-rows: auto minmax(5rem, 1fr) auto; gap: .35rem; overflow: auto; }
+.home-create-composer-fields:has(> #home-create-prompt[style*="height:"]) {
+  flex: none;
+  grid-template-rows: auto auto auto;
+}
 :is(.home-create-controls:has(#home-create-panel-video:not([hidden])), .home-create-composer-fields) {
   scrollbar-width: none;
   -ms-overflow-style: none;
