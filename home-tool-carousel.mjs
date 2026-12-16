@@ -15,7 +15,12 @@ function step(track, direction) {
   if (next !== undefined) track.scrollLeft = next;
 }
 
-export function createHomeToolCarousel(React, jsx, jsxs) {
+export function createHomeToolCarousel(React, jsx, jsxs, {
+  className = "home-tool-carousel",
+  trackClassName = "home-create-tool-cards home-tool-carousel-track",
+  arrowClassName = "home-tool-carousel-arrow",
+  verticalWheel = true,
+} = {}) {
   return function HomeToolCarousel({ cards, label, previous, next, renderArrow }) {
     const trackRef = React.useRef(null);
     const drag = React.useRef(null);
@@ -66,7 +71,7 @@ export function createHomeToolCarousel(React, jsx, jsxs) {
       resize.observe(track);
       updateArrows();
       track.addEventListener("scroll", updateArrows, { passive: true });
-      track.addEventListener("wheel", wheel, { passive: false });
+      if (verticalWheel) track.addEventListener("wheel", wheel, { passive: false });
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", finish);
       window.addEventListener("pointercancel", finish);
@@ -80,8 +85,8 @@ export function createHomeToolCarousel(React, jsx, jsxs) {
       };
     }, [cards.length]);
 
-    return jsxs("div", { className: "home-tool-carousel", children: [
-      jsx("ul", { className: "home-create-tool-cards home-tool-carousel-track", ref: trackRef, tabIndex: 0, "aria-label": label,
+    return jsxs("div", { className, children: [
+      jsx("ul", { className: trackClassName, ref: trackRef, tabIndex: 0, "aria-label": label,
         onPointerDown: event => {
           blockClick.current = false;
           if (event.pointerType !== "mouse" || event.button !== 0 || event.target.closest("form")) return;
@@ -97,9 +102,9 @@ export function createHomeToolCarousel(React, jsx, jsxs) {
         },
         children: cards,
       }),
-      jsx("button", { className: "home-tool-carousel-arrow", type: "button", "aria-label": previous, disabled: atStart,
+      jsx("button", { className: arrowClassName, type: "button", "aria-label": previous, disabled: atStart,
         onClick: () => step(trackRef.current, -1), children: renderArrow(-1) }),
-      jsx("button", { className: "home-tool-carousel-arrow", type: "button", "aria-label": next, disabled: atEnd,
+      jsx("button", { className: arrowClassName, type: "button", "aria-label": next, disabled: atEnd,
         onClick: () => step(trackRef.current, 1), children: renderArrow(1) }),
     ] });
   };
