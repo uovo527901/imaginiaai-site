@@ -150,6 +150,15 @@ html[data-home-page][data-home-theme="light"] {
 
 html[data-home-page][data-home-theme="light"] .home-navigation-layout { background: var(--home-light-canvas) !important; }
 
+html[data-home-page][data-home-theme="light"] .home-create-controls {
+  --create-muted: var(--home-light-secondary);
+  background: #d9e2ec;
+  color: var(--home-light-ink);
+  box-shadow: inset 0 0 0 1.5px var(--home-light-card-edge);
+}
+
+html[data-home-page][data-home-theme="light"] .home-create-controls #home-create-prompt { background: #fff; }
+
 html[data-home-page][data-home-theme="light"] :is(.no-scrollbar[role="tablist"], #mode-nav) button[role="tab"][aria-selected="true"] {
   border-color: #013b6f;
   background-color: #013b6f;
@@ -209,7 +218,7 @@ html[data-home-page][data-home-theme="light"] :is(
   #studio > div:has(> p[role="status"]),
   #studio > p,
   #gallery > div > div:first-child > div:first-child > :is(h2, p),
-  .matched-workspace-feedback .home-create-status > p,
+  .matched-workspace-feedback:not(.home-create-generation-preview) .home-create-status > p,
   .home-navigation-layout > footer :is(div, span, a)
 ) { color: #fff; }
 
