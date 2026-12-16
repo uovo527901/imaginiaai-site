@@ -41,11 +41,14 @@ html[data-home-page][data-home-theme="dark"] .home-navbar .home-navbar-menu > a:
 }
 
 html[data-home-page][data-home-theme="dark"] :is(.home-navbar-actions > button.home-navbar-control:not([hidden]), .sidebar-toggle):hover { background: var(--home-hover); }
+html[data-home-page] .home-navbar > button.sidebar-toggle[aria-expanded="false"]:has(> .home-sidebar-tools) { border: 2px solid #dc143c; }
 .home-sidebar-tools {
   display: flex;
   justify-content: center;
   min-inline-size: 0;
+  color: #fff;
   font-size: 12px;
+  font-weight: 700;
   line-height: 1;
 }
 .home-navbar[data-compact="false"] .home-sidebar-tools { transform: scaleX(.78); }
