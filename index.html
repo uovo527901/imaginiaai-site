@@ -4258,9 +4258,9 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
   t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"home-navbar-shell sticky z-50 m-0 border-b border-white/10 p-0",children:u("div",{className:"home-navbar","data-compact":mobileDeepL,"data-sidebar-open":homeSidebarOpen,lang:pageLanguage,onKeyDown:(event)=>{if(event.key==="Escape")closeMobileMenu()},onBlur:(event)=>{
     if(mobileMenuOpen&&event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget))setMobileMenuOpen(false);
   },children:[
-    !studioTool&&t("button",{ref:mobileMenuToggleRef,type:"button",className:"home-navbar-toggle sidebar-toggle","aria-label":homeSidebarLabel,title:homeSidebarLabel,"aria-controls":"home-navbar-panel","aria-expanded":homeSidebarOpen,onClick:()=>{
+    !studioTool&&t("button",{ref:mobileMenuToggleRef,type:"button",className:"home-navbar-toggle sidebar-toggle","aria-label":homeStudioLayout&&!homeSidebarOpen?`TOOLS — ${homeSidebarLabel}`:homeSidebarLabel,title:homeSidebarLabel,"aria-controls":"home-navbar-panel","aria-expanded":homeSidebarOpen,onClick:()=>{
       if(mobileDeepL){setDeepLOpen(false);setMobileMenuOpen(open=>!open)}else setHomeSidebarCollapsed(collapsed=>!collapsed);
-    },children:studioIcon(t,homeSidebarOpen?"back":"next",18)}),
+    },children:homeStudioLayout&&!homeSidebarOpen?t("span",{className:"home-sidebar-tools",children:"TOOLS"}):studioIcon(t,homeSidebarOpen?"back":"next",18)}),
     !studioTool&&mobileDeepL&&mobileMenuOpen&&t("div",{className:"home-navbar-backdrop","aria-hidden":"true",onClick:closeMobileMenu}),
     homeBrand(),
     u("div",{id:"home-navbar-panel",ref:mobileMenuPanelRef,className:"home-navbar-panel","data-menu-open":mobileMenuOpen,inert:!studioTool&&!homeSidebarOpen?"":undefined,onClick:(event)=>{if(event.target.closest("a[href]"))closeMobileMenu()},children:[
