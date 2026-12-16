@@ -1,11 +1,3 @@
-@font-face {
-  font-family: "Quicksand";
-  src: url("https://fonts.gstatic.com/s/quicksand/v37/6xK-dSZaM9iE8KbpRA_LJ3z8mH9BOJvgkBgv58a-wg.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
 .home-landing,
 .home-create-screen {
   --create-bg: #060b12;
@@ -32,43 +24,12 @@
   text-align: center;
 }
 
-.home-landing-intro h1 {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .18em;
-  inline-size: max-content;
-  margin-inline: auto;
-  padding-inline-end: .02em;
-  color: #f7f9ff;
-  font-family: "Quicksand", "Space Grotesk", system-ui, sans-serif;
-  font-size: clamp(2.8rem, 8.4vw, 6.65rem);
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: -.045em;
-  line-height: .95;
-  white-space: nowrap;
-}
-
-.home-landing-logo {
-  flex: none;
-  height: .95em;
-  aspect-ratio: 31 / 28;
-  overflow: hidden;
-}
-
-.home-landing-logo img {
-  width: auto;
-  max-width: none;
-  height: 100%;
-}
-
 .home-landing-intro p {
-  margin-top: 1.25rem;
-  color: #dbe5f9;
-  font-size: clamp(1.125rem, 2.5vw, 1.65rem);
-  font-weight: 600;
-  line-height: 1.45;
+  margin: 0;
+  color: #a6aeb8;
+  font-size: .875rem;
+  font-weight: 300;
+  line-height: 1.35;
   word-break: keep-all;
 }
 
@@ -299,7 +260,7 @@ html[data-home-theme="light"] .mocap-panel {
   background: #0b1421;
 }
 
-.home-sample-card-image img {
+.home-sample-card-image :is(img, video) {
   display: block;
   width: 100%;
   height: 100%;
@@ -707,6 +668,5 @@ html[data-home-theme="light"] .mocap-panel {
   .home-create-tabs button { flex-wrap: wrap; padding-inline: .45rem; }
   .home-sample-card-image { aspect-ratio: 4 / 5; }
   .home-landing-intro { padding-block: 4rem 2.75rem; }
-  .home-landing-intro h1 { font-size: clamp(2.1rem, 11.2vw, 3.22rem); }
   .home-create-submit { width: 100%; justify-content: space-between; }
 }

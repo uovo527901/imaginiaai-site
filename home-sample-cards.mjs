@@ -1,8 +1,8 @@
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { bindCardVideoPreview } from "./card-video-preview.mjs";
-import { isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
+import { addCardMedia, cardMediaAccept, cardMediaText, cardMediaUrl, isCardMedia, isCardVideo, isCardVideoKey } from "./card-media-upload.mjs";
 import {
-  defaultSampleCards, sampleCardsEndpoint, sampleCardPhotoLimit, sampleCardPhotoTypes, sampleCardTitleLimit, sampleCardStudios,
+  defaultSampleCards, sampleCardsEndpoint, sampleCardPhotoLimit, sampleCardTitleLimit, sampleCardStudios,
 } from "./home-sample-card-config.mjs";
 
 const copy = copyCatalog(`
@@ -30,9 +30,12 @@ export function createHomeSampleCards(React, jsx, jsxs) {
   function SampleCardLink({ card, linkLanguage, preview }) {
     const studio = sampleCardStudios[card.id];
     const inPage = studio.href.startsWith("#");
-    const photoUrl = card.photo ? `${sampleCardsEndpoint}?image=${encodeURIComponent(card.photo)}` : studio.image;
+    const media = cardMediaUrl(sampleCardsEndpoint, card.photo);
+    const uploadedVideo = isCardVideoKey(card.photo) ? media : undefined;
+    const clip = preview ? preview.video : uploadedVideo;
+    const photoUrl = preview?.image ?? media ?? studio.image;
     const link = React.useRef(null);
-    const videoUrl = card.videoUrl ?? studio.videoUrl;
+    const videoUrl = clip ?? card.videoUrl ?? studio.videoUrl;
     React.useEffect(() => bindCardVideoPreview(link.current, link.current.firstElementChild, videoUrl, linkLanguage), [videoUrl, linkLanguage]);
     const cardLink = jsxs("a", {
       ref: link,
@@ -43,8 +46,10 @@ export function createHomeSampleCards(React, jsx, jsxs) {
         if (target instanceof HTMLDetailsElement) target.open = true;
       } : undefined,
       children: [
-        jsx("div", { className: "home-sample-card-image", children: jsx("img", {
-          src: preview ?? photoUrl, alt: "", decoding: "async",
+        jsx("div", { className: "home-sample-card-image", children: clip ? jsx("video", {
+          src: `${clip}#t=0.1`, muted: true, playsInline: true, preload: "metadata", "aria-hidden": true,
+        }) : jsx("img", {
+          src: photoUrl, alt: "", decoding: "async",
           onError: event => {
             if (event.currentTarget.getAttribute("src") !== studio.image) event.currentTarget.src = studio.image;
           },
@@ -55,7 +60,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
     return videoUrl ? jsx("div", { className: "card-preview-shell", children: cardLink }) : cardLink;
   }
 
-  function CardEditor({ card, index, count, enabled, change, text, linkLanguage }) {
+  function CardEditor({ card, index, count, enabled, change, text, language, linkLanguage }) {
     const [editing, setEditing] = React.useState(false);
     const [title, setTitle] = React.useState(null);
     const [order, setOrder] = React.useState(null);
@@ -70,7 +75,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
         return;
       }
       const url = URL.createObjectURL(photo);
-      setPreview(url);
+      setPreview(isCardVideo(photo) ? { video: url } : { image: url });
       return () => URL.revokeObjectURL(url);
     }, [photo]);
 
@@ -82,12 +87,10 @@ export function createHomeSampleCards(React, jsx, jsxs) {
         data.set("title", title ?? card.title);
         data.set("order", Math.min(order ?? index, count - 1));
         if (!photo) return;
-        const prepared = await prepareStudioPhoto(photo, sampleCardPhotoLimit, 1600).catch(() => null);
-        if (!prepared) {
-          setError("사진을 열 수 없습니다. 다른 사진을 선택해 주세요.");
+        return addCardMedia(data, photo, sampleCardPhotoLimit).catch(() => {
+          setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
           return false;
-        }
-        data.set("photo", prepared.blob, "sample-card-photo");
+        });
       });
       if (saved) {
         setTitle(null);
@@ -101,8 +104,8 @@ export function createHomeSampleCards(React, jsx, jsxs) {
       const selected = event.target.files[0];
       event.target.value = "";
       if (!selected) return;
-      if (!isPhotoUpload(selected)) {
-        setError("10MB 이하의 JPEG, PNG 또는 WebP 사진을 선택해 주세요.");
+      if (!isCardMedia(selected)) {
+        setError("JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(4MB 이하)을 선택해 주세요.");
         return;
       }
       setError("");
@@ -123,16 +126,16 @@ export function createHomeSampleCards(React, jsx, jsxs) {
             children: Array.from({ length: count }, (_, position) => jsx("option", { value: position, children: position + 1 }, position)),
           })] }),
         ] }),
-        jsx("input", { type: "file", hidden: true, ref: fileInput, accept: sampleCardPhotoTypes.join(","), onChange: selectPhoto }),
+        jsx("input", { type: "file", hidden: true, ref: fileInput, accept: cardMediaAccept, onChange: selectPhoto }),
         jsxs("div", { className: "home-sample-card-buttons", children: [
           jsx("button", { type: "button", disabled: !enabled, "aria-expanded": editing, onClick: () => setEditing(!editing), children: text("바꾸기") }),
-          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: text("사진올리기") }),
+          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: cardMediaText(language, "이미지 또는 영상 올리기") }),
           jsx("button", { type: "submit", disabled: !enabled || (!editing && !photo), children: text("저장") }),
           jsx("button", { type: "button", disabled: !enabled, onClick: () => {
             if (window.confirm(text("{title} 카드를 삭제할까요?", { title: card.title }))) void change("delete", card.id);
           }, children: text("삭제") }),
         ] }),
-        error && jsx("p", { role: "alert", children: text(error) }),
+        error && jsx("p", { role: "alert", children: cardMediaText(language, error) }),
       ] }),
     ] });
   }
@@ -192,7 +195,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
     if (!admin && !state.cards.length) return null;
     return jsxs("div", { className: "home-sample-cards", children: [
       !!state.cards.length && jsx("ul", { className: "home-landing-cards", "aria-label": label, children: state.cards.map((card, index) => (
-        admin ? jsx(CardEditor, { card, index, count: state.cards.length, enabled, change, text, linkLanguage }, card.id)
+        admin ? jsx(CardEditor, { card, index, count: state.cards.length, enabled, change, text, language, linkLanguage }, card.id)
           : jsx("li", { children: jsx(SampleCardLink, { card, linkLanguage }) }, card.id)
       )) }),
       admin && jsxs("div", { className: "home-sample-card-feedback", children: [

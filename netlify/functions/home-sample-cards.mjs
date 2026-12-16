@@ -1,33 +1,13 @@
-import { randomUUID } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { getDatabase } from "@netlify/database";
 import { defaultSampleCards, sampleCardPhotoLimit, sampleCardTitleLimit, sampleCardStudios } from "../../home-sample-card-config.mjs";
 import { hasAdminSession } from "./gallery.mjs";
+import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
 
-const photoKeyPattern = /^[a-f0-9-]{36}\.(jpg|png|webp)$/;
-const photoTypes = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 const photoStore = () => getStore({ name: "home-sample-card-images", consistency: "strong" });
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
-
-async function readPhoto(key) {
-  const format = photoKeyPattern.exec(key)?.[1];
-  if (!format) return new Response(null, { status: 404 });
-  const image = await photoStore().get(key, { type: "stream" });
-  if (!image) return new Response(null, { status: 404 });
-  return new Response(image, { headers: {
-    "Content-Type": photoTypes[format], "X-Content-Type-Options": "nosniff",
-    "Cache-Control": "public, max-age=31536000, immutable",
-  } });
-}
-
-function photoExtension(bytes) {
-  if (bytes.subarray(0, 3).toString("hex") === "ffd8ff") return "jpg";
-  if (bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a") return "png";
-  if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "webp";
-  return null;
 }
 
 async function loadCards(sql) {
@@ -40,7 +20,7 @@ export default async function homeSampleCards(request) {
   if (request.method === "GET") {
     try {
       return url.searchParams.has("image")
-        ? await readPhoto(url.searchParams.get("image"))
+        ? await readCardMedia(photoStore, url.searchParams.get("image"), request.headers.get("range"))
         : json(await loadCards(getDatabase().sql));
     } catch {
       return json({ error: "Sample cards unavailable" }, 503);
@@ -53,7 +33,7 @@ export default async function homeSampleCards(request) {
   const contentType = request.headers.get("content-type") ?? "";
   if (!/^multipart\/form-data\s*;/i.test(contentType)) return json({ error: "Expected form data" }, 415);
   const body = await request.arrayBuffer();
-  if (body.byteLength > sampleCardPhotoLimit + 8192) return json({ error: "Upload too large" }, 413);
+  if (body.byteLength > cardVideoLimit + 8192) return json({ error: "Upload too large" }, 413);
   const form = await new Response(body, { headers: { "Content-Type": contentType } }).formData().catch(() => null);
   const id = form?.get("id");
   const operation = form?.get("operation");
@@ -63,7 +43,6 @@ export default async function homeSampleCards(request) {
   }
 
   let uploadedKey;
-  let store;
   try {
     const sql = getDatabase().sql;
     const current = await loadCards(sql);
@@ -83,14 +62,9 @@ export default async function homeSampleCards(request) {
       }
       const card = { ...cards[index], title: title.trim() };
       if (photo !== null) {
-        if (!(photo instanceof File) || !photo.size) return json({ error: "Invalid photo" }, 400);
-        if (photo.size > sampleCardPhotoLimit) return json({ error: "Photo too large" }, 413);
-        const bytes = Buffer.from(await photo.arrayBuffer());
-        const format = photoExtension(bytes);
-        if (!format || photo.type !== photoTypes[format]) return json({ error: "Invalid photo" }, 415);
-        store = photoStore();
-        uploadedKey = `${randomUUID()}.${format}`;
-        await store.set(uploadedKey, photo);
+        const uploaded = await uploadCardMedia(photoStore, photo, sampleCardPhotoLimit);
+        if (!uploaded.key) return json({ error: uploaded.error }, uploaded.status);
+        uploadedKey = uploaded.key;
         card.photo = uploadedKey;
       }
       cards.splice(index, 1);
@@ -102,7 +76,7 @@ export default async function homeSampleCards(request) {
     const [saved] = await sql`UPDATE imaginia_home_sample_cards SET cards = ${JSON.stringify(cards)}::jsonb, version = version + 1
       WHERE singleton AND version = ${current.version} RETURNING cards, version`;
     if (saved) return json(saved);
-    if (uploadedKey) await store.delete(uploadedKey).catch(() => {});
+    if (uploadedKey) await photoStore().delete(uploadedKey).catch(() => {});
     return json(await loadCards(sql), 409);
   } catch {
     return json({ error: "Could not save sample cards" }, 503);
