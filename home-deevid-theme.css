@@ -193,7 +193,7 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
   background: var(--create-bg);
 }
 
-.home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample-frame > video { object-fit: cover; }
+.home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample-frame > video { object-fit: fill; }
 .home-create-sample-frame[data-custom-sample] > :is(img, video) { object-fit: cover; }
 .home-create-sample .home-main-sample-hint:not([role="alert"]) { color: inherit; }
 
@@ -225,8 +225,15 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
   }
   .home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample-frame {
     grid-area: 1 / 1;
-    place-self: end;
+    place-self: start end;
+    margin-top: 0;
     width: calc(100% - var(--home-create-width-shift));
+  }
+  .home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample > .matched-workspace-extras {
+    position: relative;
+    inset-block-start: calc(var(--home-create-width-shift) * -9 / 16);
+    margin-inline-start: var(--home-create-width-shift);
+    padding-block: 0 .55rem;
   }
 }
 
