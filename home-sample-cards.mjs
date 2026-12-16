@@ -1,4 +1,5 @@
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
+import { bindCardVideoPreview } from "./card-video-preview.mjs";
 import { isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
 import {
   defaultSampleCards, sampleCardsEndpoint, sampleCardPhotoLimit, sampleCardPhotoTypes, sampleCardTitleLimit, sampleCardStudios,
@@ -30,7 +31,11 @@ export function createHomeSampleCards(React, jsx, jsxs) {
     const studio = sampleCardStudios[card.id];
     const inPage = studio.href.startsWith("#");
     const photoUrl = card.photo ? `${sampleCardsEndpoint}?image=${encodeURIComponent(card.photo)}` : studio.image;
-    return jsxs("a", {
+    const link = React.useRef(null);
+    const videoUrl = card.videoUrl ?? studio.videoUrl;
+    React.useEffect(() => bindCardVideoPreview(link.current, link.current.firstElementChild, videoUrl, linkLanguage), [videoUrl, linkLanguage]);
+    const cardLink = jsxs("a", {
+      ref: link,
       className: "home-sample-card-link",
       href: inPage ? studio.href : siteLanguageUrl(studio.href, linkLanguage),
       onClick: inPage ? () => {
@@ -47,6 +52,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
         jsx("h2", { lang: card.title === studio.title ? "en" : undefined, children: card.title }),
       ],
     });
+    return videoUrl ? jsx("div", { className: "card-preview-shell", children: cardLink }) : cardLink;
   }
 
   function CardEditor({ card, index, count, enabled, change, text, linkLanguage }) {

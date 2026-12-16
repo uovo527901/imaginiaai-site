@@ -2,6 +2,7 @@ import { academyText } from './academy-copy.mjs';
 import { cardCopyFields, readCardCopy } from './card-copy.mjs';
 import { cardDurationSeconds, formatCardDuration } from './card-duration.mjs';
 import './card-media.mjs';
+import { bindCardVideoPreview } from '../card-video-preview.mjs';
 import { features, inspirationCategories, inspirationPages, inspirationPageForSlot, inspirationPageSize, quickLinks, tools } from './cards.mjs';
 import { guides } from './guides.mjs';
 import { academyVideoUrl, createAcademyAdminDialog, createAcademyVideoDialogs, getAcademyVideoState, saveAcademyCards } from './video-dialogs.mjs';
@@ -116,8 +117,15 @@ function videoThumbnail(card, className, playable = true) {
 }
 
 function appendManagedCard(grid, trigger, card, isAdmin, dialogs, disabled = false) {
+  const videoUrl = card.videoId ? academyVideoUrl(card.videoId, 'video') : card.videoUrl;
+  let cardContent = trigger;
+  if (videoUrl) {
+    cardContent = element('div', 'card-preview-shell');
+    cardContent.append(trigger);
+    bindCardVideoPreview(trigger, trigger.querySelector('[data-academy-card-media]'), videoUrl, language);
+  }
   if (!isAdmin) {
-    grid.append(trigger);
+    grid.append(cardContent);
     return;
   }
   const wrapper = element('div', 'managed-card');
@@ -132,7 +140,7 @@ function appendManagedCard(grid, trigger, card, isAdmin, dialogs, disabled = fal
     button.addEventListener('click', () => dialogs.edit(card, uploading));
     actions.append(button);
   }
-  wrapper.append(trigger, actions);
+  wrapper.append(cardContent, actions);
   grid.append(wrapper);
 }
 

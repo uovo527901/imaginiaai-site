@@ -53,7 +53,7 @@ export const inspirationCategories = [
       { id: 'inspiration-same-character', title: '장면이 바뀌어도 같은 인물', description: '시점이 달라져도 얼굴을 유지하는 연습.', image: '/academy/media/portrait.webp', ratio: '9:16', minutes: 15, href: '/academy/lessons/#lesson-7' },
       { id: 'inspiration-storyboard', title: '세 컷으로 들려주는 이야기', description: '시작, 전환, 결말을 스토리보드에 담기.', image: '/academy/media/forest.webp', ratio: '16:9', minutes: 9, guide: 'smart-shot' },
       { id: 'inspiration-highway', title: '고속도로 위의 재난 영화', description: '평온한 장면에서 긴장감을 쌓아 보세요.', image: '/academy/media/hills.webp', ratio: '16:9', minutes: 14, href: '/academy/lessons/#lesson-4' },
-      { id: 'inspiration-robot', title: '로봇의 한 장면', description: '동작이 또렷이 보이는 액션 컷 만들기.', image: '/hero-media/robot-battle.webp', ratio: '9:16', minutes: 13, href: '/academy/lessons/#lesson-6' },
+      { id: 'inspiration-robot', title: '로봇의 한 장면', description: '동작이 또렷이 보이는 액션 컷 만들기.', image: '/hero-media/robot-battle.webp', videoUrl: '/hero-media/robot-battle.mp4', ratio: '9:16', minutes: 13, href: '/academy/lessons/#lesson-6' },
       { id: 'inspiration-beach', title: '해변에서 시작되는 이야기', description: '짧은 클립을 연결해 30초 장면 구성하기.', image: '/academy/media/coast.webp', ratio: '16:9', minutes: 10, guide: 'seedance' },
       { id: 'inspiration-cherry-blossom', title: '벚꽃 소녀', description: '꽃잎의 움직임과 인물의 시선으로 봄날의 장면을 그려요.', image: '/academy/media/portrait.webp', ratio: '9:16', minutes: 10, guide: 'photo-to-video' },
       { id: 'inspiration-pixar-kids', title: '픽사 아이들', description: '아이들의 표정과 반응을 세 컷에 담아 이야기를 전해요.', image: '/academy/media/room.webp', ratio: '16:9', minutes: 15, guide: 'smart-shot' },
