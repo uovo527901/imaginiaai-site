@@ -223,6 +223,12 @@ html[data-home-theme="light"] .mocap-panel {
   }
 }
 
+.home-create-sample-frame > .card-preview-sound {
+  display: grid;
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .home-sample-cards {
   width: 100%;
   min-width: 0;
