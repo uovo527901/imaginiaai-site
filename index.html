@@ -3666,16 +3666,11 @@ Y.useEffect(()=>{
   const section=document.getElementById(window.location.hash.slice(1));
   const anchorFrame=section&&layout.contains(section)&&!section.closest(".home-landing-studio")
     ?requestAnimationFrame(()=>section.scrollIntoView()):null;
-  const syncScroll=()=>layout.toggleAttribute("data-home-browsing",layout.scrollTop>1);
-  const returnToWorkspace=()=>{if(!window.location.hash)layout.scrollTop=0;};
-  syncScroll();
-  layout.addEventListener("scroll",syncScroll,{passive:true});
+  const returnToWorkspace=()=>{if(!window.location.hash)window.scrollTo(0,0);};
   window.addEventListener("hashchange",returnToWorkspace);
   return ()=>{
     if(anchorFrame!==null)cancelAnimationFrame(anchorFrame);
-    layout.removeEventListener("scroll",syncScroll);
     window.removeEventListener("hashchange",returnToWorkspace);
-    layout.removeAttribute("data-home-browsing");
   };
 },[mobileDeepL]);
 const [deepLOpen,setDeepLOpen]=Y.useState(false);

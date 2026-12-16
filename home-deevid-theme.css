@@ -315,6 +315,7 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 }
 
 .home-create-sample {
+  --home-preview-visible: 4;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -454,16 +455,52 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
   margin: 0;
 }
 
+.home-preview-carousel {
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+}
 .home-preview-strip {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: calc((100% - (var(--home-preview-visible) - 1) * var(--home-card-gap)) / var(--home-preview-visible));
   gap: var(--home-card-gap);
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
 }
-.home-preview-strip > li { min-width: 0; }
+.home-preview-strip[data-dragging] { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
+.home-preview-strip [data-card-preview-frame], .home-preview-strip img { user-select: none; }
+.home-preview-strip > li { min-width: 0; scroll-snap-align: start; }
+.home-preview-arrow {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: calc((100cqi - (var(--home-preview-visible) - 1) * var(--home-card-gap)) * 9 / 32 / var(--home-preview-visible));
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  inline-size: clamp(1.25rem, 3vw, 1.875rem);
+  aspect-ratio: 1;
+  border: 1px solid #fff7;
+  border-radius: 50%;
+  background: #101215e6;
+  color: #fff;
+}
+.home-preview-arrow:first-of-type { inset-inline-start: -.375rem; }
+.home-preview-arrow:last-of-type { inset-inline-end: -.375rem; }
+.home-preview-arrow:hover:not(:disabled) { background: #303741; }
+.home-preview-arrow:focus-visible { outline: 2px solid var(--home-focus, #6ac0ff); outline-offset: 2px; }
+.home-preview-arrow:disabled { opacity: .65; }
+.home-preview-add .home-academy-edit-buttons { grid-template-columns: repeat(2, minmax(0, 10rem)); }
+@media (prefers-reduced-motion: reduce) {
+  .home-preview-strip { scroll-behavior: auto; }
+}
 .home-preview-strip .home-lower-card-edit { overflow-wrap: anywhere; }
 .home-preview-thumbnail { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .6rem; overflow: hidden; background: var(--create-control); }
 .home-preview-thumbnail > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -480,27 +517,17 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 .home-create-screen .home-preview-thumbnail:focus-visible { outline-offset: -3px; }
 .home-create-sample > .home-lower-card-feedback { padding: .5rem 0 0; }
 
-html[data-home-page]:has(.home-navigation-layout[data-compact="false"]),
 html[data-home-page]:has(.home-navigation-layout[data-compact="false"]) body {
-  height: 100vh;
-  overflow: clip;
+  overflow-y: auto;
 }
 
 .home-navigation-layout[data-compact="false"] {
   --home-intro-height: 3.15rem;
   --home-navbar-offset: max(calc(51px + var(--safe-area-inset-top, 0px)), var(--safe-area-scroll-padding-top, 0px));
-  --home-workspace-height: calc(100vh - var(--home-navbar-offset));
   --home-workspace-bottom-padding: 12px;
-  height: 100vh;
-  overflow: hidden;
-  scroll-padding-block-start: var(--home-navbar-offset);
-  scrollbar-width: none;
-
-  &[data-home-browsing] { overflow-y: auto; }
 
   .home-landing-studio {
-    height: var(--home-workspace-height);
-    grid-template-rows: var(--home-intro-height) minmax(0, 1fr);
+    grid-template-rows: var(--home-intro-height) auto;
     padding-block-end: var(--home-workspace-bottom-padding);
   }
 
@@ -510,12 +537,10 @@ html[data-home-page]:has(.home-navigation-layout[data-compact="false"]) body {
     scroll-margin-block-start: var(--home-intro-height);
   }
 
-  .home-create-layout {
-    height: 100%;
-    grid-template-rows: minmax(0, 1fr);
+  .home-create-sidebar > .home-navbar-panel {
+    padding: .4rem .45rem .5rem;
+    overflow: visible;
   }
-
-  .home-create-sidebar > .home-navbar-panel { padding: .4rem .45rem .5rem; }
   .creator-sidebar-controls { gap: .3rem; padding-block-end: .4rem; margin-block-end: .35rem; }
   .creator-sidebar-controls :is(.home-create-tabs, .creator-sidebar-models),
   .home-create-sidebar .home-navbar-menu { gap: .12rem; }
@@ -526,10 +551,8 @@ html[data-home-page]:has(.home-navigation-layout[data-compact="false"]) body {
     font-size: .75rem;
   }
 
-  .home-create-controls {
-    min-height: 0;
-    overflow: auto;
-  }
+  .home-create-controls { min-height: 0; }
+  .home-create-composer-fields { overflow: visible; }
 
   .home-create-composer-fields .creator-upload-panel { height: clamp(5rem, 16vh, 11rem); }
   .home-create-controls #home-create-prompt { height: clamp(6rem, 27vh, 17rem); }
@@ -541,7 +564,7 @@ html[data-home-page]:has(.home-navigation-layout[data-compact="false"]) body {
 
   .home-create-sample {
     --home-sample-padding: 12px;
-    --home-sample-stack-height: calc(var(--home-workspace-height) - var(--home-intro-height) - var(--home-workspace-bottom-padding) - 2 * var(--home-sample-padding) - var(--home-card-gap));
+    --home-sample-stack-height: calc(100vh - var(--home-navbar-offset) - var(--home-intro-height) - var(--home-workspace-bottom-padding) - 2 * var(--home-sample-padding) - var(--home-card-gap));
     --home-strip-reserve: 0px;
     display: flex;
     flex-direction: column;
@@ -550,13 +573,11 @@ html[data-home-page]:has(.home-navigation-layout[data-compact="false"]) body {
     max-width: calc((var(--home-sample-stack-height) - var(--home-strip-reserve)) * 16 / 9 + 2 * var(--home-sample-padding));
     min-height: 0;
     padding: var(--home-sample-padding);
-    overflow: auto;
-
     > * { flex-shrink: 0; }
   }
 
-  .home-create-sample:has(> .home-preview-strip) {
-    --home-preview-gaps: calc((var(--home-preview-count) - 1) * var(--home-card-gap));
-    --home-strip-reserve: calc((var(--home-sample-stack-height) - var(--home-preview-gaps) * 9 / 16) / (var(--home-preview-count) + 1));
+  .home-create-sample:has(> .home-preview-carousel) {
+    --home-preview-gaps: calc((var(--home-preview-visible) - 1) * var(--home-card-gap));
+    --home-strip-reserve: calc((var(--home-sample-stack-height) - var(--home-preview-gaps) * 9 / 16) / (var(--home-preview-visible) + 1));
   }
 }

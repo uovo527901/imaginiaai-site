@@ -1,5 +1,5 @@
 import { showcaseSessionEvent } from "./home-academy-config.mjs";
-import { homeMainSampleId, homeSampleVideoLimit, isHomePreviewSampleId, isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoLimit, isHomePreviewSampleId, isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit, sampleMediaId } from "./home-lower-card-config.mjs";
 import { isHomeCardMedia, saveHomeSampleVideo } from "./home-sample-video-upload.mjs";
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, watchVideoAccess } from "./video-studio.mjs";
@@ -8,6 +8,7 @@ import { addCardMedia, cardMediaAccept, cardMediaText, cardMediaUrl, isCardMedia
 const copy = copyCatalog(`
 바꾸기|Edit|編集|编辑|Modifier
 사진올리기|Upload photo|写真をアップロード|上传照片|Téléverser une photo
+샘플 추가|Add sample|サンプルを追加|添加示例|Ajouter un exemple
 저장|Save|保存|保存|Enregistrer
 삭제|Delete|削除|删除|Supprimer
 제목|Title|タイトル|标题|Titre
@@ -111,10 +112,10 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     }) });
   }
 
-  function CardEditor({ id, title, description, text, language, enabled, change }) {
-    const mediaOnly = isSampleMediaId(id);
-    const allowsVideo = lowerCardAllowsVideo(id);
-    const homePreview = isHomePreviewSampleId(id);
+  function CardEditor({ id, title, description, text, language, enabled, change, addSample = false }) {
+    const mediaOnly = addSample || isSampleMediaId(id);
+    const allowsVideo = addSample || lowerCardAllowsVideo(id);
+    const homePreview = addSample || isHomePreviewSampleId(id);
     const [editing, setEditing] = useState(false);
     const [titleDraft, setTitleDraft] = useState(null);
     const [descriptionDraft, setDescriptionDraft] = useState(null);
@@ -148,11 +149,12 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       setError("");
       setNotice("");
       const video = homePreview && isCardVideo(photo) ? photo : undefined;
-      const result = await change("save", id, async form => {
+      const targetId = addSample ? sampleMediaId("home", `${Date.now()}-${crypto.randomUUID()}`) : id;
+      const result = await change("save", targetId, async form => {
         if (titleChanged) form.set("title", newTitle);
         if (descriptionChanged) form.set("description", newDescription);
         if (!photo || video) return true;
-        if (mediaOnly && id.endsWith(":main") && !await isLandscapeSample(photo)) {
+        if (mediaOnly && id?.endsWith(":main") && !await isLandscapeSample(photo)) {
           setError("메인 샘플에는 16:9 파일을 선택해 주세요.");
           return false;
         }
@@ -170,7 +172,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       setNotice("저장했습니다.");
     }
 
-    return jsxs("form", { className: "home-academy-edit home-lower-card-edit", "aria-label": text("{title} 편집", { title }), onSubmit: save, children: [
+    return jsxs("form", { className: "home-academy-edit home-lower-card-edit", "aria-label": addSample ? text("샘플 추가") : text("{title} 편집", { title }), onSubmit: save, children: [
       !mediaOnly && editing && jsxs("label", { children: [text("제목"), jsx("input", {
         ref: titleInput, required: true, maxLength: lowerCardTitleLimit, value: titleDraft ?? title,
         onChange: event => setTitleDraft(event.target.value), disabled: !enabled,
@@ -198,9 +200,9 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       } }),
       jsxs("div", { className: "home-academy-edit-buttons", children: [
         !mediaOnly && jsx("button", { type: "button", disabled: !enabled, "aria-expanded": editing, onClick: () => setEditing(!editing), children: text("바꾸기") }),
-        jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: allowsVideo ? cardMediaText(language, "교체 / 업로드") : text("사진올리기") }),
+        jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: addSample ? text("샘플 추가") : allowsVideo ? cardMediaText(language, "교체 / 업로드") : text("사진올리기") }),
         jsx("button", { type: "submit", disabled: !canSave, children: text("저장") }),
-        jsx("button", { type: "button", disabled: !enabled, onClick: async () => {
+        !addSample && jsx("button", { type: "button", disabled: !enabled, onClick: async () => {
           if (!window.confirm(text("홈에서 {title} 카드를 삭제할까요?", { title }))) return;
           const result = await change("delete", id, form => form.set("label", title.trim().slice(0, lowerCardTitleLimit)));
           if (result === "error") setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
@@ -332,6 +334,9 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       });
     }
 
-    return { content, present, presentMainSample, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, hidden: id => overrides.get(id)?.hidden === true };
+    const previewSampleIds = [...overrides.values()].filter(card => card.photo && isHomePreviewSampleId(card.id))
+      .map(card => card.id).sort((first, second) => first.localeCompare(second, "en", { numeric: true }));
+    const addPreviewSample = admin && jsx(CardEditor, { text, language, enabled, change, addSample: true });
+    return { content, present, presentMainSample, previewSampleIds, addPreviewSample, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, hidden: id => overrides.get(id)?.hidden === true };
   };
 }
