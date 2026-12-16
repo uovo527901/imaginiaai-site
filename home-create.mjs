@@ -40,6 +40,9 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 샘플 동영상|Sample video|サンプル動画|示例视频|Vidéo d’exemple
 미리보기 소리|Preview sound|プレビューの音声|预览声音|Son de l’aperçu
 생성한 동영상|Generated video|生成した動画|生成的视频|Vidéo générée
+생성 결과 미리보기|Generation preview|生成結果のプレビュー|生成结果预览|Aperçu du résultat
+생성된 영상이 여기에 표시됩니다|Your generated video will appear here|生成された動画がここに表示されます|生成的视频将显示在这里|La vidéo générée s’affichera ici
+영상을 생성하는 중…|Generating video…|動画を生成中…|正在生成视频…|Génération de la vidéo…
 3D Previs 열기|Open 3D Previs|3D Previsを開く|打开 3D Previs|Ouvrir 3D Previs
 기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.|Plan your scene and camera motion in the existing 3D Previs.|既存の3D Previsでシーンとカメラの動きを設計しましょう。|在现有的 3D Previs 中设计场景和镜头运动。|Préparez votre scène et les mouvements de caméra dans 3D Previs.
 마케팅 스튜디오|Marketing Studio|マーケティングスタジオ|营销工作室|Studio marketing
@@ -272,17 +275,20 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const photoRequired = isMagi && !photo && jsx("span", { children: text("이 모델은 사진이 필요합니다.") });
     const panelTitle = category === "video" ? studioCopy(language, "이미지를 동영상으로") : text(categories.find(([type]) => type === category)[1]);
     const fillComposer = category === "video" && !isHappyWan;
+    const previewLoading = studioLayout && busy;
+    const feedbackStatus = previewLoading ? (isMagi ? video.text(magiStatus) : video.status) || text("영상을 생성하는 중…") : status;
     const videoFeedback = jsxs(React.Fragment, { children: [
-      (status || visibleError) && jsxs("div", { className: "home-create-status", children: [
-        status && jsx("p", { role: "status", children: status }),
+      (feedbackStatus || visibleError) && jsxs("div", { className: "home-create-status", children: [
+        feedbackStatus && jsx("p", { role: "status", children: feedbackStatus }),
         visibleError && jsx("p", { role: "alert", children: visibleError }),
       ] }),
-      result?.videoUrl && jsxs("div", { className: "home-create-result", children: [
+      !previewLoading && (result?.videoUrl ? jsxs("div", { className: "home-create-result", children: [
         jsx("h3", { children: text("생성한 동영상") }),
-        jsx("video", { src: result.videoUrl, controls: true, playsInline: true, preload: "metadata", "aria-label": text("생성한 동영상") }),
+        jsx(studioLayout ? "div" : React.Fragment, { ...(studioLayout ? { className: "home-create-result-frame" } : {}),
+          children: jsx("video", { src: result.videoUrl, controls: true, playsInline: true, preload: "metadata", "aria-label": text("생성한 동영상") }) }),
         isMagi ? jsx("a", { className: "home-create-secondary", href: result.videoUrl, download: "magi-2.mp4", children: video.downloadLabel }) :
           jsx("button", { type: "button", className: "home-create-secondary", onClick: video.download, children: video.downloadLabel }),
-      ] }),
+      ] }) : studioLayout && jsx("p", { className: "home-create-preview-placeholder", children: text("생성된 영상이 여기에 표시됩니다") })),
     ] });
 
     const controls = [
@@ -396,7 +402,8 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
         sidebar?.inline && jsx("aside", { className: "home-create-sidebar home-sidebar-rail", ref: sidebar.attach, "data-sidebar-open": sidebar.open, children: sidebar.toggle }),
         jsxs("div", { className: "home-create-controls", "data-fill-composer": fillComposer || undefined, children: [
           ...controls,
-          fillComposer && (status || visibleError || result?.videoUrl) && jsx("div", { className: "matched-workspace-feedback", children: videoFeedback }),
+          fillComposer && jsx("section", { className: "matched-workspace-feedback home-create-generation-preview",
+            "aria-label": text("생성 결과 미리보기"), "data-loading": previewLoading || undefined, children: videoFeedback }),
         ] }),
         cardMedia.presentMainSample(({ photo: mainPhoto, video: mainClip, editor, onReady, onError }) => {
           const baseSource = mainPhoto ?? mainClip ?? sampleVideo;
