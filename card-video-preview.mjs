@@ -7,27 +7,29 @@ const previewText = copyCatalog(`
 
 let stopActivePreview;
 
-export function bindCardVideoPreview(card, frame, source, language, { homeCard = false } = {}) {
+export function bindCardVideoPreview(card, frame, source, language, { homeCard = false, inlineVideo } = {}) {
   if (!frame || !source) return;
 
   const shell = card.parentElement;
   if (homeCard) shell.setAttribute('data-home-card-preview', '');
-  const video = document.createElement('video');
-  video.className = 'card-preview-video';
-  video.loop = true;
-  video.playsInline = true;
-  video.preload = homeCard ? 'metadata' : 'auto';
-  video.hidden = true;
-  video.setAttribute('aria-hidden', 'true');
-  frame.setAttribute('data-card-preview-frame', '');
-  frame.append(video);
+  const video = inlineVideo ?? document.createElement('video');
+  if (!inlineVideo) {
+    video.className = 'card-preview-video';
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = homeCard ? 'metadata' : 'auto';
+    video.hidden = true;
+    video.setAttribute('aria-hidden', 'true');
+    frame.setAttribute('data-card-preview-frame', '');
+    frame.append(video);
+  }
 
   const sound = document.createElement('button');
   sound.className = 'card-preview-sound';
   sound.type = 'button';
   const soundLabel = previewText(language, '미리보기 소리');
   const playSoundLabel = previewText(language, '소리와 함께 재생');
-  setMuted(false);
+  setMuted(Boolean(inlineVideo));
   shell.append(sound);
 
   const listeners = new AbortController();
@@ -52,10 +54,14 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
     stopActivePreview = undefined;
     observer.disconnect();
     playback = undefined;
-    video.hidden = true;
     video.pause();
-    if (video.currentTime !== 0) video.currentTime = 0;
-    setMuted(false);
+    if (inlineVideo) {
+      shell.removeAttribute('data-home-preview-playing');
+    } else {
+      video.hidden = true;
+      if (video.currentTime !== 0) video.currentTime = 0;
+    }
+    setMuted(Boolean(inlineVideo));
   }
 
   function play(withSound) {
@@ -94,13 +100,15 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
   }
 
   video.addEventListener('playing', () => {
-    if (stopActivePreview === stop) video.hidden = false;
+    if (stopActivePreview !== stop) return;
+    if (inlineVideo) shell.setAttribute('data-home-preview-playing', '');
+    else video.hidden = false;
   }, { signal });
   video.addEventListener('error', stop, { signal });
   shell.addEventListener('pointerenter', event => { hoverPointer = event.pointerType; }, { signal });
   shell.addEventListener('mouseenter', event => {
     if (!isMouseHover(event) || (homeCard && card.disabled)) return;
-    start(true);
+    start(!inlineVideo);
   }, { signal });
   shell.addEventListener('mouseleave', event => {
     if (isMouseHover(event)) stop();
@@ -129,19 +137,21 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
     event.preventDefault();
     event.stopImmediatePropagation();
     if (stopActivePreview === stop) stop();
-    else start(homeCard);
+    else start(homeCard && !inlineVideo);
   }, { capture: true, signal });
 
-  video.src = source;
+  if (!inlineVideo) video.src = source;
 
   function dispose() {
     stop();
     listeners.abort();
-    video.removeAttribute('src');
-    video.load();
-    video.remove();
+    if (!inlineVideo) {
+      video.removeAttribute('src');
+      video.load();
+      video.remove();
+      frame.removeAttribute('data-card-preview-frame');
+    }
     sound.remove();
-    frame.removeAttribute('data-card-preview-frame');
     if (homeCard) shell.removeAttribute('data-home-card-preview');
   }
 
