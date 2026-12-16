@@ -1,5 +1,6 @@
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
+import { studioUpload } from "./studio-workspace.mjs";
 
 export const nanoBananaCardId = "nano-banana-3";
 const studioHandoffKey = "imaginia:nano-banana-video";
@@ -99,11 +100,13 @@ export function takeNanoBananaStudioImage() {
 
 export function createNanoBananaCard(React, jsx, jsxs) {
   const actionClass = "rounded-xl border border-white/20 px-3 py-2 text-sm font-bold hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-50";
-  return function NanoBananaCard({ language, admin, canAnimate, onAnimate, embedded = false }) {
+  return function NanoBananaCard({ language, admin, canAnimate, onAnimate, embedded = false, studio }) {
     const text = message => copy(language, message);
-    const [mode, setMode] = React.useState("text");
+    const [mode, setMode] = React.useState(studio?.mode ?? "text");
     const [resolution, setResolution] = React.useState("1K");
-    const [prompt, setPrompt] = React.useState("");
+    const [localPrompt, setLocalPrompt] = React.useState("");
+    const prompt = studio?.prompt ?? localPrompt;
+    const setPrompt = studio?.setPrompt ?? setLocalPrompt;
     const [reference, setReference] = React.useState(null);
     const [result, setResult] = React.useState("");
     const [status, setStatus] = React.useState("");
@@ -173,26 +176,28 @@ export function createNanoBananaCard(React, jsx, jsxs) {
     }
 
     const modes = { text: "텍스트로 이미지 만들기", edit: "이미지 업로드해서 고치기" };
+    const uploadInput = jsx("input", { type: "file", required: !reference, accept: imageTypes.join(","), className: "mt-1 block w-full text-sm",
+      onChange: event => {
+        const file = event.target.files?.[0];
+        setReference(isPhotoUpload(file) ? file : null);
+        setError(file && !isPhotoUpload(file) ? "image" : "");
+      },
+    });
     return jsxs(embedded ? "div" : "details", { id: embedded ? undefined : nanoBananaCardId, className: embedded ? "home-create-native" : "mt-4 scroll-mt-24 rounded-3xl border border-white/10 bg-[#0B1420] p-4 sm:p-6", children: [
-      jsxs(embedded ? "div" : "summary", { className: embedded ? undefined : "cursor-pointer text-[#C9D7EA]", children: [
+      !studio && jsxs(embedded ? "div" : "summary", { className: embedded ? undefined : "cursor-pointer text-[#C9D7EA]", children: [
         jsx("span", { className: "text-lg font-bold text-white", lang: "en", children: "Nano Banana 3" }),
         jsx("span", { className: "home-navbar-new", lang: "en", children: "NEW" }),
         jsx("span", { className: "mt-1 block text-sm", children: text("이미지 만들기 / 이미지 고치기, 얼굴과 상품 일관성 유지") }),
       ] }),
-      jsxs("form", { className: "mt-4", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
+      jsxs("form", { className: studio ? undefined : "mt-4", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
         jsxs("fieldset", { disabled: busy || handingOff, className: "space-y-3", children: [
-          jsx("div", { className: "flex flex-wrap gap-2", children: Object.entries(modes).map(([value, label]) => jsx("button", {
+          !studio && jsx("div", { className: "flex flex-wrap gap-2", children: Object.entries(modes).map(([value, label]) => jsx("button", {
             type: "button", "aria-pressed": mode === value, className: `${actionClass} aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15`,
             onClick: () => { setMode(value); setError(""); }, children: text(label),
           }, value)) }),
-          mode === "edit" && jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text(errorMessages.image), jsx("input", {
-            type: "file", required: !reference, accept: imageTypes.join(","), className: "mt-1 block w-full text-sm",
-            onChange: event => {
-              const file = event.target.files?.[0];
-              setReference(isPhotoUpload(file) ? file : null);
-              setError(file && !isPhotoUpload(file) ? "image" : "");
-            },
-          }), reference && jsx("span", { className: "mt-1 block text-xs [overflow-wrap:anywhere]", children: reference.name })] }),
+          mode === "edit" && (studio ? studioUpload(jsx, jsxs, language, uploadInput, { filename: reference?.name, disabled: busy || handingOff }) :
+            jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text(errorMessages.image), uploadInput,
+              reference && jsx("span", { className: "mt-1 block text-xs [overflow-wrap:anywhere]", children: reference.name })] })),
           jsxs("label", { className: "block text-sm text-[#C9D7EA]", children: [text("이미지 프롬프트"), jsx("textarea", {
             required: true, minLength: 3, maxLength: 1500, rows: 3, value: prompt, onChange: event => setPrompt(event.target.value),
             className: "mt-1 block w-full rounded-xl border border-white/15 bg-black/30 p-3 text-white",
