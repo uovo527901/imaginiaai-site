@@ -90,6 +90,27 @@ html[data-home-page][data-home-theme="light"] .home-academy-heading p { color: v
 .creator-source .tool-studio-upload:is(:hover,:focus-within,[data-dragging="true"]) { border-color: var(--home-focus, #2466ad); background: var(--studio-field); }
 .creator-source .tool-studio-upload-icon { color: var(--create-icon); }
 .creator-image-link { justify-self: start; align-self: flex-start; min-height: 1.95rem; padding: .25rem .5rem; font-size: var(--type-body); }
+.creator-upload-panel {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  gap: .25rem;
+  padding: 0 .35rem .4rem;
+  border: 1px dashed var(--studio-line, var(--create-line));
+  border-radius: .75rem;
+  background: var(--studio-field, var(--create-control));
+}
+.creator-upload-panel:has(.tool-studio-upload:is(:hover, :focus-within, [data-dragging="true"])) { border-color: var(--studio-focus, var(--home-focus, #2466ad)); }
+.creator-upload-panel .tool-studio-upload {
+  width: 100%;
+  min-height: 0;
+  gap: .2rem;
+  padding: .45rem .35rem .15rem;
+  border: 0;
+  background: transparent;
+}
+.creator-upload-panel .tool-studio-upload-icon svg { width: 1.45rem; height: 1.45rem; }
+.creator-upload-panel .creator-image-link { justify-self: center; min-height: 1.75rem; line-height: var(--type-leading); }
 .creator-prompt-count { justify-self: end; color: var(--create-muted); font-size: var(--type-caption); font-variant-numeric: tabular-nums; }
 .creator-options-summary { color: var(--create-muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 .tool-studio-controls .creator-prompt-count { display: block; margin-top: .25rem; text-align: end; }
