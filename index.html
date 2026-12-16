@@ -3467,6 +3467,14 @@ a{
   <link rel="stylesheet" href="/studio-workspace.css">
   <script>
     document.documentElement.dataset.homeTheme = /(?:^|;\s*)toast_home_theme=light(?:;|$)/.test(document.cookie) ? "light" : "dark";
+    if (location.pathname === "/") {
+      document.documentElement.setAttribute("data-home-page", "");
+      const homeStyles = document.createElement("link");
+      homeStyles.rel = "stylesheet";
+      homeStyles.href = "/home-deevid-theme.css";
+      homeStyles.setAttribute("blocking", "render");
+      document.head.append(homeStyles);
+    }
   </script>
 </head>
 <body>
