@@ -51,6 +51,7 @@ html[data-home-page] .home-navbar > button.sidebar-toggle[aria-expanded="false"]
   font-weight: 700;
   line-height: 1;
 }
+html[data-home-page][data-home-theme="light"] .home-sidebar-tools { color: #dc143c; }
 .home-navbar[data-compact="false"] .home-sidebar-tools { transform: scaleX(.78); }
 html[data-home-page][data-home-theme="dark"] .home-navbar-theme button[aria-pressed="true"] { background: var(--home-blue); }
 html[data-home-page][data-home-theme="dark"] .home-navbar-new { background: var(--home-blue-wash); color: var(--home-focus); }
