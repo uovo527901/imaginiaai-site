@@ -150,6 +150,13 @@ html[data-home-page][data-home-theme="light"] {
 
 html[data-home-page][data-home-theme="light"] .home-navigation-layout { background: var(--home-light-canvas) !important; }
 
+html[data-home-page][data-home-theme="light"] :is(.no-scrollbar[role="tablist"], #mode-nav) button[role="tab"][aria-selected="true"] {
+  border-color: #013b6f;
+  background-color: #013b6f;
+  color: #fff;
+  --tw-shadow: 0 8px 24px rgba(1, 59, 111, 0.35);
+}
+
 html[data-home-page][data-home-theme="light"] :is(
   body, .home-navbar-shell, .home-navbar-panel,
   .home-landing, .home-academy-showcase, .home-pricing,

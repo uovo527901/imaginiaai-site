@@ -3,8 +3,9 @@ import { getDatabase } from "@netlify/database";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/netlify-db";
 import { homeCardOverrides } from "../../db/schema";
-import { homeMainSampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoPath, isHomeSampleVideoKey, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
+import { writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
 import { hasAdminSession } from "./gallery.mjs";
 
 const photos = () => getStore({ name: "home-lower-card-photos", consistency: "strong" });
@@ -20,6 +21,7 @@ export default async function homeLowerCards(request: Request) {
   try {
     if (request.method === "GET") {
       const photo = url.searchParams.get("image");
+      if (isHomeSampleVideoKey(photo)) return new Response(null, { status: 307, headers: { Location: `${homeSampleVideoPath}${photo}` } });
       if (photo !== null) return await readCardMedia(photos, photo, request.headers.get("range"));
       if (url.searchParams.has("session")) return json({ admin });
       const overrides = await database().select().from(homeCardOverrides);
@@ -29,6 +31,14 @@ export default async function homeLowerCards(request: Request) {
     if (request.method !== "PUT") return json({ error: "Method not allowed" }, 405);
     if (!admin) return json({ error: "Admin login required" }, 401);
     if (request.headers.get("origin") !== url.origin) return json({ error: "Origin not allowed" }, 403);
+    if (url.searchParams.has("sample-video")) {
+      return await writeHomeSampleVideo(request, url.searchParams, json, async (photo: string) => {
+        const fields = { photo, hidden: false, label: null };
+        const [card] = await database().insert(homeCardOverrides).values({ id: homeMainSampleId, ...fields })
+          .onConflictDoUpdate({ target: homeCardOverrides.id, set: fields }).returning();
+        return json({ card });
+      });
+    }
     const contentType = request.headers.get("content-type") ?? "";
     if (!/^multipart\/form-data\s*;/i.test(contentType)) return json({ error: "Expected form data" }, 415);
     const body = await request.arrayBuffer();

@@ -1,5 +1,5 @@
 import { showcaseSessionEvent } from "./home-academy-config.mjs";
-import { homeMainSampleId, isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoLimit, homeSampleVideoPartBytes, isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, watchVideoAccess } from "./video-studio.mjs";
 import { addCardMedia, cardMediaAccept, cardMediaText, cardMediaUrl, isCardMedia, isCardVideo, isCardVideoKey, isLandscapeSample } from "./card-media-upload.mjs";
@@ -24,8 +24,23 @@ const copy = copyCatalog(`
 기본 샘플을 복원했습니다.|Default sample restored.|既定のサンプルを復元しました。|已恢复默认示例。|L’exemple par défaut a été restauré.
 `, "ko");
 
+async function saveHomeSampleVideo(file) {
+  const send = (operation, params, body) => fetch(`${lowerCardEndpoint}?${new URLSearchParams({ "sample-video": operation, ...params })}`, {
+    method: "PUT",
+    ...(body && { headers: { "Content-Type": "application/octet-stream" }, body }),
+  });
+  const started = await send("start", { type: file.type, size: file.size });
+  if (!started.ok) return started;
+  const { key } = await started.json();
+  for (let offset = 0; offset < file.size; offset += homeSampleVideoPartBytes) {
+    const response = await send("part", { key, part: offset / homeSampleVideoPartBytes }, file.slice(offset, offset + homeSampleVideoPartBytes));
+    if (!response.ok) return response;
+  }
+  return send("finish", { key });
+}
+
 export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, jsxs) {
-  function MainSampleEditor({ media, render, text, language, enabled, change }) {
+  function MainSampleEditor({ media, render, text, language, canChoose, enabled, change }) {
     const fileInput = useRef(null);
     const [draft, setDraft] = useState(null);
     const [readyDraft, setReadyDraft] = useState(null);
@@ -40,10 +55,12 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       setError("");
       setInvalidFile(false);
       setNotice("");
-      const result = await change("save", homeMainSampleId, form => addCardMedia(form, draft.file, lowerCardPhotoLimit).catch(() => {
-        setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
-        return false;
-      }));
+      const result = isCardVideo(draft.file)
+        ? await change("save", homeMainSampleId, undefined, draft.file)
+        : await change("save", homeMainSampleId, form => addCardMedia(form, draft.file, lowerCardPhotoLimit).catch(() => {
+          setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
+          return false;
+        }));
       if (result === "error") setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
       if (result === "saved") {
         setDraft(null);
@@ -77,14 +94,17 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
 
     return render({ ...preview, editor: jsxs("form", {
       className: "home-academy-edit home-lower-card-edit", onSubmit: save, children: [
-        jsx("input", { ref: fileInput, type: "file", hidden: true, disabled: !enabled, accept: cardMediaAccept, onChange: event => {
+        jsx("input", { ref: fileInput, type: "file", hidden: true, disabled: !canChoose, accept: cardMediaAccept, onChange: event => {
           const file = event.target.files[0];
           event.target.value = "";
           if (!file) return;
-          setError("");
+          const video = isCardVideo(file);
+          const sizeError = video && file.size > homeSampleVideoLimit ? "100MB 이하로 해주세요"
+            : imageTypes.includes(file.type) && file.size > 10_000_000 ? "10MB 이하로 해주세요" : "";
+          setError(sizeError);
           setNotice("");
-          const valid = isCardMedia(file) && file.size <= 10_000_000;
-          setInvalidFile(!valid);
+          const valid = !sizeError && (video ? file.size > 0 : isPhotoUpload(file));
+          setInvalidFile(!valid && !sizeError);
           if (!valid) {
             setDraft(null);
             setReadyDraft(null);
@@ -93,12 +113,12 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
           setDraft({ file, url: URL.createObjectURL(file) });
         } }),
         jsxs("div", { className: "home-academy-edit-buttons", lang: "en", children: [
-          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: cardMediaText("en", "교체 / 업로드") }),
+          jsx("button", { type: "button", disabled: !canChoose, onClick: () => fileInput.current?.click(), children: cardMediaText("en", "교체 / 업로드") }),
           jsx("button", { type: "submit", disabled: !enabled || !draft || draft !== readyDraft, children: copy("en", "저장") }),
           jsx("button", { type: "button", disabled: !enabled || !(draft || media.photo || media.video), onClick: reset, children: copy("en", "삭제") }),
         ] }),
         jsx("p", { className: "home-main-sample-hint", lang: "en", role: invalidFile ? "alert" : undefined,
-          children: cardMediaText("en", "JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(4MB 이하)을 선택해 주세요.") }),
+          children: "Choose JPEG, PNG, or WebP (up to 10 MB), or MP4 or WebM (up to 100 MB)." }),
         error && jsx("p", { role: "alert", children: cardMediaText(language, text(error)) }),
         notice && jsx("span", { role: "status", children: text(notice) }),
       ],
@@ -256,8 +276,11 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     }, []);
 
     const enabled = admin && !busy && loadState === "ready";
-    async function change(action, id, fill) {
-      if (!enabled || !verified.current || saving.current) return "cancelled";
+    const canChooseMainSample = admin && !busy;
+    const canChangeMainSample = canChooseMainSample && loadState !== "loading";
+    async function change(action, id, fill, video) {
+      const canChange = id === homeMainSampleId ? canChangeMainSample : enabled;
+      if (!canChange || !verified.current || saving.current) return "cancelled";
       saving.current = true;
       setBusy(true);
       setStatus(null);
@@ -266,7 +289,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         form.set("action", action);
         form.set("id", id);
         if (await fill?.(form) === false || !verified.current) return "cancelled";
-        const response = await fetch(lowerCardEndpoint, { method: "PUT", body: form });
+        const response = video ? await saveHomeSampleVideo(video) : await fetch(lowerCardEndpoint, { method: "PUT", body: form });
         if (response.status === 401) {
           requestNumber.current++;
           verified.current = false;
@@ -304,7 +327,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
 
     function presentMainSample(render) {
       const media = overrides.get(homeMainSampleId)?.hidden ? {} : content(homeMainSampleId, {});
-      return admin ? jsx(MainSampleEditor, { media, render, text, language, enabled, change }) : render(media);
+      return admin ? jsx(MainSampleEditor, { media, render, text, language, canChoose: canChooseMainSample, enabled: canChangeMainSample, change }) : render(media);
     }
 
     function feedbackFor(cards, showLoadError = true) {
