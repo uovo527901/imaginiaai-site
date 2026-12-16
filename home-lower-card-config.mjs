@@ -20,6 +20,7 @@ export const lowerCardTitleLimit = 100;
 export const lowerCardDescriptionLimit = 1000;
 export const lowerCardPhotoLimit = 2_000_000;
 export const sampleMediaId = (tool, slot) => `sample:${tool}:${slot}`;
+export const homeMainSampleId = sampleMediaId("home", "main");
 export const isSampleMediaId = id => typeof id === "string" && /^sample:(?:home:main|(?:image-to-video|reference-to-video|text-to-video|ai-image|image-editor|video-editor|ai-avatar|ai-music|text-to-speech|ai-ads):(?:main|[1-5]))$/.test(id);
 export const lowerCardAllowsVideo = id => isHomeToolCardId(id) || isSampleMediaId(id) || (typeof id === "string" && /^gallery:/i.test(id));
 

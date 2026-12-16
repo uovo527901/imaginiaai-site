@@ -1,5 +1,5 @@
 import { showcaseSessionEvent } from "./home-academy-config.mjs";
-import { isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
+import { homeMainSampleId, isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, watchVideoAccess } from "./video-studio.mjs";
 import { addCardMedia, cardMediaAccept, cardMediaText, cardMediaUrl, isCardMedia, isCardVideo, isCardVideoKey, isLandscapeSample } from "./card-media-upload.mjs";
@@ -21,9 +21,90 @@ const copy = copyCatalog(`
 카드 편집 정보를 불러오지 못했습니다. 페이지를 새로고침해 주세요.|Could not load card settings. Refresh the page.|カード設定を読み込めませんでした。ページを再読み込みしてください。|无法加载卡片设置，请刷新页面。|Impossible de charger les réglages des cartes. Actualisez la page.
 10MB 이하의 JPEG, PNG 또는 WebP 사진을 선택해 주세요.|Choose a JPEG, PNG, or WebP photo up to 10 MB.|10MB以下のJPEG、PNG、WebP写真を選んでください。|请选择不超过 10 MB 的 JPEG、PNG 或 WebP 照片。|Choisissez une photo JPEG, PNG ou WebP de 10 Mo maximum.
 사진을 열 수 없습니다. 다른 사진을 선택해 주세요.|Could not open the photo. Choose another one.|写真を開けませんでした。別の写真を選んでください。|无法打开照片，请选择其他照片。|Impossible d’ouvrir la photo. Choisissez-en une autre.
+기본 샘플을 복원했습니다.|Default sample restored.|既定のサンプルを復元しました。|已恢复默认示例。|L’exemple par défaut a été restauré.
 `, "ko");
 
 export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, jsxs) {
+  function MainSampleEditor({ media, render, text, language, enabled, change }) {
+    const fileInput = useRef(null);
+    const [draft, setDraft] = useState(null);
+    const [readyDraft, setReadyDraft] = useState(null);
+    const [invalidFile, setInvalidFile] = useState(false);
+    const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
+    useEffect(() => () => { if (draft) URL.revokeObjectURL(draft.url); }, [draft]);
+
+    async function save(event) {
+      event.preventDefault();
+      if (!enabled || !draft || draft !== readyDraft) return;
+      setError("");
+      setInvalidFile(false);
+      setNotice("");
+      const result = await change("save", homeMainSampleId, form => addCardMedia(form, draft.file, lowerCardPhotoLimit).catch(() => {
+        setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
+        return false;
+      }));
+      if (result === "error") setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
+      if (result === "saved") {
+        setDraft(null);
+        setReadyDraft(null);
+        setNotice("저장했습니다.");
+      }
+    }
+
+    async function reset() {
+      setError("");
+      setInvalidFile(false);
+      setNotice("");
+      const result = await change("delete", homeMainSampleId);
+      if (result === "error") setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
+      if (result === "saved") {
+        setDraft(null);
+        setReadyDraft(null);
+        setNotice("기본 샘플을 복원했습니다.");
+      }
+    }
+
+    const preview = draft ? {
+      ...(isCardVideo(draft.file) ? { video: draft.url } : { photo: draft.url }),
+      onReady: () => setReadyDraft(draft),
+      onError: () => {
+        setDraft(null);
+        setReadyDraft(null);
+        setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
+      },
+    } : media;
+
+    return render({ ...preview, editor: jsxs("form", {
+      className: "home-academy-edit home-lower-card-edit", onSubmit: save, children: [
+        jsx("input", { ref: fileInput, type: "file", hidden: true, disabled: !enabled, accept: cardMediaAccept, onChange: event => {
+          const file = event.target.files[0];
+          event.target.value = "";
+          if (!file) return;
+          setError("");
+          setNotice("");
+          const valid = isCardMedia(file) && file.size <= 10_000_000;
+          setInvalidFile(!valid);
+          if (!valid) {
+            setDraft(null);
+            setReadyDraft(null);
+            return;
+          }
+          setDraft({ file, url: URL.createObjectURL(file) });
+        } }),
+        jsxs("div", { className: "home-academy-edit-buttons", lang: "en", children: [
+          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: cardMediaText("en", "교체 / 업로드") }),
+          jsx("button", { type: "submit", disabled: !enabled || !draft || draft !== readyDraft, children: copy("en", "저장") }),
+          jsx("button", { type: "button", disabled: !enabled || !(draft || media.photo || media.video), onClick: reset, children: copy("en", "삭제") }),
+        ] }),
+        jsx("p", { className: "home-main-sample-hint", lang: "en", role: invalidFile ? "alert" : undefined,
+          children: cardMediaText("en", "JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(4MB 이하)을 선택해 주세요.") }),
+        error && jsx("p", { role: "alert", children: cardMediaText(language, text(error)) }),
+        notice && jsx("span", { role: "status", children: text(notice) }),
+      ],
+    }) });
+  }
+
   function CardEditor({ id, title, description, text, language, enabled, change }) {
     const mediaOnly = isSampleMediaId(id);
     const allowsVideo = lowerCardAllowsVideo(id);
@@ -194,7 +275,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         if (!response.ok) return "error";
         const { card } = await response.json();
         setOverrides(previous => new Map(previous).set(card.id, card));
-        if (action === "delete") setStatus({ id, message: "카드를 삭제했습니다." });
+        if (action === "delete" && id !== homeMainSampleId) setStatus({ id, message: "카드를 삭제했습니다." });
         if (action === "restore") setStatus({ id, message: "카드를 복원했습니다." });
         return "saved";
       } catch {
@@ -221,6 +302,11 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       return render({ title, description, photo, video, editor, image: photo && jsx(CardPhoto, { photo }, photo) });
     }
 
+    function presentMainSample(render) {
+      const media = overrides.get(homeMainSampleId)?.hidden ? {} : content(homeMainSampleId, {});
+      return admin ? jsx(MainSampleEditor, { media, render, text, language, enabled, change }) : render(media);
+    }
+
     function feedbackFor(cards, showLoadError = true) {
       const hidden = [...overrides.values()].filter(card => card.hidden && cards(card.id));
       const message = showLoadError && loadState === "failed" ? "카드 편집 정보를 불러오지 못했습니다. 페이지를 새로고침해 주세요." : status && cards(status.id) ? status.message : "";
@@ -234,6 +320,6 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       });
     }
 
-    return { content, present, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, hidden: id => overrides.get(id)?.hidden === true };
+    return { content, present, presentMainSample, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, hidden: id => overrides.get(id)?.hidden === true };
   };
 }

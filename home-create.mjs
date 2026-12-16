@@ -1,7 +1,7 @@
 import { defaultVideoDuration, defaultVideoRatio, extendedHomeDuration, homeVideoDurations, homeVideoParts, homeVideoResolutions, magiModel, studioVideoModels, studioVideoSizes } from "./kling/models.mjs";
 import { createHomeMediaTools } from "./home-media-tools.mjs";
 import { createHomeSampleCards } from "./home-sample-cards.mjs";
-import { homeToolCardIds, isHomeToolCardId, sampleMediaId } from "./home-lower-card-config.mjs";
+import { homeToolCardIds, isHomeToolCardId } from "./home-lower-card-config.mjs";
 import { landscapeSample } from "./landscape-sample.mjs";
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { studioCopy, studioPath, studioUpload, studioVideoTabs } from "./studio-workspace.mjs";
@@ -9,7 +9,6 @@ import { accessMessage, canGenerateVideo, extendedVideoPolling, imageTypes, isPh
 
 const [samplePoster, sampleVideo] = landscapeSample;
 const homePromptLimit = 1500;
-const mainSampleId = sampleMediaId("home", "main");
 
 const copy = copyCatalog(`
 상상이 영화가 되다|Imagination becomes cinema|想像が映画になる|让想象成为电影|L’imagination devient cinéma
@@ -234,8 +233,6 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const photoRequired = isMagi && !photo && jsx("span", { children: text("이 모델은 사진이 필요합니다.") });
     const panelTitle = category === "video" ? studioCopy(language, "이미지를 동영상으로") : text(categories.find(([type]) => type === category)[1]);
     const fillComposer = category === "video" && !isHappyWan;
-    const sampleHidden = studioLayout && cardMedia.hidden(mainSampleId);
-    const sampleFeedback = studioLayout && cardMedia.feedbackFor(id => id === mainSampleId, false);
     const videoFeedback = jsxs(React.Fragment, { children: [
       (status || visibleError) && jsxs("div", { className: "home-create-status", children: [
         status && jsx("p", { role: "status", children: status }),
@@ -330,17 +327,17 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
       ...(studioLayout ? [jsxs("div", { className: "home-create-layout matched-workspace", children: [
         jsxs("div", { className: "home-create-controls matched-workspace-controls", "data-fill-composer": fillComposer || undefined, children: controls }),
         fillComposer && (status || visibleError || result?.videoUrl) && jsx("div", { className: "matched-workspace-feedback", children: videoFeedback }),
-        sampleHidden ? sampleFeedback : cardMedia.present(mainSampleId, { title: text("샘플 동영상") }, ({ photo, video: clip, editor }) =>
+        cardMedia.presentMainSample(({ photo, video: clip, editor, onReady, onError }) =>
           jsxs("section", { className: "home-create-sample matched-workspace-preview", "aria-labelledby": "home-create-sample-title", children: [
-            jsxs("div", { className: "home-create-sample-frame matched-workspace-frame", children: [
-              photo ? jsx("img", { src: photo, alt: text("샘플 동영상") }) : jsx("video", {
+            jsxs("div", { className: "home-create-sample-frame matched-workspace-frame", "data-custom-sample": Boolean(photo || clip) || undefined, children: [
+              photo ? jsx("img", { src: photo, alt: text("샘플 동영상"), onLoad: onReady, onError }, photo) : jsx("video", {
                 src: clip ?? sampleVideo, poster: clip ? undefined : samplePoster, controls: true, muted: true,
                 autoPlay: !matchMedia("(prefers-reduced-motion: reduce)").matches, loop: true, playsInline: true, preload: "metadata",
-                "aria-labelledby": "home-create-sample-title",
+                "aria-labelledby": "home-create-sample-title", onLoadedMetadata: onReady, onError,
               }, clip ?? sampleVideo),
               jsx("h2", { className: "matched-workspace-label", id: "home-create-sample-title", children: text("샘플 동영상") }),
             ] }),
-            (editor || sampleFeedback) && jsxs("div", { className: "matched-workspace-extras", children: [editor, sampleFeedback] }),
+            editor && jsx("div", { className: "matched-workspace-extras", children: editor }),
           ] })),
       ] })] : controls),
       jsx("ul", { className: "home-create-tool-cards", "aria-label": text("제작 기능"), children: toolCards.map(([id, label, description, href, path]) =>

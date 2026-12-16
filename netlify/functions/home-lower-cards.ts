@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/netlify-db";
 import { homeCardOverrides } from "../../db/schema";
-import { isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
+import { homeMainSampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
 import { hasAdminSession } from "./gallery.mjs";
 
@@ -37,6 +37,11 @@ export default async function homeLowerCards(request: Request) {
     const id = form?.get("id");
     const action = form?.get("action");
     if (!form || typeof id !== "string" || !isLowerCardId(id)) return json({ error: "Invalid card" }, 400);
+    const mainSample = id === homeMainSampleId;
+    if (mainSample && action === "delete") {
+      await database().delete(homeCardOverrides).where(eq(homeCardOverrides.id, id));
+      return json({ card: { id, hidden: false, photo: null } });
+    }
     if (action === "restore") {
       const [card] = await database().update(homeCardOverrides).set({ hidden: false, label: null })
         .where(and(eq(homeCardOverrides.id, id), eq(homeCardOverrides.hidden, true))).returning();
@@ -68,9 +73,10 @@ export default async function homeLowerCards(request: Request) {
       ...(typeof title === "string" ? { title: title.trim() } : {}),
       ...(typeof description === "string" ? { description: description.trim() } : {}),
       ...(photoKey ? { photo: photoKey } : {}),
+      ...(mainSample ? { hidden: false, label: null } : {}),
     };
     const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
-      target: homeCardOverrides.id, set: fields, setWhere: eq(homeCardOverrides.hidden, false),
+      target: homeCardOverrides.id, set: fields, setWhere: mainSample ? undefined : eq(homeCardOverrides.hidden, false),
     }).returning();
     if (!card && photoKey) await photos().delete(photoKey).catch(() => {});
     return card ? json({ card }) : json({ error: "Card is hidden" }, 409);
