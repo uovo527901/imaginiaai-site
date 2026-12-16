@@ -3565,6 +3565,7 @@ import { createHomeMediaTools } from "/home-media-tools.mjs";
 import { createStudioWorkspace, studioCopy, studioIcon, studioLegacyMode, studioPath, studioToolFromPath, studioUpload } from "/studio-workspace.mjs";
 
 const initialStudioTool = studioToolFromPath(location.pathname);
+const homeStudioLayout = location.pathname === "/";
 if (initialStudioTool) document.documentElement.dataset.toolStudio = "";
 
 const homeNavbarLabels = {
@@ -4120,12 +4121,9 @@ function renderWorkspace(){
   };
   const mediaType={"ai-avatar":"avatar","ai-music":"music","text-to-speech":"audio"}[studioTool];
   let controls;
-  let sharedPrompt=workspacePrompt;
-  let setSharedPrompt=setWorkspacePrompt;
 
   if(mediaType){
     controls=t(StudioMediaPanel,{type:mediaType,open:true,language:pageLanguage,studio:mediaType==="avatar"?{}:studioFields});
-    if(mediaType==="avatar"){sharedPrompt="";setSharedPrompt=undefined;}
   }else if(studioTool==="ai-image"||studioTool==="image-editor"){
     const editing=studioTool==="image-editor";
     const modelField=select(text("이미지 모델"),editing?"nano-banana":workspaceImageModel,setWorkspaceImageModel,
@@ -4150,8 +4148,8 @@ function renderWorkspace(){
     const uploadError=restyle?a:!fromText&&!reference?g7:null;
     const promptId=fromText?"text-prompt":reference?"char-prompt":restyle?"video-prompt":"prompt";
     const selectedModel=studioVideoModels.find(model=>model.id===videoModel);
-    sharedPrompt=fromText?c:e3;
-    setSharedPrompt=fromText?X:Pf;
+    const sharedPrompt=fromText?c:e3;
+    const setSharedPrompt=fromText?X:Pf;
     const changeDuration=value=>{
       const duration=Number(value);
       if(restyle)setRestyleDuration(duration);
@@ -4213,7 +4211,7 @@ function renderWorkspace(){
     ]});
   }
 
-  return t(StudioWorkspace,{tool:studioTool,language:pageLanguage,linkFor,prompt:sharedPrompt,onPrompt:setSharedPrompt,children:controls},studioTool);
+  return t(StudioWorkspace,{tool:studioTool,language:pageLanguage,linkFor,children:controls},studioTool);
 }
 async function Uc(r){try{await un("records.delete",{collection:"imaginia_generations",id:r}),await U7(),$(C5.deletedMsg)}catch(d){$(`${C5.deleteFailedPrefix}${d instanceof Error?d.message:String(d)}`)}}function Qc(r){Pf(r.value.prompt),z(r.value.mode),zv(r.value.style);let d=String(r.value.duration||"").match(/(\d+)/);F7(d?.[1]==="10"?"10":"5"),setVideoDuration(d?.[1]==="10"?10:5),E3(null),$(r.value.fileName?C5.reuseNeedUpload:C5.reuseNeedUpload),uf.current?.scrollIntoView({behavior:"smooth",block:"start"})}return u("div",{"data-safe-area-inset-root":!0,"data-compact":mobileDeepL,style:{boxSizing:"border-box",paddingTop:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,minHeight:"100vh",background:"var(--bg)"},className:"home-navigation-layout m-0 overflow-x-clip p-0 text-[#F2F7FF]",children:[
   t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"home-navbar-shell sticky z-50 m-0 border-b border-white/10 p-0",children:u("div",{className:"home-navbar","data-compact":mobileDeepL,"data-sidebar-open":homeSidebarOpen,lang:pageLanguage,onKeyDown:(event)=>{if(event.key==="Escape")closeMobileMenu()},onBlur:(event)=>{
@@ -4266,8 +4264,8 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
   ]})}),
 translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#C9D7EA]",children:[t("strong",{className:"text-white",children:translateMessage(h9)}),D?u(WA,{children:[" · ",t("a",{href:"#gallery",className:"font-bold text-[#54E0FF] underline",children:v.navGallery})]}):null]}),u("button",{onClick:()=>w7(null),className:"flex shrink-0 items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),translateMessage(ml)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-nowrap items-center justify-between gap-1 px-3 py-1 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#9AAFC8]",children:[t("strong",{className:"text-white",children:translateMessage(ml)}),k7?u(WA,{children:[" · ",k7]}):null]}),u("button",{onClick:()=>Uz(null),className:"flex items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),u("main",{id:"top",children:[
   studioTool?renderWorkspace():u(WA,{children:[
-  t(HomeLanding,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,
-    admin:videoAccess?.admin===true,refreshAccess:refreshHomeVideoAccess,composer:t(HomeCreate,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,
+  t(HomeLanding,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,studioLayout:homeStudioLayout,
+    admin:videoAccess?.admin===true,refreshAccess:refreshHomeVideoAccess,composer:t(HomeCreate,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,studioLayout:homeStudioLayout,
     onRestyle:()=>kz("Video to Video",false),
     video:{model:videoModel,setModel:setVideoModel,ratio:videoRatio,setRatio:(ratio)=>{setVideoRatio(ratio);$A(ratio)},
       duration:videoDuration,setDuration:(duration)=>{setVideoDuration(duration);F7(String(duration))},

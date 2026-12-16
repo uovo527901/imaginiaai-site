@@ -25,6 +25,8 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 {count} 크레딧|{count} credits|{count}クレジット|{count} 积分|{count} crédits
 모델 기준 크레딧 · 무료 생성 횟수 별도|Model credit estimate · Free attempts tracked separately|モデルのクレジット目安・無料生成回数は別|模型积分估算 · 免费次数单独计算|Estimation des crédits du modèle · Essais gratuits décomptés séparément
 보내기|Send|送信|发送|Envoyer
+생성|Generate|生成|生成|Générer
+샘플 동영상|Sample video|サンプル動画|示例视频|Vidéo d’exemple
 생성한 동영상|Generated video|生成した動画|生成的视频|Vidéo générée
 3D Previs 열기|Open 3D Previs|3D Previsを開く|打开 3D Previs|Ouvrir 3D Previs
 기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.|Plan your scene and camera motion in the existing 3D Previs.|既存の3D Previsでシーンとカメラの動きを設計しましょう。|在现有的 3D Previs 中设计场景和镜头运动。|Préparez votre scène et les mouvements de caméra dans 3D Previs.
@@ -69,9 +71,9 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
 
   const getText = (language, translated) => (label, values) => translated?.[label] ?? copy(language, label, values);
 
-  function HomeLanding({ sectionRef, language, linkLanguage, translated, admin, refreshAccess, composer }) {
+  function HomeLanding({ sectionRef, language, linkLanguage, translated, admin, refreshAccess, composer, studioLayout }) {
     const text = getText(language, translated);
-    return jsxs("section", { className: "home-landing", ref: sectionRef, "aria-labelledby": "home-landing-title", children: [
+    return jsxs("section", { className: studioLayout ? "home-landing home-landing-studio" : "home-landing", ref: sectionRef, "aria-labelledby": "home-landing-title", children: [
       jsxs("div", { className: "home-landing-intro", children: [
         jsxs("h1", { id: "home-landing-title", lang: "en", children: [
           jsx("span", { className: "home-landing-logo", "aria-hidden": true, children:
@@ -82,7 +84,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
         jsx("p", { children: text("상상이 영화가 되다") }),
         jsxs("div", { className: "home-landing-actions", children: [
           jsxs("a", { className: "home-create-primary", href: "#create", children: [text("지금 만들기"), icon("M5 12h14m-6-6 6 6-6 6")] }),
-          jsxs("a", { className: "home-create-secondary", href: "#create", children: [icon(categories[1][2]), text("AI 동영상")] }),
+          !studioLayout && jsxs("a", { className: "home-create-secondary", href: "#create", children: [icon(categories[1][2]), text("AI 동영상")] }),
         ] }),
       ] }),
       composer,
@@ -90,7 +92,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     ] });
   }
 
-  function HomeCreate({ language, linkLanguage, translated, video, imageStudio, onAnimateNano, onRestyle }) {
+  function HomeCreate({ language, linkLanguage, translated, video, imageStudio, onAnimateNano, onRestyle, studioLayout }) {
     const text = getText(language, translated);
     const [prompt, setPrompt] = React.useState("");
     const [category, setCategory] = React.useState("video");
@@ -204,7 +206,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
         onClick: () => onSelect(id), children: name }, id)),
     });
 
-    return jsxs("section", { id: "create", className: "home-create-screen", tabIndex: -1, "aria-labelledby": "home-create-title", children: [
+    const controls = [
       jsx("h2", { id: "home-create-title", children: text("상상하는 무엇이든 만들어 보세요") }),
       jsxs("div", { className: "home-create-workspace", children: [
         jsx("div", { ref: tabs, className: "home-create-tabs", role: "tablist", "aria-label": text("생성 유형"), onKeyDown: navigateCategories,
@@ -242,7 +244,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
                 jsxs("div", { className: "home-create-submit", children: [
                   model && jsxs("span", { title: text("모델 기준 크레딧 · 무료 생성 횟수 별도"), children: [icon("M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z", 16), text("{count} 크레딧", { count: credits })] }),
                   jsxs("button", { type: "submit", className: "home-create-primary", disabled: !canSubmit,
-                    children: [text("보내기"), icon("M12 19V5m-6 6 6-6 6 6")] }),
+                    children: [text(studioLayout ? "생성" : "보내기"), icon("M12 19V5m-6 6 6-6 6 6")] }),
                 ] }),
               ] }),
             ] }),
@@ -274,6 +276,20 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
           ],
         }),
       ] }),
+    ];
+
+    return jsxs("section", { id: "create", className: "home-create-screen", tabIndex: -1, "aria-labelledby": "home-create-title", children: [
+      ...(studioLayout ? [jsxs("div", { className: "home-create-layout", children: [
+        jsxs("div", { className: "home-create-controls", children: controls }),
+        jsxs("section", { className: "home-create-sample", "aria-labelledby": "home-create-sample-title", children: [
+          jsx("h2", { id: "home-create-sample-title", children: text("샘플 동영상") }),
+          jsx("div", { className: "home-create-sample-frame", children: jsx("video", {
+            src: "/hero-media/robot-battle.mp4", poster: "/hero-media/robot-battle.webp", controls: true, muted: true,
+            autoPlay: !matchMedia("(prefers-reduced-motion: reduce)").matches, loop: true, playsInline: true, preload: "metadata",
+            "aria-labelledby": "home-create-sample-title",
+          }) }),
+        ] }),
+      ] })] : controls),
       jsx("ul", { className: "home-create-tool-cards", "aria-label": text("제작 기능"), children: toolCards.map(([label, description, href, path]) =>
         jsx("li", { children: jsxs("a", { href: href === "#mode-nav" ? href : hrefFor(href), onClick: href === "#mode-nav" ? onRestyle : undefined,
           children: [icon(path, 22), jsx("strong", { children: text(label) }), jsx("span", { children: text(description) })],
