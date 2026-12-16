@@ -627,8 +627,8 @@ html[data-home-theme="light"] .mocap-panel {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: .55rem;
-  min-height: clamp(5.4rem, 5.6vw, 6.3rem);
-  padding: clamp(.375rem, .9vw, .75rem);
+  min-height: clamp(3.78rem, 3.92vw, 4.41rem);
+  padding: clamp(.1875rem, .45vw, .375rem);
   border: 1px solid var(--create-line);
   border-radius: .85rem;
   background: var(--create-panel);
