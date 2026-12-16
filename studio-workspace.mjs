@@ -14,6 +14,8 @@ AI 광고|AI Ads|AI広告|AI 广告|Publicité IA
 Agent로 만들기|Create with Agent|Agentで作成|用 Agent 创作|Créer avec Agent
 탐색|Explore|探索|探索|Explorer
 제작 도구|Creation tools|制作ツール|创作工具|Outils de création
+사이드바 접기|Collapse sidebar|サイドバーを閉じる|收起侧边栏|Replier la barre latérale
+사이드바 펼치기|Expand sidebar|サイドバーを開く|展开侧边栏|Déplier la barre latérale
 무료로 시작하기|Get started for free|無料で始める|免费开始|Commencer gratuitement
 신규|New|新着|新增|Nouveau
 샘플 동영상|Sample videos|サンプル動画|示例视频|Vidéos exemples
@@ -127,6 +129,9 @@ export function createStudioWorkspace(React, jsx, jsxs) {
     const [sampleIndex, setSampleIndex] = React.useState(0);
     const [playing, setPlaying] = React.useState(false);
     const [canSubmit, setCanSubmit] = React.useState(false);
+    const [sidebarOpen, setSidebarOpen] = React.useState(true);
+    const sidebarId = React.useId();
+    const sidebarLabel = text(sidebarOpen ? "사이드바 접기" : "사이드바 펼치기");
     const center = React.useRef(null);
     const [poster, video, sampleName] = samples[sampleIndex];
 
@@ -147,8 +152,13 @@ export function createStudioWorkspace(React, jsx, jsxs) {
       setSampleIndex((index + samples.length) % samples.length);
     }
 
-    return jsxs("main", { className: "tool-studio", children: [
-      jsxs("aside", { className: "tool-studio-sidebar", children: [
+    return jsxs("main", { className: "tool-studio", "data-sidebar-open": sidebarOpen, children: [
+      jsx("button", { className: "sidebar-toggle tool-studio-sidebar-toggle", type: "button", "aria-expanded": sidebarOpen,
+        "aria-controls": sidebarId, "aria-label": sidebarLabel, title: sidebarLabel, onClick: () => setSidebarOpen(open => !open),
+        children: studioIcon(jsx, sidebarOpen ? "back" : "next", 18),
+      }),
+      jsx("div", { className: "tool-studio-sidebar-slot", children: jsxs("aside", { className: "tool-studio-sidebar", id: sidebarId,
+        inert: sidebarOpen ? undefined : "", children: [
         jsxs("a", { className: "tool-studio-agent", href: linkFor("/#create"), children: [studioIcon(jsx, "spark"), text("Agent로 만들기")] }),
         jsxs("a", { className: "tool-studio-explore", href: linkFor("/#gallery"), children: [studioIcon(jsx, "explore"), text("탐색")] }),
         jsx("h2", { id: "tool-studio-nav-title", children: text("제작 도구") }),
@@ -159,7 +169,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
             id === "ai-music" && jsx("small", { children: text("신규") }),
           ] }, id)),
         }),
-      ] }),
+      ] }) }),
       jsxs("section", { className: "tool-studio-controls", ref: center, "aria-labelledby": "tool-studio-title", children: [
         jsx("h1", { id: "tool-studio-title", children: text(title) }),
         children,
