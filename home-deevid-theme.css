@@ -257,9 +257,13 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
 
 html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-create-screen[data-inline-sidebar]) { padding-inline-start: 0; }
 
+.home-navigation-layout { --home-card-gap: 12px; }
+
 .home-create-layout {
-  display: flex;
-  flex-direction: column;
+  --home-create-panel-padding: clamp(.5rem, .85vw, .85rem);
+  --home-preview-column-gap: 1.3%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: clamp(.65rem, 1.3vw, 1.2rem);
 }
@@ -267,36 +271,29 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 .home-create-screen[data-inline-sidebar] { width: calc(100% + 2 * var(--home-content-gutter)); }
 .home-create-screen[data-inline-sidebar] .home-create-layout {
   position: relative;
-  flex-direction: row;
-  gap: 1.3%;
+  grid-template-columns: calc((100% - var(--home-preview-column-gap) - 2 * var(--home-create-panel-padding)) * .3 + 2 * var(--home-create-panel-padding)) minmax(0, 1fr);
+  gap: var(--home-preview-column-gap);
   margin-inline: var(--home-content-gutter);
 }
 .home-create-screen[data-inline-sidebar] .home-create-layout:has(> .home-create-sidebar[data-sidebar-open="true"]) {
   --home-sidebar-composer-gap: 15px;
+  grid-template-columns: 13.2% var(--home-sidebar-composer-gap) calc(27.7% - var(--home-sidebar-composer-gap)) var(--home-preview-column-gap) 55.3%;
   justify-content: center;
   gap: 0;
   margin-inline: 0;
 }
-.home-create-screen[data-inline-sidebar] .home-create-controls { flex: 23.7 1 0; }
-.home-create-screen[data-inline-sidebar] .home-create-sample { flex: 55.3 1 0; }
-.home-create-layout:has(> .home-create-sidebar[data-sidebar-open="true"]) .home-create-controls {
-  flex: 0 0 calc(23.7% + 4% - var(--home-sidebar-composer-gap));
-  margin-inline-end: 1.3%;
-}
-.home-create-layout:has(> .home-create-sidebar[data-sidebar-open="true"]) .home-create-sample { flex: 0 0 55.3%; }
+.home-create-sidebar[data-sidebar-open="true"] ~ .home-create-controls { grid-column: 3; }
+.home-create-sidebar[data-sidebar-open="true"] ~ .home-create-sample { grid-column: 5; }
 .home-create-sidebar {
   position: relative;
-  display: flex;
-  flex: 0 0 13.2%;
+  display: grid;
   min-width: 0;
-  margin-inline-end: var(--home-sidebar-composer-gap, 0px);
 }
 .home-create-sidebar[data-sidebar-open="false"] {
   position: absolute;
   inset-block: 0;
   inset-inline-start: calc(-1 * var(--home-content-gutter));
   inline-size: 1rem;
-  margin-inline-end: 0;
   box-shadow: inset -1px 0 var(--create-line);
 }
 .home-create-sidebar[data-sidebar-open="false"] > .home-navbar-panel { display: none; }
@@ -310,7 +307,6 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 }
 
 .home-create-controls {
-  --home-create-panel-padding: clamp(.5rem, .85vw, .85rem);
   min-width: 0;
   padding: var(--home-create-panel-padding);
   box-shadow: inset 0 0 0 1px var(--create-line);
@@ -319,16 +315,15 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 }
 
 .home-create-sample {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 15px;
-  height: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--home-card-gap);
   min-width: 0;
   border-radius: 1rem;
   background: var(--create-bg);
 }
-.home-create-sample-frame { flex: none; }
+.home-create-sample:has(> .home-sample-cards) { grid-template-rows: auto 1fr; }
 .home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample-frame > video { object-fit: fill; }
 .home-create-sample-frame[data-custom-sample] > :is(img, video) { object-fit: cover; }
 .home-create-sample > .matched-workspace-extras { padding: .55rem; }
@@ -397,28 +392,44 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 .home-create-controls .home-create-submit { width: 100%; margin-inline-start: 0; }
 .home-create-controls .home-create-submit > button { flex: 0 0 100%; height: 60px; }
 
-.home-create-sample > .home-sample-cards { display: flex; flex: 1 0 auto; flex-direction: column; }
+.home-create-controls > .matched-workspace-feedback > .home-create-result { margin-block-start: var(--home-card-gap); }
+
+#studio ul.space-y-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: var(--home-card-gap);
+}
+#studio ul.space-y-2 > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin: 0;
+}
+
+.home-create-sample > .home-sample-cards { display: grid; grid-template-rows: 1fr auto; }
 .home-create-sample > .home-sample-cards .home-landing-cards {
-  flex: 1 0 auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: 15px;
+  gap: var(--home-card-gap);
 }
-.home-create-sample > .home-sample-cards .home-sample-card-link { display: flex; flex-direction: column; }
-.home-create-sample > .home-sample-cards .home-sample-card-image { flex: 1 0 auto; aspect-ratio: 16 / 9; }
+.home-create-sample .home-landing-cards > li { display: grid; grid-template-rows: 1fr auto; }
+.home-create-sample .home-sample-card-link { display: grid; grid-template-rows: 1fr auto; }
+.home-create-sample .home-sample-card-image { align-self: stretch; aspect-ratio: 16 / 9; }
 
 .home-preview-strip {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--home-card-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .home-preview-strip:has(.home-lower-card-edit) { grid-auto-columns: minmax(8rem, 1fr); overflow-x: auto; }
 .home-preview-strip > li { min-width: 0; }
+.home-preview-strip > li:has(> .card-preview-shell:only-child) { display: grid; }
 .home-preview-thumbnail { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .6rem; overflow: hidden; background: var(--create-control); }
+.home-preview-strip .card-preview-shell:only-child > .home-preview-thumbnail { align-self: stretch; }
 .home-preview-thumbnail > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
 .home-create-sample [data-home-card-preview] .card-preview-video { object-fit: fill; }
 .home-create-sample [data-home-card-preview] .card-preview-video[hidden] { display: none; }
