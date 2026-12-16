@@ -1,8 +1,10 @@
 import { getStore } from "@netlify/blobs";
 import { getDatabase } from "@netlify/database";
 import { defaultSampleCards, sampleCardPhotoLimit, sampleCardTitleLimit, sampleCardStudios } from "../../home-sample-card-config.mjs";
+import { homeSampleVideoPath, isHomeSampleVideoKey } from "../../home-lower-card-config.mjs";
 import { hasAdminSession } from "./gallery.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
+import { writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
 
 const photoStore = () => getStore({ name: "home-sample-card-images", consistency: "strong" });
 
@@ -19,8 +21,10 @@ export default async function homeSampleCards(request) {
   const url = new URL(request.url);
   if (request.method === "GET") {
     try {
-      return url.searchParams.has("image")
-        ? await readCardMedia(photoStore, url.searchParams.get("image"), request.headers.get("range"))
+      const photo = url.searchParams.get("image");
+      if (isHomeSampleVideoKey(photo)) return new Response(null, { status: 307, headers: { Location: `${homeSampleVideoPath}${photo}` } });
+      return photo !== null
+        ? await readCardMedia(photoStore, photo, request.headers.get("range"))
         : json(await loadCards(getDatabase().sql));
     } catch {
       return json({ error: "Sample cards unavailable" }, 503);
@@ -30,6 +34,19 @@ export default async function homeSampleCards(request) {
   if (request.method !== "PUT") return json({ error: "Method not allowed" }, 405);
   if (!hasAdminSession(request.headers.get("cookie"))) return json({ error: "Admin login required" }, 401);
   if (request.headers.get("origin") !== url.origin) return json({ error: "Origin not allowed" }, 403);
+  if (url.searchParams.has("sample-video")) {
+    const id = url.searchParams.get("id");
+    if (!Object.hasOwn(sampleCardStudios, id)) return json({ error: "Invalid card" }, 400);
+    try {
+      return await writeHomeSampleVideo(request, url.searchParams, json, key => saveCard(request, key, id), `studio:${id}`);
+    } catch {
+      return json({ error: "Could not save sample video" }, 503);
+    }
+  }
+  return saveCard(request);
+}
+
+async function saveCard(request, videoKey, videoCardId) {
   const contentType = request.headers.get("content-type") ?? "";
   if (!/^multipart\/form-data\s*;/i.test(contentType)) return json({ error: "Expected form data" }, 415);
   const body = await request.arrayBuffer();
@@ -41,6 +58,7 @@ export default async function homeSampleCards(request) {
   if (!Object.hasOwn(sampleCardStudios, id) || !["save", "delete", "restore"].includes(operation) || !/^\d+$/.test(version)) {
     return json({ error: "Invalid card change" }, 400);
   }
+  if (videoKey && (operation !== "save" || id !== videoCardId || form.has("photo"))) return json({ error: "Invalid video card change" }, 400);
 
   let uploadedKey;
   try {
@@ -61,7 +79,8 @@ export default async function homeSampleCards(request) {
         return json({ error: "Invalid title or order" }, 400);
       }
       const card = { ...cards[index], title: title.trim() };
-      if (photo !== null) {
+      if (videoKey) card.photo = videoKey;
+      else if (photo !== null) {
         const uploaded = await uploadCardMedia(photoStore, photo, sampleCardPhotoLimit);
         if (!uploaded.key) return json({ error: uploaded.error }, uploaded.status);
         uploadedKey = uploaded.key;

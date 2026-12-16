@@ -1,6 +1,7 @@
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { bindCardVideoPreview } from "./card-video-preview.mjs";
 import { addCardMedia, cardMediaAccept, cardMediaText, cardMediaUrl, isCardMedia, isCardVideo, isCardVideoKey } from "./card-media-upload.mjs";
+import { isHomeCardMedia, saveHomeSampleVideo } from "./home-sample-video-upload.mjs";
 import {
   defaultSampleCards, sampleCardsEndpoint, sampleCardPhotoLimit, sampleCardTitleLimit, sampleCardStudios,
 } from "./home-sample-card-config.mjs";
@@ -26,8 +27,14 @@ const copy = copyCatalog(`
 사진을 열 수 없습니다. 다른 사진을 선택해 주세요.|Could not open the photo. Choose another one.|写真を開けませんでした。別の写真を選んでください。|无法打开照片，请选择其他照片。|Impossible d’ouvrir la photo. Choisissez-en une autre.
 `, "ko");
 
+const homeCardClips = {
+  kling: "/hero-media/city-after-dark.mp4",
+  happywan: "/hero-media/highway-earthquake.mp4",
+  nanobanana: "/hero-media/helicopter-explosion.mp4",
+};
+
 export function createHomeSampleCards(React, jsx, jsxs) {
-  function SampleCardLink({ card, linkLanguage, preview }) {
+  function SampleCardLink({ card, linkLanguage, preview, homeCards }) {
     const studio = sampleCardStudios[card.id];
     const inPage = studio.href.startsWith("#");
     const media = cardMediaUrl(sampleCardsEndpoint, card.photo);
@@ -35,8 +42,8 @@ export function createHomeSampleCards(React, jsx, jsxs) {
     const clip = preview ? preview.video : uploadedVideo;
     const photoUrl = preview?.image ?? media ?? studio.image;
     const link = React.useRef(null);
-    const videoUrl = clip ?? card.videoUrl ?? studio.videoUrl;
-    React.useEffect(() => bindCardVideoPreview(link.current, link.current.firstElementChild, videoUrl, linkLanguage), [videoUrl, linkLanguage]);
+    const videoUrl = clip ?? card.videoUrl ?? studio.videoUrl ?? (homeCards ? homeCardClips[card.id] : undefined);
+    React.useEffect(() => bindCardVideoPreview(link.current, link.current.firstElementChild, videoUrl, linkLanguage, { homeCard: homeCards }), [videoUrl, linkLanguage, homeCards]);
     const cardLink = jsxs("a", {
       ref: link,
       className: "home-sample-card-link",
@@ -60,7 +67,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
     return videoUrl ? jsx("div", { className: "card-preview-shell", children: cardLink }) : cardLink;
   }
 
-  function CardEditor({ card, index, count, enabled, change, text, language, linkLanguage }) {
+  function CardEditor({ card, index, count, enabled, change, text, language, linkLanguage, homeCards }) {
     const [editing, setEditing] = React.useState(false);
     const [title, setTitle] = React.useState(null);
     const [order, setOrder] = React.useState(null);
@@ -83,15 +90,16 @@ export function createHomeSampleCards(React, jsx, jsxs) {
       event.preventDefault();
       if (!enabled || (!editing && !photo)) return;
       setError("");
+      const video = homeCards && isCardVideo(photo) ? photo : undefined;
       const saved = await change("save", card.id, async data => {
         data.set("title", title ?? card.title);
         data.set("order", Math.min(order ?? index, count - 1));
-        if (!photo) return;
+        if (!photo || video) return;
         return addCardMedia(data, photo, sampleCardPhotoLimit).catch(() => {
           setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
           return false;
         });
-      });
+      }, video);
       if (saved) {
         setTitle(null);
         setOrder(null);
@@ -104,8 +112,8 @@ export function createHomeSampleCards(React, jsx, jsxs) {
       const selected = event.target.files[0];
       event.target.value = "";
       if (!selected) return;
-      if (!isCardMedia(selected)) {
-        setError("JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(4MB 이하)을 선택해 주세요.");
+      if (!(homeCards ? isHomeCardMedia(selected) : isCardMedia(selected))) {
+        setError(homeCards ? "JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(100MB 이하)을 선택해 주세요." : "JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(4MB 이하)을 선택해 주세요.");
         return;
       }
       setError("");
@@ -114,7 +122,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
     }
 
     return jsxs("li", { children: [
-      jsx(SampleCardLink, { card, linkLanguage, preview }),
+      jsx(SampleCardLink, { card, linkLanguage, preview, homeCards }),
       jsxs("form", { className: "home-sample-card-editor", onSubmit: save, "aria-label": text("{title} 편집", { title: card.title }), children: [
         editing && jsxs("div", { className: "home-sample-card-fields", children: [
           jsxs("label", { children: [text("제목"), jsx("input", {
@@ -140,7 +148,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
     ] });
   }
 
-  return function HomeSampleCards({ language, linkLanguage, label, admin, refreshAccess }) {
+  return function HomeSampleCards({ language, linkLanguage, label, admin, refreshAccess, homeCards = false }) {
     const text = (key, values) => copy(language, key, values);
     const [state, setState] = React.useState({ cards: defaultSampleCards, version: null });
     const [busy, setBusy] = React.useState(false);
@@ -161,7 +169,7 @@ export function createHomeSampleCards(React, jsx, jsxs) {
       return () => controller.abort();
     }, [loadAttempt]);
 
-    async function change(operation, id, fill) {
+    async function change(operation, id, fill, video) {
       if (busy || state.version === null) return false;
       setBusy(true);
       setStatus("");
@@ -171,10 +179,13 @@ export function createHomeSampleCards(React, jsx, jsxs) {
         data.set("id", id);
         data.set("version", state.version);
         if (await fill?.(data) === false) return false;
-        const response = await fetch(sampleCardsEndpoint, { method: "PUT", body: data });
+        const response = video ? await saveHomeSampleVideo(sampleCardsEndpoint, video, { id, form: data })
+          : await fetch(sampleCardsEndpoint, { method: "PUT", body: data });
         if (response.status === 401) void refreshAccess();
         if (response.status === 409) {
-          setState(await response.json());
+          const latest = await response.json();
+          if (!Array.isArray(latest.cards)) throw new Error();
+          setState(latest);
           setStatus("카드가 다른 곳에서 변경되었습니다. 최신 순서를 확인한 뒤 다시 시도해 주세요.");
           return false;
         }
@@ -195,8 +206,8 @@ export function createHomeSampleCards(React, jsx, jsxs) {
     if (!admin && !state.cards.length) return null;
     return jsxs("div", { className: "home-sample-cards", children: [
       !!state.cards.length && jsx("ul", { className: "home-landing-cards", "aria-label": label, children: state.cards.map((card, index) => (
-        admin ? jsx(CardEditor, { card, index, count: state.cards.length, enabled, change, text, language, linkLanguage }, card.id)
-          : jsx("li", { children: jsx(SampleCardLink, { card, linkLanguage }) }, card.id)
+        admin ? jsx(CardEditor, { card, index, count: state.cards.length, enabled, change, text, language, linkLanguage, homeCards }, card.id)
+          : jsx("li", { children: jsx(SampleCardLink, { card, linkLanguage, homeCards }) }, card.id)
       )) }),
       admin && jsxs("div", { className: "home-sample-card-feedback", children: [
         missing.map(({ id, title }) => jsx("button", { type: "button", disabled: !enabled,

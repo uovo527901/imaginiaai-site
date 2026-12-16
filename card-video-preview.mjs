@@ -7,15 +7,16 @@ const previewText = copyCatalog(`
 
 let stopActivePreview;
 
-export function bindCardVideoPreview(card, frame, source, language) {
+export function bindCardVideoPreview(card, frame, source, language, { homeCard = false } = {}) {
   if (!frame || !source) return;
 
   const shell = card.parentElement;
+  if (homeCard) shell.setAttribute('data-home-card-preview', '');
   const video = document.createElement('video');
   video.className = 'card-preview-video';
   video.loop = true;
   video.playsInline = true;
-  video.preload = 'auto';
+  video.preload = homeCard ? 'metadata' : 'auto';
   video.hidden = true;
   video.setAttribute('aria-hidden', 'true');
   frame.setAttribute('data-card-preview-frame', '');
@@ -63,6 +64,10 @@ export function bindCardVideoPreview(card, frame, source, language) {
     playback = attempt;
     void attempt.catch(error => {
       if (playback !== attempt) return;
+      if (homeCard && withSound && error.name === 'NotAllowedError') {
+        play(false);
+        return;
+      }
       stop();
       if (withSound && error.name === 'NotAllowedError') {
         sound.setAttribute('aria-label', playSoundLabel);
@@ -84,7 +89,8 @@ export function bindCardVideoPreview(card, frame, source, language) {
   }
 
   function isMouseHover(event) {
-    return !event.sourceCapabilities?.firesTouchEvents && (!hoverPointer || hoverPointer === 'mouse');
+    return (!homeCard || matchMedia('(any-hover: hover)').matches) &&
+      !event.sourceCapabilities?.firesTouchEvents && (!hoverPointer || hoverPointer === 'mouse');
   }
 
   video.addEventListener('playing', () => {
@@ -93,19 +99,23 @@ export function bindCardVideoPreview(card, frame, source, language) {
   video.addEventListener('error', stop, { signal });
   shell.addEventListener('pointerenter', event => { hoverPointer = event.pointerType; }, { signal });
   shell.addEventListener('mouseenter', event => {
-    if (!isMouseHover(event)) return;
+    if (!isMouseHover(event) || (homeCard && card.disabled)) return;
     start(true);
   }, { signal });
   shell.addEventListener('mouseleave', event => {
     if (isMouseHover(event)) stop();
   }, { signal });
   sound.addEventListener('blur', () => {
+    if (homeCard && hoverPointer !== 'mouse') return;
     if (!shell.matches(':hover')) stop();
   }, { signal });
   sound.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
-    if (stopActivePreview === stop && !video.paused) setMuted(!video.muted);
+    if (stopActivePreview === stop && !video.paused) {
+      if (homeCard && video.muted) play(true);
+      else setMuted(!video.muted);
+    }
     else start(true);
   }, { signal });
   card.addEventListener('pointerdown', event => { pointerType = event.pointerType; }, { signal });
@@ -119,7 +129,7 @@ export function bindCardVideoPreview(card, frame, source, language) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (stopActivePreview === stop) stop();
-    else start(false);
+    else start(homeCard);
   }, { capture: true, signal });
 
   video.src = source;
@@ -132,6 +142,7 @@ export function bindCardVideoPreview(card, frame, source, language) {
     video.remove();
     sound.remove();
     frame.removeAttribute('data-card-preview-frame');
+    if (homeCard) shell.removeAttribute('data-home-card-preview');
   }
 
   return dispose;

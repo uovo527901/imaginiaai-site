@@ -176,7 +176,8 @@ html[data-home-page][data-home-theme="light"] #modes .mono { color: var(--home-l
 html[data-home-page][data-home-theme="light"] #modes article:has(> :first-child > .mono) > button { color: var(--home-light-ink); }
 
 html[data-home-page][data-home-theme="light"] :is(
-  .home-navbar :is(.home-navbar-menu > a, .home-navbar-toggle, .home-navbar-control, .home-navbar-theme button, .home-deepl-options button),
+  :is(.home-navbar, .home-sidebar-rail) .home-navbar-menu > a,
+  .home-navbar :is(.home-navbar-toggle, .home-navbar-control, .home-navbar-theme button, .home-deepl-options button),
   .creator-sidebar-controls :is(button, a),
   .home-landing-actions > .home-create-primary,
   .home-create-controls :is(.creator-input-tabs a, .home-create-secondary, .home-create-submit .home-create-primary, .home-create-settings > *)
@@ -198,7 +199,6 @@ html[data-home-page][data-home-theme="light"] :is(
 ):hover { background-color: var(--home-light-selected-hover); }
 
 html[data-home-page][data-home-theme="light"] :is(
-  #home-landing-tagline,
   .home-academy-heading :is(h2, h2 span, p),
   .home-pricing-header :is(h2, p, .home-pricing-example),
   .home-pricing-footer :is(p, a),
@@ -213,13 +213,13 @@ html[data-home-page][data-home-theme="light"] :is(
   .home-navigation-layout > footer :is(div, span, a)
 ) { color: #fff; }
 
-html[data-home-page][data-home-theme="light"] #home-landing-tagline { font-weight: 700; }
-
 html[data-home-page][data-home-theme="light"] .home-navbar :is(
-  .home-navbar-menu > a:not([aria-current="location"], :active, :hover),
-  .creator-sidebar-controls :is(button, a):not([aria-selected="true"], [aria-pressed="true"], :hover),
-  .creator-sidebar-heading,
   .home-navbar-language,
   .home-mobile-deepl > .home-navbar-control,
   .home-navbar-theme button:not([aria-pressed="true"])
+),
+html[data-home-page][data-home-theme="light"] :is(.home-navbar, .home-sidebar-rail) :is(
+  .home-navbar-menu > a:not([aria-current="location"], :active, :hover),
+  .creator-sidebar-controls :is(button, a):not([aria-selected="true"], [aria-pressed="true"], :hover),
+  .creator-sidebar-heading
 ) { color: #fff; }
