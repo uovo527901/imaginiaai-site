@@ -324,8 +324,8 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
   background: var(--create-bg);
 }
 .home-create-sample:has(> .home-sample-cards) { grid-template-rows: auto 1fr; }
-.home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample-frame > video { object-fit: fill; }
-.home-create-sample-frame[data-custom-sample] > :is(img, video) { object-fit: cover; }
+.home-create-sample-frame { align-self: start; }
+.home-create-sample-frame > :is(img, video) { object-fit: cover; }
 .home-create-sample > .matched-workspace-extras { padding: .55rem; }
 .home-create-sample .home-main-sample-hint:not([role="alert"]) { color: inherit; }
 
@@ -413,8 +413,8 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
   gap: var(--home-card-gap);
 }
 .home-create-sample .home-landing-cards > li { display: grid; grid-template-rows: 1fr auto; }
-.home-create-sample .home-sample-card-link { display: grid; grid-template-rows: 1fr auto; }
-.home-create-sample .home-sample-card-image { align-self: stretch; aspect-ratio: 16 / 9; }
+.home-create-sample .home-sample-card-link { display: grid; grid-template-rows: auto 1fr; }
+.home-create-sample .home-sample-card-image { align-self: start; width: 100%; aspect-ratio: 16 / 9; }
 
 .home-preview-strip {
   display: grid;
@@ -429,9 +429,8 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 .home-preview-strip > li { min-width: 0; }
 .home-preview-strip > li:has(> .card-preview-shell:only-child) { display: grid; }
 .home-preview-thumbnail { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .6rem; overflow: hidden; background: var(--create-control); }
-.home-preview-strip .card-preview-shell:only-child > .home-preview-thumbnail { align-self: stretch; }
+.home-preview-strip .card-preview-shell > .home-preview-thumbnail { align-self: start; }
 .home-preview-thumbnail > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
-.home-create-sample [data-home-card-preview] .card-preview-video { object-fit: fill; }
 .home-create-sample [data-home-card-preview] .card-preview-video[hidden] { display: none; }
 .home-create-sample [data-home-card-preview]:has(.card-preview-video:not([hidden])) [data-card-preview-frame] > video:not(.card-preview-video) { visibility: hidden; }
 .home-create-sample [data-home-card-preview] > .card-preview-sound { inset: .35rem .35rem auto auto; }
