@@ -323,9 +323,7 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
   border-radius: 1rem;
   background: var(--create-bg);
 }
-.home-create-sample:has(> .home-sample-cards) { grid-template-rows: auto 1fr; }
-.home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample-frame > video { object-fit: fill; }
-.home-create-sample-frame[data-custom-sample] > :is(img, video) { object-fit: cover; }
+.home-create-sample > .home-create-sample-frame > :is(img, video) { object-fit: cover; }
 .home-create-sample > .matched-workspace-extras { padding: .55rem; }
 .home-create-sample .home-main-sample-hint:not([role="alert"]) { color: inherit; }
 
@@ -456,16 +454,6 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
   margin: 0;
 }
 
-.home-create-sample > .home-sample-cards { display: grid; grid-template-rows: 1fr auto; }
-.home-create-sample > .home-sample-cards .home-landing-cards {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: var(--home-card-gap);
-}
-.home-create-sample .home-landing-cards > li { display: grid; grid-template-rows: 1fr auto; }
-.home-create-sample .home-sample-card-link { display: grid; grid-template-rows: 1fr auto; }
-.home-create-sample .home-sample-card-image { align-self: stretch; aspect-ratio: 16 / 9; }
-
 .home-preview-strip {
   display: grid;
   grid-auto-flow: column;
@@ -475,13 +463,10 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
   padding: 0;
   list-style: none;
 }
-.home-preview-strip:has(.home-lower-card-edit) { grid-auto-columns: minmax(8rem, 1fr); overflow-x: auto; }
 .home-preview-strip > li { min-width: 0; }
-.home-preview-strip > li:has(> .card-preview-shell:only-child) { display: grid; }
+.home-preview-strip .home-lower-card-edit { overflow-wrap: anywhere; }
 .home-preview-thumbnail { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: .6rem; overflow: hidden; background: var(--create-control); }
-.home-preview-strip .card-preview-shell:only-child > .home-preview-thumbnail { align-self: stretch; }
 .home-preview-thumbnail > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
-.home-create-sample [data-home-card-preview] .card-preview-video { object-fit: fill; }
 .home-create-sample [data-home-card-preview] .card-preview-video[hidden] { display: none; }
 .home-create-sample [data-home-card-preview]:has(.card-preview-video:not([hidden])) [data-card-preview-frame] > video:not(.card-preview-video) { visibility: hidden; }
 .home-create-sample [data-home-card-preview] > .card-preview-sound { inset: .35rem .35rem auto auto; }
@@ -494,4 +479,84 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 .home-preview-thumbnail[aria-pressed="true"] { outline: 2px solid var(--create-icon, #8eb7ff); outline-offset: -2px; }
 .home-create-screen .home-preview-thumbnail:focus-visible { outline-offset: -3px; }
 .home-create-sample > .home-lower-card-feedback { padding: .5rem 0 0; }
+
+html[data-home-page]:has(.home-navigation-layout[data-compact="false"]),
+html[data-home-page]:has(.home-navigation-layout[data-compact="false"]) body {
+  height: 100vh;
+  overflow: clip;
+}
+
+.home-navigation-layout[data-compact="false"] {
+  --home-intro-height: 3.15rem;
+  --home-navbar-offset: max(calc(51px + var(--safe-area-inset-top, 0px)), var(--safe-area-scroll-padding-top, 0px));
+  --home-workspace-height: calc(100vh - var(--home-navbar-offset));
+  --home-workspace-bottom-padding: 12px;
+  height: 100vh;
+  overflow: hidden;
+  scroll-padding-block-start: var(--home-navbar-offset);
+  scrollbar-width: none;
+
+  &[data-home-browsing] { overflow-y: auto; }
+
+  .home-landing-studio {
+    height: var(--home-workspace-height);
+    grid-template-rows: var(--home-intro-height) minmax(0, 1fr);
+    padding-block-end: var(--home-workspace-bottom-padding);
+  }
+
+  .home-landing-studio .home-create-screen {
+    min-height: 0;
+    margin-block-end: 0;
+    scroll-margin-block-start: var(--home-intro-height);
+  }
+
+  .home-create-layout {
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .home-create-sidebar > .home-navbar-panel { padding: .4rem .45rem .5rem; }
+  .creator-sidebar-controls { gap: .3rem; padding-block-end: .4rem; margin-block-end: .35rem; }
+  .creator-sidebar-controls :is(.home-create-tabs, .creator-sidebar-models),
+  .home-create-sidebar .home-navbar-menu { gap: .12rem; }
+  .creator-sidebar-controls :is(.home-create-tabs button, .creator-model-row button, .creator-model-link),
+  .home-create-sidebar .home-navbar-menu > a {
+    min-height: 1.6rem;
+    padding-block: .15rem;
+    font-size: .75rem;
+  }
+
+  .home-create-controls {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .home-create-composer-fields .creator-upload-panel { height: clamp(5rem, 16vh, 11rem); }
+  .home-create-controls #home-create-prompt { height: clamp(6rem, 27vh, 17rem); }
+  .home-create-controls .home-create-settings > * { min-height: 1.7rem; }
+  .home-create-controls .home-create-submit > button { height: 2.75rem; }
+
+  .home-create-generation-preview { flex: 1 0 2.5rem; }
+  .home-create-generation-preview .home-create-status { margin-block-start: .3rem; }
+
+  .home-create-sample {
+    --home-sample-padding: 12px;
+    --home-sample-stack-height: calc(var(--home-workspace-height) - var(--home-intro-height) - var(--home-workspace-bottom-padding) - 2 * var(--home-sample-padding) - var(--home-card-gap));
+    --home-strip-reserve: 0px;
+    display: flex;
+    flex-direction: column;
+    justify-self: end;
+    width: 100%;
+    max-width: calc((var(--home-sample-stack-height) - var(--home-strip-reserve)) * 16 / 9 + 2 * var(--home-sample-padding));
+    min-height: 0;
+    padding: var(--home-sample-padding);
+    overflow: auto;
+
+    > * { flex-shrink: 0; }
+  }
+
+  .home-create-sample:has(> .home-preview-strip) {
+    --home-preview-gaps: calc((var(--home-preview-count) - 1) * var(--home-card-gap));
+    --home-strip-reserve: calc((var(--home-sample-stack-height) - var(--home-preview-gaps) * 9 / 16) / (var(--home-preview-count) + 1));
+  }
 }
