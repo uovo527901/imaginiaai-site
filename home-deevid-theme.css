@@ -41,6 +41,14 @@ html[data-home-page][data-home-theme="dark"] .home-navbar .home-navbar-menu > a:
 }
 
 html[data-home-page][data-home-theme="dark"] :is(.home-navbar-actions > button.home-navbar-control:not([hidden]), .sidebar-toggle):hover { background: var(--home-hover); }
+.home-sidebar-tools {
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+  font-size: 12px;
+  line-height: 1;
+}
+.home-navbar[data-compact="false"] .home-sidebar-tools { transform: scaleX(.78); }
 html[data-home-page][data-home-theme="dark"] .home-navbar-theme button[aria-pressed="true"] { background: var(--home-blue); }
 html[data-home-page][data-home-theme="dark"] .home-navbar-new { background: var(--home-blue-wash); color: var(--home-focus); }
 html[data-home-page][data-home-theme="dark"] .home-deepl-options button[aria-current="true"] { color: var(--home-focus); }
@@ -145,8 +153,17 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
   text-align: start;
 }
 
-.home-landing-studio .home-landing-actions { margin-block: 0; margin-inline-start: auto; }
-.home-landing-studio .home-landing-actions > a { min-height: 2.5rem; padding: .4rem .8rem; }
+.home-landing-studio .home-landing-actions {
+  min-height: 2.5rem;
+  align-items: center;
+  margin-block: 0;
+  margin-inline-start: auto;
+}
+.home-landing-studio .home-landing-actions > .home-create-primary {
+  min-height: 0;
+  padding: .2rem .8rem;
+  font-size: 14px;
+}
 
 .home-landing-studio .home-create-screen {
   container-type: inline-size;
@@ -163,11 +180,33 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
 }
 
 .home-create-controls {
+  --home-create-panel-padding: clamp(.5rem, .85vw, .85rem);
   min-width: 0;
-  padding: clamp(.5rem, .85vw, .85rem);
+  padding: var(--home-create-panel-padding);
+  padding-inline-end: calc(var(--home-create-panel-padding) + var(--home-create-width-shift, 0px));
   box-shadow: inset 0 0 0 1px var(--create-line);
   border-radius: 1rem;
   background: var(--create-bg);
+}
+
+.home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample-frame > video { object-fit: cover; }
+
+@container (min-width: 55rem) {
+  .home-create-layout:has(.home-create-sample-frame):has(#home-create-panel-video:not([hidden])) {
+    --home-create-width-shift: clamp(1rem, 2.5cqi, 2.25rem);
+  }
+  .home-create-layout > .home-create-controls { margin-inline-end: calc(-1 * var(--home-create-width-shift, 0px)); }
+  .home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample::before {
+    content: "";
+    grid-area: 1 / 1;
+    aspect-ratio: 16 / 9;
+    pointer-events: none;
+  }
+  .home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample-frame {
+    grid-area: 1 / 1;
+    place-self: end;
+    width: calc(100% - var(--home-create-width-shift));
+  }
 }
 
 .home-create-controls[data-fill-composer],
@@ -202,6 +241,8 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
   border-radius: .6rem;
   background: var(--create-control);
 }
+#home-create-prompt { scrollbar-width: none; }
+#home-create-prompt::-webkit-scrollbar { display: none; }
 .home-create-controls .home-create-composer {
   gap: .35rem;
   padding: 0;
@@ -209,6 +250,11 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
   background: transparent;
 }
 .home-create-composer-fields { display: grid; flex: 1; min-height: 0; grid-template-rows: auto minmax(5rem, 1fr) auto; gap: .35rem; overflow: auto; }
+:is(.home-create-controls:has(#home-create-panel-video:not([hidden])), .home-create-composer-fields) {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+:is(.home-create-controls:has(#home-create-panel-video:not([hidden])), .home-create-composer-fields)::-webkit-scrollbar { display: none; }
 .home-create-controls .home-create-composer textarea:focus-visible { outline: 2px solid var(--home-focus, #2466ad); outline-offset: -2px; }
 .home-create-controls .home-create-toolbar { display: grid; flex: none; gap: .35rem; margin: 0; padding-top: .35rem; }
 .home-create-controls .home-create-settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: .3rem; }
