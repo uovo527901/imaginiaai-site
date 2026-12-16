@@ -32,6 +32,7 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 보내기|Send|送信|发送|Envoyer
 생성|Generate|生成|生成|Générer
 샘플 동영상|Sample video|サンプル動画|示例视频|Vidéo d’exemple
+미리보기 소리|Preview sound|プレビューの音声|预览声音|Son de l’aperçu
 생성한 동영상|Generated video|生成した動画|生成的视频|Vidéo générée
 3D Previs 열기|Open 3D Previs|3D Previsを開く|打开 3D Previs|Ouvrir 3D Previs
 기존 3D Previs에서 장면과 카메라 움직임을 설계해 보세요.|Plan your scene and camera motion in the existing 3D Previs.|既存の3D Previsでシーンとカメラの動きを設計しましょう。|在现有的 3D Previs 中设计场景和镜头运动。|Préparez votre scène et les mouvements de caméra dans 3D Previs.
@@ -104,8 +105,10 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const [magiStatus, setMagiStatus] = React.useState("");
     const [magiResult, setMagiResult] = React.useState(null);
     const [selectedResolution, setSelectedResolution] = React.useState(null);
+    const [sampleMuted, setSampleMuted] = React.useState(true);
     const tabs = React.useRef(null);
     const fileInput = React.useRef(null);
+    const sampleVideoRef = React.useRef(null);
     const selectedModel = extraModel ?? video.model;
     const isMagi = selectedModel === magiModel;
     const isHappyWan = selectedModel === happyWanModel;
@@ -331,10 +334,19 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
           jsxs("section", { className: "home-create-sample matched-workspace-preview", "aria-labelledby": "home-create-sample-title", children: [
             jsxs("div", { className: "home-create-sample-frame matched-workspace-frame", "data-custom-sample": Boolean(photo || clip) || undefined, children: [
               photo ? jsx("img", { src: photo, alt: text("샘플 동영상"), onLoad: onReady, onError }, photo) : jsx("video", {
-                src: clip ?? sampleVideo, poster: clip ? undefined : samplePoster, controls: true, muted: true,
-                autoPlay: !matchMedia("(prefers-reduced-motion: reduce)").matches, loop: true, playsInline: true, preload: "metadata",
+                ref: sampleVideoRef, src: clip ?? sampleVideo, poster: clip ? undefined : samplePoster, muted: sampleMuted,
+                autoPlay: true, loop: true, playsInline: true, preload: "metadata",
                 "aria-labelledby": "home-create-sample-title", onLoadedMetadata: onReady, onError,
               }, clip ?? sampleVideo),
+              !photo && jsx("button", { className: "card-preview-sound", type: "button",
+                "aria-label": text("미리보기 소리"), "aria-pressed": !sampleMuted, children: sampleMuted ? "🔇" : "🔊", onClick: () => {
+                  const media = sampleVideoRef.current;
+                  const muted = !sampleMuted;
+                  media.muted = muted;
+                  setSampleMuted(muted);
+                  if (media.paused) void media.play().catch(() => {});
+                },
+              }),
               jsx("h2", { className: "matched-workspace-label", id: "home-create-sample-title", children: text("샘플 동영상") }),
             ] }),
             editor && jsx("div", { className: "matched-workspace-extras", children: editor }),

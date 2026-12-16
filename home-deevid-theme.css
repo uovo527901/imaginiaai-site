@@ -199,9 +199,24 @@ html[data-home-page][data-home-theme="dark"] :is(.home-landing, .home-pricing ~ 
 
 @container (min-width: 55rem) {
   .home-create-layout:has(.home-create-sample-frame):has(#home-create-panel-video:not([hidden])) {
-    --home-create-width-shift: clamp(1rem, 2.5cqi, 2.25rem);
+    --home-create-width-shift: var(--home-create-composer-shift, clamp(1rem, 2.5cqi, 2.25rem));
+  }
+  .home-create-layout:has(.home-create-sample-frame):has(> .home-create-controls[data-fill-composer]) {
+    --home-create-composer-shift: clamp(4.5rem, 8cqi, 7rem);
   }
   .home-create-layout > .home-create-controls { margin-inline-end: calc(-1 * var(--home-create-width-shift, 0px)); }
+  .home-create-layout:has(.home-create-sample-frame) > .home-create-controls[data-fill-composer] {
+    padding-inline-end: var(--home-create-panel-padding);
+  }
+  .home-create-layout:has(.home-create-sample-frame) > .home-create-controls[data-fill-composer] .tool-studio-upload > :is(span:not(.tool-studio-upload-icon), small) {
+    max-inline-size: calc(100% - var(--home-create-composer-shift));
+  }
+  .home-create-layout:has(.home-create-sample-frame) > .home-create-controls[data-fill-composer] .home-create-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-create-layout:has(.home-create-sample-frame) > .home-create-controls[data-fill-composer] .home-create-settings {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(max-content, 1fr);
+  }
   .home-create-layout:has(#home-create-panel-video:not([hidden])) .home-create-sample::before {
     content: "";
     grid-area: 1 / 1;
