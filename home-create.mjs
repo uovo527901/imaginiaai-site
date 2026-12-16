@@ -2,7 +2,7 @@ import { defaultVideoDuration, defaultVideoRatio, extendedHomeDuration, homeVide
 import { createHomeMediaTools } from "./home-media-tools.mjs";
 import { createHomeSampleCards } from "./home-sample-cards.mjs";
 import { bindCardVideoPreview } from "./card-video-preview.mjs";
-import { homeToolCardIds, isHomePreviewSampleId, isHomeToolCardId, sampleMediaId } from "./home-lower-card-config.mjs";
+import { homeToolCardIds, isHomeToolCardId, sampleMediaId } from "./home-lower-card-config.mjs";
 import { landscapeSample } from "./landscape-sample.mjs";
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { studioCopy, studioPath, studioUpload, studioVideoTabs } from "./studio-workspace.mjs";
@@ -14,8 +14,7 @@ const homePreviewSamples = [
   ["/hero-media/robot-battle.webp", "/hero-media/robot-battle.mp4", "Robot showdown"],
   ["/hero-media/highway-earthquake-sample.webp", "/hero-media/highway-earthquake.mp4", "Highway earthquake"],
   ["/hero-media/busan-tsunami-sample.webp", "/hero-media/busan-tsunami.mp4", "Busan tsunami"],
-  ["/hero-media/helicopter-explosion-sample.webp", "/hero-media/helicopter-explosion.mp4", "Helicopter explosion"],
-];
+].map(([poster, source, title], index) => ({ id: sampleMediaId("home", index + 1), poster, source, title }));
 
 const copy = copyCatalog(`
 지금 만들기|Create now|今すぐ作成|立即创作|Créer maintenant
@@ -128,7 +127,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     }) });
   }
 
-  function HomeCreate({ language, linkLanguage, translated, video, imageStudio, onAnimateNano, onRestyle, studioLayout, sidebar, cardMedia, admin, refreshAccess }) {
+  function HomeCreate({ language, linkLanguage, translated, video, imageStudio, onAnimateNano, onRestyle, studioLayout, sidebar, cardMedia }) {
     const text = getText(language, translated);
     const promptLimit = studioLayout ? 7000 : 1500;
     const [prompt, setPrompt] = React.useState("");
@@ -382,14 +381,13 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
       });
       if (item) (studioLayout ? navbarToolEditors : cards).push(item);
     }
-    const cardFeedback = cardMedia.feedbackFor(id => isHomeToolCardId(id) || (studioLayout && isHomePreviewSampleId(id)));
-    const previews = studioLayout ? homePreviewSamples.map(([poster, source, title], index) => {
-      const id = sampleMediaId("home", index + 1);
-      return cardMedia.present(id, { title }, media => ({
+    const cardFeedback = cardMedia.feedbackFor(id => isHomeToolCardId(id) || (studioLayout && homePreviewSamples.some(sample => sample.id === id)));
+    const previews = studioLayout ? homePreviewSamples.map(({ id, poster, source, title }) => (
+      cardMedia.present(id, { title }, media => ({
         ...media, id, poster: media.photo || media.video ? undefined : poster,
         clip: media.photo ? undefined : media.video ?? source,
-      }));
-    }).filter(Boolean) : [];
+      }))
+    )).filter(Boolean) : [];
 
     return jsxs("section", { id: "create", className: "home-create-screen", tabIndex: -1, "data-inline-sidebar": sidebar?.inline || undefined, "aria-labelledby": "home-create-title", children: [
       studioLayout && sidebar?.target && sidebar.portal(jsxs("div", { className: "creator-sidebar-controls", children: [
@@ -410,7 +408,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
           const activePreview = !onReady && selectedPreview?.baseSource === baseSource && previews.find(preview => preview.id === selectedPreview.id);
           const photo = activePreview ? activePreview.photo : mainPhoto;
           const clip = activePreview ? activePreview.clip : mainClip;
-          return jsxs("section", { className: "home-create-sample", "aria-labelledby": "home-create-sample-title", children: [
+          return jsxs("section", { className: "home-create-sample", style: { "--home-preview-count": previews.length }, "aria-labelledby": "home-create-sample-title", children: [
             jsxs("div", { ref: sampleFrameRef, className: "home-create-sample-frame matched-workspace-frame", "data-custom-sample": Boolean(photo || clip) || undefined, children: [
               photo ? jsx("img", { src: photo, alt: text("샘플 동영상"), onLoad: onReady, onError }, photo) : jsx("video", {
                 ref: sampleVideoRef, src: clip ?? sampleVideo, poster: activePreview ? activePreview.poster : clip ? undefined : samplePoster, muted: sampleMuted,
@@ -428,9 +426,6 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
               }),
               jsx("h2", { className: "matched-workspace-label", id: "home-create-sample-title", children: text("샘플 동영상") }),
             ] }),
-            jsx(HomeSampleCards, { language, linkLanguage, label: text("제작 기능"), admin, refreshAccess, homeCards: true }),
-            (editor || navbarToolEditors.length > 0) && jsxs("div", { className: "matched-workspace-extras", children: [editor, ...navbarToolEditors] }),
-            cardFeedback,
             previews.length > 0 && jsx("ul", { className: "home-preview-strip", "aria-label": text("샘플 동영상"), children: previews.map(preview => jsxs("li", { children: [
               jsx(HomePreviewThumbnail, { preview, language, selected: activePreview?.id === preview.id, disabled: Boolean(onReady), onSelect: () => {
                   setSelectedPreview(activePreview?.id === preview.id ? null : { id: preview.id, baseSource });
@@ -439,11 +434,13 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
               }),
               preview.editor,
             ] }, preview.id)) }),
+            (editor || navbarToolEditors.length > 0) && jsxs("div", { className: "matched-workspace-extras", children: [editor, ...navbarToolEditors] }),
+            cardFeedback,
           ] });
         }),
       ] })] : [...controls, jsx("ul", { className: "home-create-tool-cards", "aria-label": text("제작 기능"), children: cards }), cardFeedback]),
     ] });
   }
 
-  return { HomeLanding, HomeCreate, HomeToolLinks };
+  return { HomeLanding, HomeCreate, HomeToolLinks, HomeSampleCards };
 }
