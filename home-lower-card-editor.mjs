@@ -1,5 +1,5 @@
 import { showcaseSessionEvent } from "./home-academy-config.mjs";
-import { isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
+import { isHomeToolCardId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit } from "./home-lower-card-config.mjs";
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, watchVideoAccess } from "./video-studio.mjs";
 import { addCardMedia, cardMediaAccept, cardMediaText, cardMediaUrl, isCardMedia, isCardVideo, isCardVideoKey, isLandscapeSample } from "./card-media-upload.mjs";
@@ -133,7 +133,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     const [sessionVerified, setAdmin] = useState(false);
     const admin = signedIn && sessionVerified;
     const [busy, setBusy] = useState(false);
-    const [status, setStatus] = useState("");
+    const [status, setStatus] = useState(null);
     const requestNumber = useRef(0);
     const verified = useRef(false);
     const saving = useRef(false);
@@ -179,7 +179,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       if (!enabled || !verified.current || saving.current) return "cancelled";
       saving.current = true;
       setBusy(true);
-      setStatus("");
+      setStatus(null);
       try {
         const form = new FormData();
         form.set("action", action);
@@ -194,8 +194,8 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         if (!response.ok) return "error";
         const { card } = await response.json();
         setOverrides(previous => new Map(previous).set(card.id, card));
-        if (action === "delete") setStatus("카드를 삭제했습니다.");
-        if (action === "restore") setStatus("카드를 복원했습니다.");
+        if (action === "delete") setStatus({ id, message: "카드를 삭제했습니다." });
+        if (action === "restore") setStatus({ id, message: "카드를 복원했습니다." });
         return "saved";
       } catch {
         return "error";
@@ -221,18 +221,19 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       return render({ title, description, photo, video, editor, image: photo && jsx(CardPhoto, { photo }, photo) });
     }
 
-    function feedbackFor(cards) {
+    function feedbackFor(cards, showLoadError = true) {
       const hidden = [...overrides.values()].filter(card => card.hidden && cards(card.id));
-      return admin && (hidden.length > 0 || status || loadState === "failed") && jsxs("div", {
+      const message = showLoadError && loadState === "failed" ? "카드 편집 정보를 불러오지 못했습니다. 페이지를 새로고침해 주세요." : status && cards(status.id) ? status.message : "";
+      return admin && (hidden.length > 0 || message) && jsxs("div", {
         className: "home-academy-edit-feedback home-lower-card-feedback", children: [
-          jsx("span", { role: "status", children: text(loadState === "failed" ? "카드 편집 정보를 불러오지 못했습니다. 페이지를 새로고침해 주세요." : status) }),
+          jsx("span", { role: "status", children: text(message) }),
           ...hidden.map(card => jsx("button", { type: "button", disabled: !enabled, onClick: async () => {
-            if (await change("restore", card.id) === "error") setStatus("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
+            if (await change("restore", card.id) === "error") setStatus({ id: card.id, message: "변경을 저장하지 못했습니다. 다시 시도해 주세요." });
           }, children: text("{title} 복원", { title: card.title ?? card.label ?? card.id }) }, card.id)),
         ],
       });
     }
 
-    return { content, present, feedback: feedbackFor(id => !isSampleMediaId(id)), feedbackFor, admin, hidden: id => overrides.get(id)?.hidden === true };
+    return { content, present, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, hidden: id => overrides.get(id)?.hidden === true };
   };
 }

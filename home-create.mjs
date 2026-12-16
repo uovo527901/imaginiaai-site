@@ -1,7 +1,7 @@
 import { defaultVideoDuration, defaultVideoRatio, extendedHomeDuration, homeVideoDurations, homeVideoParts, homeVideoResolutions, magiModel, studioVideoModels, studioVideoSizes } from "./kling/models.mjs";
 import { createHomeMediaTools } from "./home-media-tools.mjs";
 import { createHomeSampleCards } from "./home-sample-cards.mjs";
-import { sampleMediaId } from "./home-lower-card-config.mjs";
+import { homeToolCardIds, isHomeToolCardId, sampleMediaId } from "./home-lower-card-config.mjs";
 import { landscapeSample } from "./landscape-sample.mjs";
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { studioCopy, studioPath, studioUpload, studioVideoTabs } from "./studio-workspace.mjs";
@@ -20,7 +20,6 @@ AI 음악|AI Music|AI音楽|AI 音乐|Musique IA
 AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 3D 모델|3D Model|3Dモデル|3D 模型|Modèle 3D
 제작 기능|Creative tools|制作ツール|创作工具|Outils de création
-상상하는 무엇이든 만들어 보세요|Create anything you imagine|想像したものを何でも作ろう|创造你能想象的一切|Créez tout ce que vous imaginez
 생성 유형|Generation type|生成タイプ|生成类型|Type de création
 동영상을 설명하거나 기호를 사용하여 요소를 멘션하세요|Describe your video or use symbols to mention elements|動画を説明するか、記号で要素に言及してください|描述视频，或使用符号提及元素|Décrivez la vidéo ou utilisez des symboles pour mentionner des éléments
 사진 올리기|Upload photo|写真をアップロード|上传照片|Importer une photo
@@ -62,10 +61,10 @@ const videoChoices = [
 ];
 const imageChoices = [["seedream", "Seedream 5.5"], [nanoBananaModel, "Nano Banana 3"]];
 const toolCards = [
-  ["마케팅 스튜디오", "광고 영상 가이드", "/academy/guide/?topic=ad-video", "M3 11v3h4l7 4V7l-7 4H3z M7 14l2 5h3l-2-4 M17 10l3-2m-3 8 3 2"],
-  ["스마트 편집", "Smart Shot 만들기", "/academy/tools/?tool=smart-shot", "M4 20 17 7m-4 4 4 4 M9 3v4M7 5h4m8 9v6m-3-3h6"],
-  ["동영상 다시 만들기", "기존 영상의 스타일 바꾸기", "#mode-nav", "M19 10a7 7 0 1 0 0 5m0-11v6h-6 M10 9l5 3-5 3z"],
-  ["세그먼트 편집", "장면별 스토리보드 가이드", "/academy/guide/?topic=smart-shot", "M3 5h18v14H3z M9 5v14m6-14v14 M3 9h18m-18 6h18"],
+  [homeToolCardIds.marketing, "마케팅 스튜디오", "광고 영상 가이드", "/academy/guide/?topic=ad-video", "M3 11v3h4l7 4V7l-7 4H3z M7 14l2 5h3l-2-4 M17 10l3-2m-3 8 3 2"],
+  [homeToolCardIds.smartEdit, "스마트 편집", "Smart Shot 만들기", "/academy/tools/?tool=smart-shot", "M4 20 17 7m-4 4 4 4 M9 3v4M7 5h4m8 9v6m-3-3h6"],
+  [homeToolCardIds.remake, "동영상 다시 만들기", "기존 영상의 스타일 바꾸기", "#mode-nav", "M19 10a7 7 0 1 0 0 5m0-11v6h-6 M10 9l5 3-5 3z"],
+  [homeToolCardIds.segment, "세그먼트 편집", "장면별 스토리보드 가이드", "/academy/guide/?topic=smart-shot", "M3 5h18v14H3z M9 5v14m6-14v14 M3 9h18m-18 6h18"],
 ];
 export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBananaCard, HappyWanCard }) {
   const HomeSampleCards = createHomeSampleCards(React, jsx, jsxs);
@@ -235,7 +234,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const panelTitle = category === "video" ? studioCopy(language, "이미지를 동영상으로") : text(categories.find(([type]) => type === category)[1]);
 
     const controls = [
-      jsx("h2", { id: "home-create-title", tabIndex: studioLayout ? -1 : undefined, children: studioLayout ? panelTitle : text("상상하는 무엇이든 만들어 보세요") }),
+      jsx("h2", { id: "home-create-title", tabIndex: studioLayout ? -1 : undefined, children: panelTitle }),
       jsxs("div", { className: "home-create-workspace", children: [
         !studioLayout && categoryTabs,
         jsxs("div", { id: "home-create-panel-video", role: "tabpanel", "aria-labelledby": "home-create-tab-video", hidden: category !== "video", children: [
@@ -245,10 +244,12 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
             studioLayout && studioVideoTabs(jsx, language, href => href.startsWith("#") ? href : hrefFor(href), false, "#create"),
             jsxs("form", { className: "home-create-composer", onSubmit: submit, children: [
               studioLayout && jsxs("div", { className: "creator-source", children: [
-                studioUpload(jsx, jsxs, language, jsx("input", { ...fileField, disabled: busy, "aria-label": text("사진 올리기") }), { filename: photo?.name, disabled: busy }),
-                jsx("button", { type: "button", className: "home-create-secondary creator-image-link", disabled: busy,
-                  onClick: () => { setCategory("image"); requestAnimationFrame(() => document.getElementById("home-create-title")?.focus({ preventScroll: true })); },
-                  children: studioCopy(language, "이미지 생성") }),
+                jsxs("div", { className: "creator-upload-panel", children: [
+                  studioUpload(jsx, jsxs, language, jsx("input", { ...fileField, disabled: busy, "aria-label": text("사진 올리기") }), { filename: photo?.name, disabled: busy }),
+                  jsx("button", { type: "button", className: "home-create-secondary creator-image-link", disabled: busy,
+                    onClick: () => { setCategory("image"); requestAnimationFrame(() => document.getElementById("home-create-title")?.focus({ preventScroll: true })); },
+                    children: studioCopy(language, "이미지 생성") }),
+                ] }),
                 removePhoto, photoRequired,
               ] }),
               jsx("textarea", { id: "home-create-prompt", "aria-label": video.text("프롬프트"),
@@ -318,7 +319,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
         jsx("div", { className: "creator-sidebar-models", role: "group", "aria-label": video.text("모델 선택"), children: sidebarModels }),
       ] }), sidebar.target),
       ...(studioLayout ? [jsxs("div", { className: "home-create-layout", children: [
-        jsxs("div", { className: "home-create-controls", children: controls }),
+        jsxs("div", { className: "home-create-controls", "data-fill-composer": category === "video" && !isHappyWan || undefined, children: controls }),
         jsxs("section", { className: "home-create-sample", "aria-labelledby": "home-create-sample-title",
           hidden: cardMedia.hidden(sampleMediaId("home", "main")) && !cardMedia.admin, children: [
           jsx("h2", { id: "home-create-sample-title", children: text("샘플 동영상") }),
@@ -330,14 +331,25 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
             }, clip ?? sampleVideo) }),
             editor,
           ] })),
-          cardMedia.feedbackFor(id => id === sampleMediaId("home", "main")),
+          cardMedia.feedbackFor(id => id === sampleMediaId("home", "main"), false),
         ] }),
       ] })] : controls),
-      jsx("ul", { className: "home-create-tool-cards", "aria-label": text("제작 기능"), children: toolCards.map(([label, description, href, path]) =>
-        jsx("li", { children: jsxs("a", { href: href === "#mode-nav" ? href : hrefFor(href), onClick: href === "#mode-nav" ? onRestyle : undefined,
-          children: [icon(path, 22), jsx("strong", { children: text(label) }), jsx("span", { children: text(description) })],
-        }) }, label)),
+      jsx("ul", { className: "home-create-tool-cards", "aria-label": text("제작 기능"), children: toolCards.map(([id, label, description, href, path]) =>
+        cardMedia.present(id, { title: text(label), description: text(description) }, ({ title, description: summary, photo, video: clip, editor }) =>
+          jsxs("li", { children: [jsxs("a", { href: href === "#mode-nav" ? href : hrefFor(href), onClick: href === "#mode-nav" ? onRestyle : undefined,
+            onPointerEnter: clip ? event => {
+              if (event.pointerType === "mouse" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                void event.currentTarget.querySelector("video")?.play().catch(() => {});
+              }
+            } : undefined,
+            onPointerLeave: clip ? event => event.currentTarget.querySelector("video")?.pause() : undefined,
+            children: [jsx("span", { className: "home-tool-card-media", children: clip ? jsx("video", {
+              src: `${clip}#t=0.1`, muted: true, playsInline: true, preload: "metadata", "aria-hidden": true,
+            }) : photo ? jsx("img", { src: photo, alt: "", loading: "lazy" }) : icon(path, 20) }),
+            jsxs("div", { className: "home-tool-card-copy", children: [jsx("strong", { children: title }), jsx("span", { children: summary })] })],
+          }), editor] }, id))),
       }),
+      cardMedia.feedbackFor(isHomeToolCardId),
     ] });
   }
 

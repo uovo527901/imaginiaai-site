@@ -4179,14 +4179,15 @@ function renderWorkspace(){
       else setVideoDuration(duration);
       if(restyle||fromText)F7(value);
     };
+    const uploadField=!fromText&&studioUpload(t,u,pageLanguage,t("input",{type:"file",disabled:lA||pl,
+      accept:restyle?".mp4,.mov,.webm":imageTypes.join(","),onChange:event=>{
+        const file=event.target.files[0];event.target.value="";void upload(file);
+      }}),{video:restyle,filename:source?.name,disabled:lA||pl});
     controls=u(WA,{children:[
       (studioTool==="image-to-video"||reference)&&studioVideoTabs(t,pageLanguage,linkFor,reference),
       u("form",{className:"tool-studio-form",ref:uf,onSubmit:event=>{event.preventDefault();void generate()},"aria-busy":lA,children:[
-        !fromText&&studioUpload(t,u,pageLanguage,t("input",{type:"file",disabled:lA||pl,
-          accept:restyle?".mp4,.mov,.webm":imageTypes.join(","),onChange:event=>{
-            const file=event.target.files[0];event.target.value="";void upload(file);
-          }}),{video:restyle,filename:source?.name,disabled:lA||pl}),
-        imageSource&&t("a",{className:"home-create-secondary creator-image-link",href:linkFor(studioPath("ai-image")),children:text("이미지 생성")}),
+        imageSource?u("div",{className:"creator-upload-panel",children:[uploadField,
+          t("a",{className:"home-create-secondary creator-image-link",href:linkFor(studioPath("ai-image")),children:text("이미지 생성")})]}):uploadField,
         source&&!fromText&&u("div",{children:[t(restyle?"video":"img",{className:"tool-studio-input-preview",src:source.url,
           ...(restyle?{controls:true,playsInline:true,preload:"metadata"}:{alt:source.name})}),
           t("button",{type:"button",className:"home-create-secondary mt-2",disabled:lA,onClick:()=>{
@@ -4195,7 +4196,7 @@ function renderWorkspace(){
             else Ll();
           },children:v.deleteBtn})]}),
         uploadError&&t("p",{role:"alert",className:"tool-studio-subtext",children:translateMessage(uploadError)}),
-        u("div",{className:"tool-studio-field",children:[t("label",{htmlFor:promptId,children:v.promptLabel}),
+        u("div",{className:"tool-studio-field tool-studio-prompt",children:[t("label",{htmlFor:promptId,children:v.promptLabel}),
           t(VoicePrompt,{id:promptId,value:sharedPrompt,...voicePromptProps(setSharedPrompt),rows:4,disabled:lA,placeholder:fromText?P.textPlaceholder:imageSource?text("이 이미지에서 생성된 동영상 콘텐츠를 설명하세요."):undefined,
             "aria-describedby":imageSource?`${promptId}-count`:undefined}),
           imageSource&&t("span",{id:`${promptId}-count`,className:"creator-prompt-count",children:sharedPrompt?.length??0})]}),

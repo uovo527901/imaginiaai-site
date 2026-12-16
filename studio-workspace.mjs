@@ -15,6 +15,9 @@ const copy = copyCatalog(`
 레퍼런스로 영상 생성|Reference to Video|参照から動画|参考图生成视频|Référence en vidéo
 텍스트를 동영상으로|Text to Video|テキストから動画|文本转视频|Texte en vidéo
 AI 이미지|AI Image|AI画像|AI 图像|Image IA
+AI 동영상|AI Video|AI動画|AI 视频|Vidéo IA
+AI 오디오|AI Audio|AIオーディオ|AI 音频|Audio IA
+3D 모델|3D Model|3Dモデル|3D 模型|Modèle 3D
 AI 이미지 에디터|AI Image Editor|AI画像エディター|AI 图像编辑器|Éditeur d’images IA
 AI 비디오 에디터|AI Video Editor|AI動画エディター|AI 视频编辑器|Éditeur vidéo IA
 AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
@@ -68,6 +71,7 @@ const icons = {
   avatar: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 8 0 0 1 16 0",
   music: "M9 17V5l11-2v12 M9 17a3 2 0 1 1-6 0 3 2 0 1 1 6 0 M20 15a3 2 0 1 1-6 0 3 2 0 1 1 6 0",
   speech: "M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4",
+  model: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9",
   ads: "M3 11v3h4l7 4V7l-7 4H3z M7 14l2 5h3l-2-4 M17 10l3-2m-3 8 3 2",
   upload: "M14 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5M3 16l5-5 4 4 3-3 3 3m-2 4h6m-3-3v6M8 8h.01",
   back: "m15 18-6-6 6-6",
@@ -89,6 +93,11 @@ const modelLinks = [
   ["happywan-prime", "HappyWan Prime", "/#happywan-prime"],
   ["magi-2", "Magi-2", "/kling/?model=magi-2#model-select"],
   ["nano-banana-3", "Nano Banana 3", "/#nano-banana-3"],
+];
+const categoryLinks = [
+  ["AI 동영상", "imageVideo", "/#create"],
+  ["AI 오디오", "speech", "/studio/text-to-speech/"],
+  ["3D 모델", "model", "/previs/"],
 ];
 const imageSamples = {
   "ai-image": ["forest", "coast", "room", "coffee", "city"],
@@ -195,11 +204,15 @@ export function createStudioWorkspace(React, jsx, jsxs) {
       jsx("div", { className: "tool-studio-sidebar-slot", children: jsxs("aside", { className: "tool-studio-sidebar", id: sidebarId,
         inert: sidebarOpen ? undefined : "", children: [
         jsx("h2", { id: "tool-studio-nav-title", children: text("제작 도구") }),
-        jsx("nav", { "aria-labelledby": "tool-studio-nav-title", children: Object.entries(tools).map(([id, [label, icon]]) =>
-          jsxs("a", { href: linkFor(studioPath(id)), "aria-current": id === tool ? "page" : undefined, children: [studioIcon(jsx, icon),
+        jsxs("nav", { "aria-labelledby": "tool-studio-nav-title", children: [
+          ...categoryLinks.map(([label, icon, href]) => jsxs("a", { href: linkFor(href), className: "tool-studio-category", children: [studioIcon(jsx, icon),
+            jsx("span", { className: "tool-studio-nav-label", children: text(label) }),
+          ] }, label)),
+          ...Object.entries(tools).map(([id, [label, icon]]) => jsxs("a", { href: linkFor(studioPath(id)), "aria-current": id === tool ? "page" : undefined, children: [studioIcon(jsx, icon),
             jsx("span", { className: "tool-studio-nav-label", children: text(label) }),
             id === "ai-music" && jsx("small", { children: text("신규") }),
           ] }, id)),
+        ],
         }),
         jsx("nav", { className: "tool-studio-models", "aria-label": text("모델 선택"), children: modelLinks.map(([id, name, href]) =>
           jsx("a", { href: linkFor(href), lang: "en", "data-active-model": id === activeModel || undefined, children: name }, id)),
