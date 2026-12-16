@@ -26,7 +26,6 @@ Agent로 만들기|Create with Agent|Agentで作成|用 Agent 创作|Créer avec
 프롬프트를 입력하세요|Enter a prompt|プロンプトを入力|输入提示词|Saisissez une consigne
 클릭하거나 파일을 끌어다 업로드하세요|Click or drag a file to upload|クリックするかファイルをドロップ|点击或拖入文件|Cliquez ou déposez un fichier
 클릭하거나 이미지를 끌어다 업로드하세요|Click or drag an image to upload|クリックするか画像をドロップ|点击或拖入图像|Cliquez ou déposez une image
-사진을 올리고 스타일을 선택하세요|Upload a photo and choose a style|写真をアップロードしてスタイルを選択|上传照片并选择风格|Importez une photo et choisissez un style
 이미지 모델|Image model|画像モデル|图像模型|Modèle d’image
 광고 영상 가이드|Ad video guide|広告動画ガイド|广告视频指南|Guide de la vidéo publicitaire
 생성|Generate|生成|生成|Générer
@@ -122,30 +121,16 @@ export function studioUpload(jsx, jsxs, language, input, { video = false, filena
 }
 
 export function createStudioWorkspace(React, jsx, jsxs) {
-  return function StudioWorkspace({ tool, language, linkFor, prompt, onPrompt, children }) {
+  return function StudioWorkspace({ tool, language, linkFor, children }) {
     const text = (label, values) => copy(language, label, values);
     const [title] = tools[tool];
     const samples = imageSamples[tool]?.map(name => [`/academy/media/${name}.webp`, null, ""]) ?? videoSamples;
     const [sampleIndex, setSampleIndex] = React.useState(0);
     const [playing, setPlaying] = React.useState(false);
-    const [canSubmit, setCanSubmit] = React.useState(false);
     const [sidebarOpen, setSidebarOpen] = React.useState(true);
     const sidebarId = React.useId();
     const sidebarLabel = text(sidebarOpen ? "사이드바 접기" : "사이드바 펼치기");
-    const center = React.useRef(null);
     const [poster, video, sampleName] = samples[sampleIndex];
-
-    React.useEffect(() => {
-      const element = center.current;
-      const update = () => {
-        const button = element.querySelector("form button[type=submit]");
-        setCanSubmit(!!button && !button.matches(":disabled"));
-      };
-      const observer = new MutationObserver(update);
-      observer.observe(element, { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled"] });
-      update();
-      return () => observer.disconnect();
-    }, []);
 
     function chooseSample(index) {
       setPlaying(false);
@@ -170,30 +155,18 @@ export function createStudioWorkspace(React, jsx, jsxs) {
           ] }, id)),
         }),
       ] }) }),
-      jsxs("section", { className: "tool-studio-controls", ref: center, "aria-labelledby": "tool-studio-title", children: [
+      jsxs("section", { className: "tool-studio-controls", "aria-labelledby": "tool-studio-title", children: [
         jsx("h1", { id: "tool-studio-title", children: text(title) }),
         children,
       ] }),
       jsxs("section", { className: "tool-studio-preview", "aria-labelledby": "tool-studio-sample-title", children: [
         jsx("h2", { id: "tool-studio-sample-title", children: imageSamples[tool] ? text("샘플 미리보기") : text("샘플 동영상") }),
-        jsxs("div", { className: "tool-studio-stage", "data-playing": playing && !!video, children: [
-          jsxs("div", { className: "tool-studio-feature", children: [
-            playing && video
-              ? jsx("video", { src: video, poster, autoPlay: true, controls: true, playsInline: true, "aria-label": sampleName })
-              : jsx("img", { src: poster, alt: sampleName || text("샘플 {count}", { count: sampleIndex + 1 }) }),
-            !playing && video && jsx("button", { className: "tool-studio-play", type: "button", "aria-label": sampleName, onClick: () => setPlaying(true),
-              children: studioIcon(jsx, "play", 26) }),
-          ] }),
-          jsxs("form", { className: "tool-studio-quick", onSubmit: event => {
-            event.preventDefault();
-            center.current.querySelector("form button[type=submit]")?.click();
-          }, children: [
-            studioIcon(jsx, "spark", 18),
-            jsx("input", { "aria-label": text(onPrompt ? "프롬프트를 입력하세요" : "사진을 올리고 스타일을 선택하세요"),
-              placeholder: text(onPrompt ? "프롬프트를 입력하세요" : "사진을 올리고 스타일을 선택하세요"), value: prompt ?? "",
-              maxLength: 1000, readOnly: !onPrompt, onChange: onPrompt ? event => onPrompt(event.target.value) : undefined }),
-            jsx("button", { type: "submit", className: "tool-studio-primary", disabled: !canSubmit, children: "Create" }),
-          ] }),
+        jsxs("div", { className: "tool-studio-feature", "data-video-sample": !!video, children: [
+          playing && video
+            ? jsx("video", { src: video, poster, autoPlay: true, controls: true, playsInline: true, "aria-label": sampleName })
+            : jsx("img", { src: poster, alt: sampleName || text("샘플 {count}", { count: sampleIndex + 1 }) }),
+          !playing && video && jsx("button", { className: "tool-studio-play", type: "button", "aria-label": sampleName, onClick: () => setPlaying(true),
+            children: studioIcon(jsx, "play", 26) }),
         ] }),
         jsxs("div", { className: "tool-studio-carousel", "aria-label": text("샘플 미리보기"), children: [
           jsx("button", { className: "tool-studio-arrow", type: "button", "aria-label": text("이전 샘플"), onClick: () => chooseSample(sampleIndex - 1), children: studioIcon(jsx, "back", 18) }),
