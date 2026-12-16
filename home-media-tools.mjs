@@ -1,5 +1,6 @@
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
+import { studioUpload } from "./studio-workspace.mjs";
 
 const copy = copyCatalog(`
 읽을 텍스트|Text to read|読み上げるテキスト|朗读文本|Texte à lire
@@ -92,12 +93,14 @@ async function generateQueuedMedia(path, input, signal) {
 }
 
 export function createHomeMediaTools(React, jsx, jsxs) {
-  function MediaPanel({ type, open, language }) {
+  function MediaPanel({ type, open, language, studio }) {
     const text = (label, values) => copy(language, label, values);
     const isAudio = type === "audio";
     const isMusic = type === "music";
     const hasAudioResult = isAudio || isMusic;
-    const [description, setDescription] = React.useState("");
+    const [localDescription, setLocalDescription] = React.useState("");
+    const description = studio?.prompt ?? localDescription;
+    const setDescription = studio?.setPrompt ?? setLocalDescription;
     const [voice, setVoice] = React.useState("female");
     const [speechLanguage, setSpeechLanguage] = React.useState(language === "ko" ? "ko" : "en");
     const [photo, setPhoto] = React.useState(null);
@@ -175,21 +178,25 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       }),
     ] });
 
-    return jsxs("div", { id: `home-create-panel-${type}`, role: "tabpanel", "aria-labelledby": `home-create-tab-${type}`,
+    const uploadInput = jsx("input", { type: "file", accept: imageTypes.join(","), required: true, disabled: busy,
+      onChange: event => {
+        const file = event.target.files[0];
+        const valid = isPhotoUpload(file);
+        setPhoto(valid ? file : null);
+        setError(file && !valid ? "image" : "");
+        if (!valid) event.target.value = "";
+      },
+    });
+
+    return jsxs("div", { id: studio ? undefined : `home-create-panel-${type}`, role: studio ? undefined : "tabpanel",
+      "aria-labelledby": studio ? undefined : `home-create-tab-${type}`,
       className: "home-create-native home-media-panel", hidden: !open, children: [
         jsxs("form", { onSubmit: generate, "aria-busy": busy, children: [
           hasAudioResult ? jsxs("label", { children: [text(isMusic ? "음악 설명" : "읽을 텍스트"), jsx("textarea", { rows: 4, maxLength: 1000, required: true,
             placeholder: isMusic ? text("예: 밝은 카페 재즈, 신나는 K-POP") : undefined,
             disabled: busy, value: description, onChange: event => setDescription(event.target.value) })] }) :
-            jsxs("label", { children: [text("사진 업로드"), jsx("input", { type: "file", accept: imageTypes.join(","), required: true, disabled: busy,
-              onChange: event => {
-                const file = event.target.files[0];
-                const valid = isPhotoUpload(file);
-                setPhoto(valid ? file : null);
-                setError(file && !valid ? "image" : "");
-                if (!valid) event.target.value = "";
-              },
-            })] }),
+            studio ? studioUpload(jsx, jsxs, language, uploadInput, { filename: photo?.name, disabled: busy }) :
+              jsxs("label", { children: [text("사진 업로드"), uploadInput] }),
           jsxs("div", { className: "home-media-toolbar", children: [
             isAudio ? select("목소리", voice, setVoice, [["female", "여성"], ["male", "남성"]]) :
               select("스타일", style, setStyle, isMusic ? musicStyles : [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]]),

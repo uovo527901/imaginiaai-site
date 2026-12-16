@@ -38,3 +38,13 @@
   from = "/admin/"
   to = "/admin-users.html"
   status = 200
+
+[[redirects]]
+  from = "/studio"
+  to = "/studio/image-to-video/"
+  status = 302
+
+[[redirects]]
+  from = "/studio/*"
+  to = "/index.html"
+  status = 200
