@@ -3,7 +3,8 @@ import { academyVideoUrl, getAcademyVideoState } from "./academy/video-dialogs.m
 import { bindCardVideoPreview } from "./card-video-preview.mjs";
 import { builtInWorks, showcaseEndpoint, showcasePhotoCards, showcasePhotoLimit, showcaseSessionEvent, showcaseTitleLimit } from "./home-academy-config.mjs";
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
-import { imageTypes, isPhotoUpload, prepareStudioPhoto, watchVideoAccess } from "./video-studio.mjs";
+import { watchVideoAccess } from "./video-studio.mjs";
+import { addCardMedia, cardMediaAccept, cardMediaText, cardMediaUrl, isCardMedia, isCardVideo, isCardVideoKey } from "./card-media-upload.mjs";
 
 export { showcaseSessionEvent };
 
@@ -42,12 +43,14 @@ function showcaseWorks(savedCards, overrides, failedPhotos) {
   for (const card of cards.values()) {
     const override = overrides.get(card.id);
     if (override?.hidden) continue;
-    const customPhoto = override?.photo && `${showcaseEndpoint}?image=${encodeURIComponent(override.photo)}`;
+    const media = cardMediaUrl(showcaseEndpoint, override?.photo);
+    const customVideo = isCardVideoKey(override?.photo) ? media : undefined;
+    const customPhoto = customVideo ? undefined : media;
     const videoPhoto = card.videoId && academyVideoUrl(card.videoId, "poster");
     const poster = [customPhoto, videoPhoto, card.image].find(photo => photo && !failedPhotos.has(photo));
     const videoId = card.videoId ?? savedById.get(card.workId)?.videoId;
-    const videoUrl = videoId ? academyVideoUrl(videoId, "video") : card.videoUrl;
-    if (poster) visible.push({ ...card, customTitle: override?.title, poster, videoUrl });
+    const videoUrl = customVideo ?? (videoId ? academyVideoUrl(videoId, "video") : card.videoUrl);
+    if (poster || customVideo) visible.push({ ...card, customTitle: override?.title, poster, videoUrl, customVideo });
   }
 
   const photos = visible.filter(card => photoCardIds.has(card.id));
@@ -80,7 +83,9 @@ export function createHomeAcademyShowcase({ useEffect, useRef, useState }, jsx, 
     const titleInput = useRef(null);
     const fileInput = useRef(null);
     const link = useRef(null);
-    useEffect(() => bindCardVideoPreview(link.current, link.current.firstElementChild, card.videoUrl, language), [card.videoUrl, language]);
+    const clip = preview ? preview.video : card.customVideo;
+    const playback = clip ?? card.videoUrl;
+    useEffect(() => bindCardVideoPreview(link.current, link.current.firstElementChild, playback, language), [playback, language]);
 
     useEffect(() => {
       if (!photo) {
@@ -88,7 +93,7 @@ export function createHomeAcademyShowcase({ useEffect, useRef, useState }, jsx, 
         return;
       }
       const url = URL.createObjectURL(photo);
-      setPreview(url);
+      setPreview(isCardVideo(photo) ? { video: url } : { image: url });
       return () => URL.revokeObjectURL(url);
     }, [photo]);
 
@@ -106,13 +111,10 @@ export function createHomeAcademyShowcase({ useEffect, useRef, useState }, jsx, 
       const saved = await change("save", card.id, async data => {
         if (changedTitle) data.set("title", titleDraft.trim());
         if (!photo) return true;
-        const prepared = await prepareStudioPhoto(photo, showcasePhotoLimit, 1600).catch(() => null);
-        if (!prepared) {
-          setError("사진을 열 수 없습니다. 다른 사진을 선택해 주세요.");
+        return addCardMedia(data, photo, showcasePhotoLimit).then(() => true).catch(() => {
+          setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
           return false;
-        }
-        data.set("photo", prepared.blob, "academy-showcase-photo");
-        return true;
+        });
       });
       if (saved) {
         setTitleDraft(null);
@@ -125,18 +127,18 @@ export function createHomeAcademyShowcase({ useEffect, useRef, useState }, jsx, 
       const selected = event.target.files[0];
       event.target.value = "";
       if (!selected) return;
-      if (!isPhotoUpload(selected)) {
-        setError("10MB 이하의 JPEG, PNG 또는 WebP 사진을 선택해 주세요.");
+      if (!isCardMedia(selected)) {
+        setError("JPEG, PNG, WebP(10MB 이하) 또는 MP4, WebM(4MB 이하)을 선택해 주세요.");
         return;
       }
       setError("");
       setPhoto(selected);
     }
 
-    const poster = preview ?? card.poster;
+    const poster = preview?.image ?? card.poster;
     const workLink = jsxs("a", { ref: link, className: "home-academy-work", href: destination, children: [
       jsx("div", { className: "home-academy-poster", "data-academy-card-media": "", children:
-        jsx("img", { src: poster, alt: "", loading: "lazy", decoding: "async", draggable: false,
+        clip ? jsx("video", { src: `${clip}#t=0.1`, muted: true, playsInline: true, preload: "metadata", "aria-hidden": true }) : jsx("img", { src: poster, alt: "", loading: "lazy", decoding: "async", draggable: false,
           style: card.position ? { objectPosition: card.position } : undefined,
           onError: () => {
             if (preview) {
@@ -152,22 +154,22 @@ export function createHomeAcademyShowcase({ useEffect, useRef, useState }, jsx, 
       ] }),
     ] });
     return jsxs("li", { children: [
-      card.videoUrl ? jsx("div", { className: "card-preview-shell", children: workLink }) : workLink,
+      playback ? jsx("div", { className: "card-preview-shell", children: workLink }) : workLink,
       admin && jsxs("form", { className: "home-academy-edit", "aria-label": translate("{title} 편집", { title }), onSubmit: save, children: [
         editing && jsxs("label", { children: [translate("제목"), jsx("input", { type: "text", ref: titleInput,
           required: true, maxLength: showcaseTitleLimit, value: titleDraft ?? title, disabled: !enabled,
           onChange: event => setTitleDraft(event.target.value),
         })] }),
-        jsx("input", { type: "file", ref: fileInput, accept: imageTypes.join(","), hidden: true, onChange: selectPhoto }),
+        jsx("input", { type: "file", ref: fileInput, accept: cardMediaAccept, hidden: true, onChange: selectPhoto }),
         jsxs("div", { className: "home-academy-edit-buttons", children: [
           jsx("button", { type: "button", disabled: !enabled, "aria-expanded": editing, onClick: () => setEditing(!editing), children: translate("바꾸기") }),
-          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: translate("사진올리기") }),
+          jsx("button", { type: "button", disabled: !enabled, onClick: () => fileInput.current.click(), children: cardMediaText(language, "이미지 또는 영상 올리기") }),
           jsx("button", { type: "submit", disabled: !canSave, children: translate("저장") }),
           jsx("button", { type: "button", disabled: !enabled, onClick: () => {
             if (window.confirm(translate("홈 전시에서 {title} 카드를 삭제할까요?", { title }))) void change("delete", card.id);
           }, children: translate("삭제") }),
         ] }),
-        error && jsx("p", { role: "alert", children: translate(error) }),
+        error && jsx("p", { role: "alert", children: cardMediaText(language, translate(error)) }),
       ] }),
     ] });
   }

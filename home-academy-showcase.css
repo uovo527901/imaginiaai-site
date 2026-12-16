@@ -55,7 +55,7 @@
   background: #262d43;
 }
 
-.home-academy-poster img {
+.home-academy-poster :is(img, video) {
   display: block;
   width: 100%;
   height: 100%;

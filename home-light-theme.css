@@ -65,8 +65,9 @@ html[data-home-theme="light"] .home-create-screen {
 
 html[data-home-theme="light"] .home-create-composer { --create-composer-line: #968f86; }
 
-html[data-home-theme="light"] :is(.home-landing-intro h1, .home-create-settings > *) { color: var(--text); }
-html[data-home-theme="light"] :is(.home-landing-intro p, .home-create-submit span) { color: var(--muted); }
+html[data-home-theme="light"] .home-create-settings > * { color: var(--text); }
+html[data-home-theme="light"] .home-landing-intro p { color: #565d68; }
+html[data-home-theme="light"] .home-create-submit span { color: var(--muted); }
 
 html[data-home-theme="light"] .home-landing-cards > li { background: var(--bg); }
 html[data-home-theme="light"] :is(.home-create-settings > *, .home-sample-card-editor :is(input, button)) { background: var(--surface); }
