@@ -2,6 +2,7 @@ import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
 import { createVoicePrompt, finishPromptInput, translateKoreanPrompt } from "./kling/prompt-voice.mjs";
 import { studioUpload } from "./studio-workspace.mjs";
+import { requireGenerationAdmin } from "./admin-session.mjs";
 
 const copy = copyCatalog(`
 이미지 만들기|Make image|画像を作る|制作图片|Créer une image
@@ -178,12 +179,8 @@ export function createSeedreamControls(React, jsx, jsxs) {
     }
 
     async function generate(retry = false) {
-      if (operation.current || !admin) return;
-      const recording = retry ? undefined : finishPromptInput(promptId);
-      if (!retry && !recording && (!prompt.trim() || prompt.trim().length > 1500)) {
-        setError("prompt");
-        return;
-      }
+      if (operation.current) return;
+      if (!admin) { setError("access"); return; }
       const controller = new AbortController();
       const { signal } = controller;
       operation.current = controller;
@@ -192,6 +189,8 @@ export function createSeedreamControls(React, jsx, jsxs) {
       setCanRetry(false);
       try {
         if (!retry) {
+          await requireGenerationAdmin(AbortSignal.any([signal, AbortSignal.timeout(10_000)]));
+          const recording = finishPromptInput(promptId);
           const description = ((await recording) ?? prompt).trim();
           if (!description || description.length > 1500) throw fail("prompt");
           job.current = null;
@@ -206,7 +205,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
         job.current = null;
       } catch (failure) {
         if (!signal.aborted) {
-          if (failure.code !== "voice") setError(failure.code || "generate");
+          if (failure.code !== "voice") setError(failure.code === "admin" ? "access" : failure.code || "generate");
           setCanRetry(!!job.current && ["status", "provider", "access"].includes(failure.code));
         }
       } finally {
@@ -266,9 +265,9 @@ export function createSeedreamControls(React, jsx, jsxs) {
                 }, value)) }),
               ] }),
             ] }),
-            jsx("button", { type: "submit", disabled: busy || !admin, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text("이미지 만들기") }),
+            jsx("button", { type: "submit", disabled: busy, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text("이미지 만들기") }),
           ] }),
-          !admin && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages.access) }),
+          !admin && error !== "access" && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages.access) }),
           jsx("p", { role: "status", className: "mt-2 text-sm text-[#C9D7EA]", children: text(status) }),
           error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages[error] || errorMessages.generate) }),
           canRetry && jsx("button", { type: "button", disabled: busy || !admin, onClick: () => void generate(true), className: `${actionClass} mt-2`, children: text("상태 다시 확인") }),

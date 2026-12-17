@@ -8,6 +8,7 @@ import { landscapeSample } from "./landscape-sample.mjs";
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { studioCopy, studioPath, studioUpload, studioVideoTabs } from "./studio-workspace.mjs";
 import { accessMessage, canGenerateVideo, extendedVideoPolling, imageTypes, isPhotoUpload, loadVideoAccess, prepareStudioPhoto, queueStudioVideo, videoErrorMessage, waitForVideo } from "./video-studio.mjs";
+import { adminGenerationMessage, requireGenerationAdmin } from "./admin-session.mjs";
 
 const [, landscapeVideo, landscapeTitle] = landscapeSample;
 const homePreviewSamples = [
@@ -168,7 +169,8 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const credits = model?.credits * (extended ? homeVideoParts.length : 1);
     const busy = submitting || video.busy;
     const magiAvailable = magiAccess?.models?.includes(magiModel);
-    const canSubmit = !!prompt.trim() && !busy && (isMagi ? !!photo && magiAvailable && canGenerateVideo(magiAccess) : video.canGenerate);
+    const needsLogin = (isMagi ? magiAccess?.admin : video.admin) === false;
+    const canSubmit = !!prompt.trim() && !busy && (isMagi ? !!photo && (needsLogin || magiAvailable && canGenerateVideo(magiAccess)) : needsLogin || video.canGenerate);
     const status = isMagi ? video.text(magiStatus || (magiAccess?.available && !magiAvailable ? text("이 모델은 현재 사용할 수 없습니다.") : accessMessage(magiAccess)), { count: magiAccess?.remaining }) : video.status || video.accessMessage;
     const generationError = error ? video.text(error) : !isMagi && video.error;
     const visibleError = generationError !== video.text("이 모델은 유료 전용입니다.") && generationError;
@@ -230,9 +232,11 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     async function submit(event) {
       event.preventDefault();
       if (!canSubmit) return;
+      if (needsLogin) { setError(adminGenerationMessage); return; }
       setError("");
       setSubmitting(true);
       try {
+        if (isMagi) await requireGenerationAdmin();
         const source = photo && await prepareStudioPhoto(photo);
         if (!isMagi) {
           await video.generate(prompt.trim(), source && { file: source.blob, name: photo.name }, duration, resolution);

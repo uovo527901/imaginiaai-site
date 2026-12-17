@@ -118,7 +118,8 @@ export function createNanoBananaCard(React, jsx, jsxs) {
     React.useEffect(() => () => active.current?.abort(), []);
 
     async function generate(job = "") {
-      if (!admin || active.current || handingOff) return;
+      if (active.current || handingOff) return;
+      if (!admin) { setError("access"); return; }
       const trimmed = prompt.trim();
       if (!job && trimmed.length < 3) { setError("input"); return; }
       if (!job && mode === "edit" && !isPhotoUpload(reference)) { setError("image"); return; }
@@ -208,10 +209,10 @@ export function createNanoBananaCard(React, jsx, jsxs) {
             className: "mt-1 block w-full rounded-xl border border-white/15 bg-black/30 p-3 text-white",
           })] }),
           studio ? jsxs("div", { className: "tool-studio-settings tool-studio-image-settings", children: [studio.modelField, resolutionField] }) : resolutionField,
-          jsx("button", { type: "submit", disabled: !admin || busy || handingOff, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text(mode === "edit" ? "이미지 고치기" : "이미지 만들기") }),
+          jsx("button", { type: "submit", disabled: busy || handingOff, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text(mode === "edit" ? "이미지 고치기" : "이미지 만들기") }),
         ] }),
       ] }),
-      !admin && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages.access) }),
+      !admin && error !== "access" && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages.access) }),
       jsx("p", { role: "status", className: "mt-2 text-sm text-[#C9D7EA]", children: text(handingOff ? "이미지를 보내는 중…" : status) }),
       error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages[error] || errorMessages.generate) }),
       retryJob && jsx("button", { type: "button", disabled: busy || !admin, onClick: () => void generate(retryJob), className: `${actionClass} mt-2`, children: text("상태 다시 확인") }),

@@ -131,7 +131,8 @@ export function createHappyWanCard(React, jsx, jsxs) {
     }, [nanoBananaImage]);
 
     async function generate(job) {
-      if (!admin || active.current) return;
+      if (active.current) return;
+      if (!admin) { setError("access"); return; }
       const controller = new AbortController();
       const { signal } = controller;
       active.current = controller;
@@ -278,10 +279,10 @@ export function createHappyWanCard(React, jsx, jsxs) {
           happyWanUsesVideo(mode) && jsx("p", { className: "text-xs text-[#9AAFC8]", children: text(mode === "edit-video"
             ? "편집 결과는 원본 영상 길이와 화면 비율을 따릅니다."
             : "연장 길이는 새로 생성되는 구간의 길이입니다. 결과에 원본 영상은 포함되지 않습니다.") }),
-          jsx("button", { type: "submit", disabled: !admin || busy, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text("영상 만들기") }),
+          jsx("button", { type: "submit", disabled: busy, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text("영상 만들기") }),
         ] }),
       ] }),
-      !admin && !embedded && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(messages.access) }),
+      !admin && !embedded && error !== "access" && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(messages.access) }),
       status && jsx("p", { role: "status", className: "mt-2 text-sm text-[#9AAFC8]", children: text(status) }),
       error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text((embedded && error === "access" ? null : messages[error]) || messages.generate) }),
       retryJob && jsx("button", { type: "button", disabled: !admin || busy, className: `${actionClass} mt-2`, onClick: () => void generate(retryJob), children: text("상태 다시 확인") }),

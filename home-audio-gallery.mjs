@@ -2,6 +2,8 @@ import { audioVoices, voicesById } from "./home-audio-voices.mjs";
 import { renderSound, renderVoice, waveBlob } from "./home-audio-dsp.mjs";
 import { communitySoundCards, createAudioArt, soundCards } from "./home-audio-art.mjs";
 import { audioCardNameLimit, audioCategories, matchesAudioCard, parseCommunityCard } from "./home-audio-catalog.mjs";
+import { adminGenerationMessage } from "./admin-session.mjs";
+import { videoText } from "./video-studio.mjs";
 
 export async function readSpeechBlob(url, signal) {
   const response = await fetch(url, { credentials: "omit", signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
@@ -179,7 +181,7 @@ export function createAudioGallery(React, jsx, jsxs) {
       } catch (error) {
         if (task.current !== active) return;
         stop();
-        setError(error.message === "rate" ? "rate" : "playback");
+        setError(["admin", "rate"].includes(error.message) ? error.message : "playback");
       }
     }
 
@@ -310,7 +312,8 @@ export function createAudioGallery(React, jsx, jsxs) {
         jsx("button", { type: "button", "aria-pressed": category?.type === type && category.tag === tag,
           onClick: () => chooseCategory(type, tag), children: tag }, tag)) }),
     ] });
-    const notice = error === "rate" ? (inKorean ? "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." : "Too many requests. Try again shortly.")
+    const notice = error === "admin" ? videoText(language, adminGenerationMessage)
+      : error === "rate" ? (inKorean ? "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요." : "Too many requests. Try again shortly.")
       : error === "download" ? (inKorean ? "효과음을 다운로드하지 못했습니다." : "Could not download the sound.")
         : inKorean ? "미리듣기를 재생하지 못했습니다. 다시 시도해 주세요." : "Could not play the preview. Please try again.";
     const saveNotice = saveError === "limit" ? (inKorean ? "이 브라우저에 저장할 수 있는 카드 수를 모두 사용했습니다." : "This browser has reached its saved card limit.")

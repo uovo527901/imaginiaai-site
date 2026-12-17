@@ -9,10 +9,10 @@ import { setupStudioPrevis } from "./previs-page.mjs";
 import { mountBlenderUploads } from "./blender-uploads.mjs";
 import { setupPromptTranslation } from "./prompt-translation.mjs";
 import { setupPromptVoice } from "./prompt-voice.mjs";
+import { adminGenerationMessage, requireGenerationAdmin } from "../admin-session.mjs";
 
 const studioText = copyCatalog(`
-무료 3회 가능|3 free attempts|無料で3回まで|可免费使用 3 次|3 essais gratuits
-무료 3회 가능, 1 크레딧|3 free attempts, 1 credit|無料で3回まで、1クレジット|可免费使用 3 次，1 积分|3 essais gratuits, 1 crédit
+관리자 전용|Admins only|管理者専用|仅限管理员|Réservé aux administrateurs
 모델 정보|Model details|モデル情報|模型详情|Détails des modèles
 선택됨|Selected|選択済み|已选择|Sélectionné
 지금 선택한 모델: {model}|Currently selected model: {model}|選択中のモデル: {model}|当前所选模型：{model}|Modèle sélectionné : {model}
@@ -187,7 +187,7 @@ const modelButtons = studioVideoModels.map(option => {
   description.textContent = translate(option.description);
   cost.className = "model-cost";
   cost.textContent = translate("{count} 크레딧", { count: option.credits });
-  availability.textContent = translate(option.id === magiModel ? "무료 3회 가능" : "유료 전용");
+  availability.textContent = translate("관리자 전용");
   checkmark.className = "model-check";
   checkmark.setAttribute("aria-hidden", "true");
   checkmark.textContent = "✓";
@@ -214,7 +214,7 @@ function updateControls() {
   const isMagi = option?.id === magiModel;
   const paid = !!option && !isMagi;
   const paidMessage = "이 모델은 유료 전용입니다.";
-  const needsLogin = paid && access?.admin === false;
+  const needsLogin = access?.admin === false;
   const unavailable = !!option && access?.available && !access.models.includes(option.id);
   const manualSelection = selection !== "auto" && option;
   autoModel.setAttribute("aria-pressed", String(selection === "auto"));
@@ -230,7 +230,7 @@ function updateControls() {
   }
   const help = manualSelection ? translate("얼굴 유지 프롬프트 자동 적용") : isMagi ? presetText(option) : translate("{count}초 · 무음 · 얼굴 유지 프롬프트 자동 적용", { count: selectedDuration() });
   promptHelp.lastChild.data = ` · ${help}`;
-  const estimate = isMagi ? translate("무료 3회 가능, 1 크레딧") : paid
+  const estimate = isMagi ? translate("{count} 크레딧", { count: option.credits }) : paid
     ? [!needsLogin && translate(paidMessage), translate("이 모델은 {count} 크레딧이 필요해요.", { count: option.credits })].filter(Boolean).join(" ")
     : "";
   if (creditEstimate.textContent !== estimate) creditEstimate.textContent = estimate;
@@ -238,13 +238,13 @@ function updateControls() {
   updatePreviewModel(option);
   byId("model-select").disabled = busy;
   inputs.disabled = busy;
-  submit.disabled = busy || !selectedPhoto || !canGenerate(option);
+  submit.disabled = busy || !selectedPhoto || (!needsLogin && !canGenerate(option));
   blenderUploads.update(!submit.disabled);
   previsButton.disabled = busy || !selectedPhoto || !!previsRequest;
   previsGenerate.disabled = !previsClip || previsClip.exporting || submit.disabled;
   previsExport.disabled = !previsClip || previsClip.exporting || busy;
   byId("admin-link").hidden = !needsLogin;
-  byId("connection").textContent = translate(needsLogin ? paidMessage : unavailable ? "현재 이용 불가" : accessMessage(access), { count: access?.remaining });
+  byId("connection").textContent = translate(unavailable ? "현재 이용 불가" : accessMessage(access), { count: access?.remaining });
   retryAccess.hidden = needsLogin || !(unavailable || access?.error || access?.available === false);
   check.hidden = busy || !jobId;
 }
@@ -475,9 +475,10 @@ async function run(create, referenceClip, blenderReference) {
   if (busy) return;
   const cameraPreset = (referenceClip ? cameraControls.selected() : cameraControls.preset())?.id;
   busy = true;
-  if (!referenceClip) clearPrevis();
   updateControls();
   try {
+    if (create) await requireGenerationAdmin();
+    if (!referenceClip) clearPrevis();
     if (create) {
       const dictatedPrompt = await (pendingPromptTranslation() ?? promptVoice.stop());
       const option = selectedOption();
@@ -561,7 +562,12 @@ async function run(create, referenceClip, blenderReference) {
 
 form.addEventListener("submit", event => {
   event.preventDefault();
-  if (busy || !selectedPhoto || !canGenerate(selectedOption())) return;
+  if (busy || !selectedPhoto) return;
+  if (access?.admin === false) {
+    report(adminGenerationMessage, true);
+    return;
+  }
+  if (!canGenerate(selectedOption())) return;
   if (event.submitter === blenderUploads.button) {
     const clip = blenderUploads.clip();
     const camera = cameraControls.blenderGuide();

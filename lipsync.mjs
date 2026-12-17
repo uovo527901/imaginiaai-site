@@ -3,6 +3,7 @@ import { officialVoices, standardVoices } from "./home-audio-voices.mjs";
 import { homeSampleVideoLimit, isLipsyncCardId, isLipsyncExampleId, sampleMediaId } from "./home-lower-card-config.mjs";
 import { lipsyncExamples, lipsyncIdeas, lipsyncSamples, lipsyncTools } from "./lipsync-catalog.mjs";
 import { prepareLipsyncAudio, requestLipsyncSpeech, submitLipsync, uploadLipsyncMedia, waitForLipsync } from "./lipsync-client.mjs";
+import { requireGenerationAdmin } from "./admin-session.mjs";
 import { lipsyncModelLabel, lipsyncResolutions, maxLipsyncAudioSeconds, planLipsync } from "./lipsync-models.mjs";
 
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -211,8 +212,8 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
       setPreviewing(true); setAudioError(""); setSpeechPreview(null); setSpeechDuration(null);
       try {
         setSpeechPreview(await requestLipsyncSpeech(speech.trim(), voice, signal));
-      } catch {
-        if (!controller.signal.aborted) setAudioError("목소리 미리 듣기를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      } catch (error) {
+        if (!controller.signal.aborted) setAudioError(error.code === "admin" ? error.message : "목소리 미리 듣기를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
       } finally {
         if (ttsRequest.current === controller) { ttsRequest.current = null; setPreviewing(false); }
       }
@@ -286,8 +287,9 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
       generation.current = controller;
       const { signal } = controller;
       const time = Date.now();
-      setNow(time); setStarted(time); setResult(null); setJob(null); setDownloadError(false);
       try {
+        await requireGenerationAdmin(AbortSignal.any([signal, AbortSignal.timeout(10_000)]));
+        setNow(time); setStarted(time); setResult(null); setJob(null); setDownloadError(false);
         let sound = prepared;
         if (!sound) {
           let file = audioSelection;
