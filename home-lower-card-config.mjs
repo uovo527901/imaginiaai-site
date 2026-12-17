@@ -26,7 +26,9 @@ export const homeSampleVideoPartBytes = 4_000_000;
 export const homeSampleVideoPath = "/home-sample-video/";
 export const isHomeSampleVideoKey = key => typeof key === "string" && /^home-sample-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(mp4|webm)$/.test(key);
 export const isHomePreviewSampleId = id => typeof id === "string" && /^sample:home:[1-9]\d{0,14}(?:-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/.test(id);
-export const isSampleMediaId = id => isHomePreviewSampleId(id) || typeof id === "string" && /^sample:(?:home:main|(?:image-to-video|reference-to-video|text-to-video|ai-image|image-editor|video-editor|ai-avatar|ai-music|text-to-speech|ai-ads):(?:main|[1-5]))$/.test(id);
+export const isLipsyncExampleId = id => typeof id === "string" && /^sample:ai-lipsync:example-(?:1[01]|[1-9])$/.test(id);
+export const isLipsyncCardId = id => typeof id === "string" && (/^sample:ai-lipsync:(?:1[0-8]|[1-9])$/.test(id) || isLipsyncExampleId(id));
+export const isSampleMediaId = id => isHomePreviewSampleId(id) || isLipsyncCardId(id) || typeof id === "string" && /^sample:(?:home:main|(?:image-to-video|reference-to-video|text-to-video|ai-image|image-editor|video-editor|ai-avatar|ai-music|text-to-speech|ai-ads):(?:main|[1-5]))$/.test(id);
 export const lowerCardAllowsVideo = id => isHomeToolCardId(id) || isSampleMediaId(id) || (typeof id === "string" && /^gallery:/i.test(id));
 
 export function isLowerCardId(id) {

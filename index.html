@@ -3470,6 +3470,15 @@ a{
   <link rel="stylesheet" href="/compact-type.css">
   <script>
     document.documentElement.dataset.homeTheme = /(?:^|;\s*)toast_home_theme=light(?:;|$)/.test(document.cookie) ? "light" : "dark";
+    if (/^\/studio\/ai-lipsync\/?$/.test(location.pathname)) {
+      document.documentElement.dataset.lipsyncPage = "";
+      document.title = "AI Lipsync | TOAST AI";
+      const style = document.createElement("link");
+      style.rel = "stylesheet";
+      style.href = "/lipsync.css";
+      style.setAttribute("blocking", "render");
+      document.head.append(style);
+    }
     if (location.pathname === "/") {
       document.documentElement.setAttribute("data-home-page", "");
       const homeStyles = document.createElement("link");
@@ -3607,6 +3616,7 @@ const {HomeLanding,HomeCreate,HomeToolLinks,HomeSampleCards}=createHomeScreens(Y
 const HomePricing=createHomePricing(Y,t,u);
 const VoicePrompt=createVoicePrompt(Y,t,u);
 const StudioWorkspace=createStudioWorkspace(Y,t,u);
+const Lipsync=initialStudioTool==="ai-lipsync"?(await import("/lipsync.mjs")).createLipsync(Y,t,u):null;
 const {MediaPanel:StudioMediaPanel}=createHomeMediaTools(Y,t,u);
 const seedreamMode="이미지 만들기";
 const homeNavIcons={
@@ -3742,7 +3752,7 @@ const placeHomeSidebar=panel=>homeStudioLayout&&!studioTool
   ? homeWorkspaceSidebar&&Y5().createPortal(panel,homeWorkspaceSidebar)
   : panel;
 const homeBrand=()=>t("a",{href:homeLanguageUrl("/",homeLanguage,nativeHomeLanguage),className:"home-navbar-brand",translate:"no",children:
-  t("img",{src:homeTheme==="light"&&!studioTool?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})});
+  t("img",{src:homeTheme==="light"&&(!studioTool||studioTool==="ai-lipsync")?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})});
 Y.useEffect(()=>{
   if(!mobileDeepL){setMobileMenuOpen(false);setDeepLOpen(false);return}
   if(mobileMenuOpen)mobileMenuPanelRef.current?.querySelector("a")?.focus({preventScroll:true});
@@ -4176,7 +4186,9 @@ function renderWorkspace(){
   let controls;
   let feedback;
 
-  if(mediaType){
+  if(studioTool==="ai-lipsync"){
+    controls=t(Lipsync,{cardMedia:lowerCards});
+  }else if(mediaType){
     controls=t(StudioMediaPanel,{type:mediaType,open:true,language:pageLanguage,studio:mediaType==="avatar"?{}:studioFields});
   }else if(studioTool==="ai-image"||studioTool==="image-editor"){
     const editing=studioTool==="image-editor";

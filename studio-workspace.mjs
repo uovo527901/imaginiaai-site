@@ -54,12 +54,14 @@ const tools = {
   "image-editor": ["AI 이미지 에디터", "editImage"],
   "video-editor": ["AI 비디오 에디터", "editVideo", "Video to Video"],
   "ai-avatar": ["AI 아바타", "avatar"],
+  "ai-lipsync": ["AI Lipsync", "lipsync"],
   "ai-music": ["AI 음악", "music"],
   "text-to-speech": ["텍스트 음성 변환", "speech"],
   "ai-ads": ["AI 광고", "ads", "Image to Video"],
 };
 
 const icons = {
+  lipsync: "M3 12s4-5 7-4l2 1 2-1c3-1 7 4 7 4s-4 5-9 5-9-5-9-5Zm0 0h18",
   spark: "m12 2 2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z M19 2v4m-2-2h4",
   explore: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   imageVideo: "M3 5h18v14H3z M9 8l6 4-6 4z",
@@ -155,6 +157,7 @@ export function studioUpload(jsx, jsxs, language, input, { video = false, filena
 
 export function createStudioWorkspace(React, jsx, jsxs) {
   return function StudioWorkspace({ tool, language, linkFor, sections, children, feedback, cardMedia, activeModel }) {
+    const lipsync = tool === "ai-lipsync";
     const text = (label, values) => copy(language, label, values);
     const [title] = tools[tool];
     const samples = imageSamples[tool]?.map(name => [`/academy/media/${name}.webp`, null, ""]) ?? videoSamples;
@@ -209,7 +212,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
           ...categoryLinks.map(([label, icon, href]) => jsxs("a", { href: linkFor(href), className: "tool-studio-category", children: [studioIcon(jsx, icon),
             jsx("span", { className: "tool-studio-nav-label", children: text(label) }),
           ] }, label)),
-          ...Object.entries(tools).map(([id, [label, icon]]) => jsxs("a", { href: linkFor(studioPath(id)), "aria-current": id === tool ? "page" : undefined, children: [studioIcon(jsx, icon),
+          ...Object.entries(tools).filter(([id]) => id !== "ai-lipsync" || lipsync).map(([id, [label, icon]]) => jsxs("a", { href: linkFor(studioPath(id)), "aria-current": id === tool ? "page" : undefined, children: [studioIcon(jsx, icon),
             jsx("span", { className: "tool-studio-nav-label", children: text(label) }),
             id === "ai-music" && jsx("small", { children: text("신규") }),
           ] }, id)),
@@ -223,7 +226,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
         }),
         jsxs("a", { className: "tool-studio-agent", href: linkFor("/#create"), children: [studioIcon(jsx, "spark"), text("Agent로 만들기")] }),
       ] }) }),
-      jsx("div", { className: "tool-studio-main", children: jsxs("div", { className: "matched-workspace", children: [
+      jsx("div", { className: "tool-studio-main", children: lipsync ? children : jsxs("div", { className: "matched-workspace", children: [
       jsxs("section", { className: "tool-studio-controls matched-workspace-controls", "data-docked": feedback ? "" : undefined,
         "aria-labelledby": "tool-studio-title", children: [
         jsx("h1", { id: "tool-studio-title", children: text(title) }),

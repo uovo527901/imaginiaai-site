@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/netlify-db";
 import { homeCardOverrides } from "../../db/schema";
-import { homeMainSampleId, homeSampleVideoPath, isHomePreviewSampleId, isHomeSampleVideoKey, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoPath, isHomePreviewSampleId, isHomeSampleVideoKey, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
 import { writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
 import { hasAdminSession } from "./gallery.mjs";
@@ -34,7 +34,7 @@ export default async function homeLowerCards(request: Request) {
     if (url.searchParams.has("sample-video")) {
       const id = url.searchParams.get("id") ?? homeMainSampleId;
       const mainSample = id === homeMainSampleId;
-      if (!mainSample && !isHomePreviewSampleId(id)) return json({ error: "Invalid card" }, 400);
+      if (!mainSample && !isHomePreviewSampleId(id) && !isLipsyncCardId(id)) return json({ error: "Invalid card" }, 400);
       return await writeHomeSampleVideo(request, url.searchParams, json, async (photo: string) => {
         const fields = { photo, hidden: false, label: null };
         const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
@@ -86,6 +86,7 @@ export default async function homeLowerCards(request: Request) {
 
     let photoKey: string | undefined;
     if (photo !== null) {
+      if (isLipsyncExampleId(id) && (!(photo instanceof File) || !["video/mp4", "video/webm"].includes(photo.type))) return json({ error: "Expected video" }, 400);
       const uploaded = await uploadCardMedia(photos, photo, lowerCardPhotoLimit, lowerCardAllowsVideo(id));
       if (!uploaded.key) return json({ error: uploaded.error }, uploaded.status);
       photoKey = uploaded.key;
