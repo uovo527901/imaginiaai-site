@@ -97,6 +97,18 @@ export default async function actions(request, context) {
       return success({ users });
     }
 
+    if (action === "lipsync.generate" || action === "lipsync.status") {
+      if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
+        return failure(415, "올바른 JSON 요청을 보내 주세요.");
+      }
+      if (request.headers.has("origin") && request.headers.get("origin") !== new URL(request.url).origin) {
+        return failure(403, "같은 사이트에서 다시 요청해 주세요.");
+      }
+      const { lipsyncAction } = await import("../lib/lipsync-generation.mjs");
+      const { status, body } = await lipsyncAction(action, args, new URL(request.url).origin);
+      return json(status, body);
+    }
+
     if (["video.access", "video.generate", "video.tool.generate", "video.status"].includes(action)) {
       if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
         return failure(415, "올바른 JSON 요청을 보내 주세요.");

@@ -65,6 +65,7 @@ const categories = [
   ["audio", "AI 오디오", "M4 10v4m4-7v10m4-13v16m4-13v10m4-7v4"],
   ["music", "AI 음악", "M9 17V6l11-2v11 M9 17a3 2 0 1 1-6 0 3 2 0 1 1 6 0 M20 15a3 2 0 1 1-6 0 3 2 0 1 1 6 0"],
   ["avatar", "AI 아바타", "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1"],
+  ["lipsync", "AI Lipsync", "M3 12s4-5 7-4l2 1 2-1c3-1 7 4 7 4s-4 5-9 5-9-5-9-5Zm0 0h18"],
   ["model", "3D 모델", "M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"],
 ];
 const nanoBananaModel = "nano-banana-3";
@@ -191,7 +192,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     }, [isMagi, imageStudio.admin]);
 
     function navigateCategories(event) {
-      const index = categories.findIndex(([type]) => type === category);
+      const index = categories.findIndex(([type]) => type === (event.target.id === "home-create-tab-lipsync" ? "lipsync" : category));
       const last = categories.length - 1;
       const previous = (index + last) % (last + 1);
       const following = (index + 1) % (last + 1);
@@ -199,7 +200,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
       if (nextIndex === undefined) return;
       event.preventDefault();
       const [next] = categories[nextIndex];
-      setCategory(next);
+      if (next !== "lipsync") setCategory(next);
       event.currentTarget.querySelector(`#home-create-tab-${next}`).focus();
     }
 
@@ -259,7 +260,9 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     });
     const categoryTabs = jsx("div", { ref: tabs, className: "home-create-tabs", role: "tablist", "aria-label": text("생성 유형"),
       "aria-orientation": studioLayout ? "vertical" : undefined, onKeyDown: navigateCategories,
-      children: categories.map(([type, label, path]) => jsxs("button", { id: `home-create-tab-${type}`, type: "button", role: "tab", tabIndex: category === type ? 0 : -1,
+      children: categories.map(([type, label, path]) => type === "lipsync" ? jsxs("button", {
+        id: "home-create-tab-lipsync", type: "button", onClick: () => location.assign(hrefFor(studioPath("ai-lipsync"))), children: [icon(path), label],
+      }, type) : jsxs("button", { id: `home-create-tab-${type}`, type: "button", role: "tab", tabIndex: category === type ? 0 : -1,
         "aria-selected": category === type, "aria-controls": `home-create-panel-${type}`,
         onClick: () => { setCategory(type); sidebar?.onPick(); }, children: [icon(path), text(label)],
       }, type)),
