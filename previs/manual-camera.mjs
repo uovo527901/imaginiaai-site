@@ -29,16 +29,50 @@ export function createManualCamera(position, head) {
     return { x: dot(offset, right) * scale, y: -dot(offset, up) * scale, depth };
   }
 
-  function projectMannequin(horizontal, vertical, groundDepth) {
-    const offset = subtract({ x: horizontal, y: vertical, z: groundDepth }, head);
-    return { x: dot(offset, right), y: -dot(offset, up), depth: dot(offset, forward) + distance };
+  function projectMannequin(anchor) {
+    const center = project(anchor.x, anchor.y, anchor.z);
+    const scale = focalLength / Math.max(minFaceDistance, center.depth);
+    return (horizontal, vertical, groundDepth) => {
+      const offset = subtract({ x: horizontal, y: vertical, z: groundDepth }, anchor);
+      return { x: center.x + dot(offset, right) * scale, y: center.y - dot(offset, up) * scale, depth: center.depth + dot(offset, forward) };
+    };
   }
 
   return {
-    forward, right, up, distance, project, projectMannequin,
+    position, forward, right, up, distance, project, projectMannequin,
     yaw: Math.atan2(forward.x, -forward.z) * 180 / Math.PI,
     magnification: focalLength / Math.max(minFaceDistance, distance),
   };
+}
+
+export function createSceneCamera({ actors, subject, yaw, height, distance, position }) {
+  const head = subject?.pose.head;
+  const offset = position && head && subtract(head, position);
+  const face = offset ? Math.hypot(offset.x, offset.y, offset.z) < .9 * cameraUnitsPerMeter : distance < .9;
+  const group = actors.length > 1 && !face;
+  const points = (group ? actors : subject ? [subject] : []).flatMap(({ person, pose }) => {
+    const extent = Math.max(80, Math.abs(pose.head.x - person.wx) + 30, Math.abs(pose.head.z - person.wz) + 30);
+    return [-extent, extent].flatMap(across => [-extent, extent].flatMap(depth => [person.wy, pose.head.y + 24].map(vertical => ({
+      x: person.wx + across, y: vertical, z: person.wz + depth,
+    }))));
+  });
+  const midpoint = axis => (Math.min(...points.map(point => point[axis])) + Math.max(...points.map(point => point[axis]))) / 2;
+  const target = face && head ? head : points.length ? { x: midpoint('x'), y: midpoint('y'), z: midpoint('z') } : { x: 0, y: 40, z: 0 };
+  if (position) return createManualCamera(position, group ? target : head ?? target);
+
+  if (subject && !group && !face && distance < 1.8) target.y = (target.y + subject.pose.head.y) / 2;
+  const radians = yaw * Math.PI / 180;
+  const cameraHeight = face && subject ? subject.pose.head.y + (height - 1.2) * cameraUnitsPerMeter : height * cameraUnitsPerMeter;
+  const orbit = radius => createManualCamera({ x: target.x + Math.sin(radians) * radius, y: cameraHeight, z: target.z + Math.cos(radians) * radius }, target);
+  let radius = distance * cameraUnitsPerMeter;
+  let camera = orbit(radius);
+  if (group || (!face && distance >= 1.8)) {
+    for (let step = 0; step < 12 && points.some(point => {
+      const projected = camera.project(point.x, point.y, point.z);
+      return projected.depth < minFaceDistance || Math.abs(projected.x) > 294 || Math.abs(projected.y) > 186;
+    }); step++) camera = orbit(radius *= 1.2);
+  }
+  return camera;
 }
 
 export function stageDragPoint(svg, event) {

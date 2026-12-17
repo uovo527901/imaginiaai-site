@@ -235,7 +235,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     useEffect(() => {
       const controller = new AbortController();
       setLoadState("loading");
-      fetch(lowerCardEndpoint, { signal: controller.signal }).then(async response => {
+      fetch(lowerCardEndpoint, { signal: controller.signal, credentials: "include" }).then(async response => {
         if (!response.ok) throw new Error();
         const { overrides } = await response.json();
         if (!controller.signal.aborted) {
@@ -327,7 +327,8 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       const override = overrides.get(id);
       const media = override?.hidden ? { title: override.title ?? title } : content(id, { title });
       const editor = admin && jsx(CardEditor, { id, title: media.title, text, language, enabled, change }, id);
-      return { ...media, id, video: !override && loadState === "ready" ? defaultVideo : media.video, editor };
+      const preloading = !override && Boolean(defaultVideo) && loadState === "loading";
+      return { ...media, id, preloading, video: !override && (preloading || loadState === "ready") ? defaultVideo : media.video, editor };
     }
 
     function feedbackFor(cards, showLoadError = true) {

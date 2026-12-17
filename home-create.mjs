@@ -125,12 +125,13 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const thumbnail = React.useRef(null);
     React.useEffect(() => {
       const card = thumbnail.current;
-      return bindCardVideoPreview(card, card, preview.video, language, { homeCard: true, inlineVideo: card.querySelector("video") });
+      return bindCardVideoPreview(card, card, preview.video, language, { homeCard: true, inlineVideo: card.querySelector("video"), backgroundPlayback: true });
     }, [preview.video, language]);
     return jsx("div", { className: "card-preview-shell", children: jsx("button", {
       ref: thumbnail, className: "home-preview-thumbnail", type: "button", "aria-label": preview.title,
       "aria-pressed": selected, disabled, onClick: onSelect,
-      children: preview.video ? jsx("video", { src: preview.video, muted: true, loop: true, playsInline: true, preload: "auto", "aria-hidden": true }, preview.video)
+      children: preview.video ? jsx("video", { src: preview.video, autoPlay: true, muted: true, loop: true, playsInline: true, preload: "auto", fetchpriority: "high",
+        style: preview.preloading ? { visibility: "hidden" } : undefined, "aria-hidden": true }, preview.video)
         : preview.photo ? jsx("img", { src: preview.photo, alt: "", loading: "lazy" }) : null,
     }) });
   }
@@ -418,7 +419,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
             jsxs("div", { ref: sampleFrameRef, className: "home-create-sample-frame matched-workspace-frame", "data-custom-sample": Boolean(photo || clip) || undefined, children: [
               photo ? jsx("img", { src: photo, alt: text("샘플 동영상"), onLoad: onReady, onError }, photo) : clip && jsx("video", {
                 ref: sampleVideoRef, src: clip, muted: sampleMuted,
-                autoPlay: true, loop: true, playsInline: true, preload: "auto",
+                autoPlay: true, loop: true, playsInline: true, preload: "auto", fetchpriority: "high",
                 "aria-labelledby": "home-create-sample-title", onLoadedMetadata: onReady, onError,
               }, clip),
               clip && jsx("button", { className: "card-preview-sound", type: "button",
@@ -436,7 +437,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
               label: text("샘플 동영상"), previous: text("이전 샘플"), next: text("다음 샘플"),
               renderArrow: direction => icon(direction < 0 ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6", 16),
               cards: previews.map(preview => jsxs("li", { children: [
-                jsx(HomePreviewThumbnail, { preview, language, selected: activePreview?.id === preview.id, disabled: Boolean(onReady) || !(preview.photo || preview.video || activePreview?.id === preview.id), onSelect: () => {
+                jsx(HomePreviewThumbnail, { preview, language, selected: activePreview?.id === preview.id, disabled: Boolean(onReady) || preview.preloading || !(preview.photo || preview.video || activePreview?.id === preview.id), onSelect: () => {
                     setSelectedPreview(activePreview?.id === preview.id ? null : { id: preview.id, baseSource });
                     sampleFrameRef.current?.scrollIntoView({ block: "nearest" });
                   },

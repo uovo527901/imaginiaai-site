@@ -7,7 +7,7 @@ const previewText = copyCatalog(`
 
 let stopActivePreview;
 
-export function bindCardVideoPreview(card, frame, source, language, { homeCard = false, inlineVideo } = {}) {
+export function bindCardVideoPreview(card, frame, source, language, { homeCard = false, inlineVideo, backgroundPlayback = false } = {}) {
   if (!frame || !source) return;
 
   const shell = card.parentElement;
@@ -54,7 +54,7 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
     stopActivePreview = undefined;
     observer.disconnect();
     playback = undefined;
-    video.pause();
+    if (!backgroundPlayback) video.pause();
     if (inlineVideo) {
       shell.removeAttribute('data-home-preview-playing');
     } else {
@@ -90,7 +90,9 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
       observer.observe(document.body, { childList: true, subtree: true });
       const poster = frame.querySelector('img');
       if (poster) video.style.objectPosition = getComputedStyle(poster).objectPosition;
-    } else if (video.muted === !withSound && !video.paused) return;
+    }
+    if (backgroundPlayback && !video.paused) shell.setAttribute('data-home-preview-playing', '');
+    if (video.muted === !withSound && !video.paused) return;
     play(withSound);
   }
 
@@ -141,6 +143,10 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
   }, { capture: true, signal });
 
   if (!inlineVideo) video.src = source;
+  if (backgroundPlayback) {
+    video.defaultMuted = true;
+    void video.play().catch(() => {});
+  }
 
   function dispose() {
     stop();
