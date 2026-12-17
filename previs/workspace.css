@@ -50,7 +50,7 @@
 .previs-console button:hover, .previs-console summary:hover { background: rgb(255 255 255 / 18%); }
 .previs-console button:disabled { opacity: .45; cursor: not-allowed; }
 .previs-console button[aria-pressed="true"], .previs-console .previs-accent { background: #ff8a3d; color: #0a0f1a; }
-.previs-console button:focus-visible, .previs-console input:focus-visible, .previs-console select:focus-visible, .previs-console summary:focus-visible { outline: 2px solid #ff8a3d; outline-offset: 1px; }
+.previs-console button:focus-visible, .previs-console input:focus-visible, .previs-console select:not(.previs-joint-select):focus-visible, .previs-console summary:focus-visible { outline: 2px solid #ff8a3d; outline-offset: 1px; }
 .previs-console details > summary { cursor: pointer; list-style: none; }
 .previs-console details > summary::-webkit-details-marker { display: none; }
 .previs-help { flex: 1 1 100%; color: #cbd5e1; padding: 4px 0; }
@@ -60,7 +60,7 @@
 .previs-error { color: #fca5a5; }
 .previs-sep { margin-left: 6px; }
 
-.previs-console select, .previs-console input:not([type="range"]) {
+.previs-console select:not(.previs-joint-select), .previs-console input:not([type="range"]) {
   min-height: 23px;
   border: 1px solid rgb(255 255 255 / 17%);
   border-radius: 5px;

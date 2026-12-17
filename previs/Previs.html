@@ -2041,7 +2041,7 @@ function na({label:e,value:n,onChange:t,onCommit:r,large:l}){let[u,i]=V.useState
         T("div",{className:"previs-row previs-rotation",children:[
           c("button",{onClick:()=>ae(open=>!open),"aria-expanded":Ne,children:"회전 "+(Ne?"▾":"▸")}),
           c("span",{className:"previs-meta",children:_i}),
-          Ne&&Xn==="person"&&W&&T("label",{className:"previs-axis",children:["관절",T("select",{value:rigJoint,onChange:event=>setRigSelection({personId:W.id,joint:event.currentTarget.value}),children:[c("option",{value:"",children:"인형 전체"}),mannequinJoints.map(([joint,label])=>c("option",{value:joint,children:label},joint))]})]}),
+          Ne&&Xn==="person"&&W&&T("label",{className:"flex min-w-0 items-center gap-2 text-[11px] font-bold text-slate-300",children:["관절",T("select",{value:rigJoint,onChange:event=>setRigSelection({personId:W.id,joint:event.currentTarget.value}),className:"previs-joint-select min-w-0 rounded-lg border border-white/15 bg-[#0A0F1A] px-2 py-1 text-xs text-white",children:[c("option",{value:"",children:"인형 전체"}),mannequinJoints.map(([joint,label])=>c("option",{value:joint,children:label},joint))]})]}),
           Ne&&["x","y","z"].map(axis=>c(na,{label:axis.toUpperCase(),value:Sn[axis],onChange:angle=>Jn(axis,angle),onCommit:()=>Jn(axis,Sn[axis],!0)},axis)),
           c("button",{onClick:c0,children:"초기화"})
         ]}),
