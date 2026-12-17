@@ -19,6 +19,14 @@ const copy = copyCatalog(`
 일본어|Japanese|日本語|日语|Japonais
 중국어|Chinese|中国語|中文|Chinois
 스페인어|Spanish|スペイン語|西班牙语|Espagnol
+감정|Emotion|感情|情感|Émotion
+자동|Auto|自動|自动|Auto
+기쁨|Happy|喜び|高兴|Joie
+슬픔|Sad|悲しみ|悲伤|Tristesse
+화남|Angry|怒り|愤怒|Colère
+속삭임|Whisper|ささやき|耳语|Chuchotement
+톤업|Tone up|トーンアップ|提高语调|Ton haut
+톤다운|Tone down|トーンダウン|降低语调|Ton bas
 사진 업로드|Upload photo|写真をアップロード|上传照片|Importer une photo
 스타일|Style|スタイル|风格|Style
 재즈|Jazz|ジャズ|爵士|Jazz
@@ -50,6 +58,8 @@ const photoError = "10MB 이하의 JPEG, PNG 또는 WebP 사진을 올려 주세
 const speechTextLimit = 2000;
 const speechLengthError = "텍스트는 2000자 이하로 입력해 주세요.";
 const typecastLanguages = [["KOR", "한국어"], ["ENG", "영어"], ["JPN", "일본어"], ["ZHO", "중국어"], ["SPA", "스페인어"]];
+const typecastEmotions = [["auto", "자동"], ["happy", "기쁨"], ["sad", "슬픔"], ["angry", "화남"],
+  ["whisper", "속삭임"], ["toneup", "톤업"], ["tonedown", "톤다운"]];
 const legacySpeechLanguages = [["ko", "한국어"], ["en", "영어"]];
 const musicStyles = [["jazz", "재즈"], ["pop", "팝"], ["hiphop", "힙합"], ["cinematic", "시네마틱"], ["piano", "잔잔한 피아노"]];
 const errors = {
@@ -75,10 +85,10 @@ async function post(path, input, signal) {
   return result;
 }
 
-async function generateSpeech(text, voiceId, language, signal) {
+async function generateSpeech(text, voiceId, language, signal, emotion) {
   const response = await fetch("/actions", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "tts.generate", args: { text, voice_id: voiceId, language } }),
+    body: JSON.stringify({ action: "tts.generate", args: { text, voice_id: voiceId, language, emotion } }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(55_000)]),
   });
   if (response.status === 429) throw new Error("rate");
@@ -133,6 +143,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const [voice, setVoice] = React.useState("");
     const [speechLanguage, setSpeechLanguage] = React.useState(language === "ko" ? "ko" : "en");
     const [selectedTypecastLanguage, setTypecastLanguage] = React.useState("");
+    const [speechEmotion, setSpeechEmotion] = React.useState("auto");
     const [speechVoices, setSpeechVoices] = React.useState([]);
     const [speechVoice, setSpeechVoice] = React.useState("");
     const [galleryVoiceStatus, setGalleryVoiceStatus] = React.useState("loading");
@@ -249,7 +260,8 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         const output = isMusic
           ? await generateQueuedMedia("/api/home-music", { prompt: description.trim(), style, duration: Number(duration) }, controller.signal)
           : usesTypecast
-            ? await generateSpeech(description, isSpeechStudio ? speechVoice : voice, typecastLanguage, controller.signal)
+            ? await generateSpeech(description, isSpeechStudio ? speechVoice : voice, typecastLanguage, controller.signal,
+              hasGallery ? speechEmotion : undefined)
             : isAudio
               ? await requestVoice(description.trim(), voice, speechLanguage, controller.signal)
               : await generateQueuedMedia("/api/home-avatar", { image: await avatarImage(photo), style }, controller.signal);
@@ -342,6 +354,10 @@ export function createHomeMediaTools(React, jsx, jsxs) {
             jsx("button", { type: "submit", className: "home-create-primary",
               disabled: busy || !canGenerate, children: text(busy ? "생성 중..." : "생성") }),
           ] }),
+          hasGallery && (usesTypecast || !voice) && jsx("div", { className: "home-media-speech-emotions", role: "group",
+            "aria-label": text("감정"), children: typecastEmotions.map(([id, label]) => jsx("button", { type: "button",
+              "aria-pressed": speechEmotion === id, onClick: () => setSpeechEmotion(id), children: text(label),
+            }, id)) }),
         ] }),
         jsx("span", { className: "sr-only", role: "status", children: busy ? text("생성 중...") : result ? resultLabel : "" }),
         (speechTooLong || error) && jsx("div", { className: "home-create-status", children: jsx("p", { role: "alert",

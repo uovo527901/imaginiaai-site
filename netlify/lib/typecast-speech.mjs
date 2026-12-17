@@ -1,5 +1,6 @@
 const model = "ssfm-v31";
 const languages = new Set(["KOR", "ENG", "JPN", "ZHO", "SPA"]);
+const emotions = new Set(["auto", "happy", "sad", "angry", "whisper", "toneup", "tonedown"]);
 const voiceLimit = 30;
 const cacheLifetime = 60 * 60 * 1000;
 const ageLabels = new Map([
@@ -98,12 +99,17 @@ async function getVoices(headers) {
   return refreshing;
 }
 
-async function isSmartEmotionError(response) {
+async function isEmotionError(response, emotion) {
   if (response.status !== 400) return false;
   const error = await response.json().catch(() => null);
   const details = [error?.error_code, error?.message, error?.detail];
   if (Array.isArray(error?.errors)) {
     for (const item of error.errors) details.push(item?.field, item?.message);
+  }
+  if (emotion !== "auto") {
+    const message = [...details, error?.error].filter(detail => typeof detail === "string").join(" ");
+    return /(?:^|[^a-z])emotion[\s_.-]*preset(?:$|[^a-z])/i.test(message) ||
+      /\b(?:emotion|preset)\b/i.test(message) && /\b(?:not (?:supported|available)|unsupported|unavailable)\b/i.test(message);
   }
   return details.some(detail => typeof detail === "string" &&
     /\b(?:smart[\s_-]*(?:emotion|prompt)|(?:emotion|prompt)[\s_-]*smart|emotion[\s_.-]*type|previous[\s_.-]*text|next[\s_.-]*text)\b|\bsmart\b.{0,60}\b(?:not supported|unsupported|unavailable|not available)\b/i.test(detail));
@@ -121,6 +127,8 @@ export async function typecastSpeech(action, args) {
   if (!isCatalog && args.language !== undefined && !languages.has(args.language)) {
     return failure(400, "지원하는 음성 언어를 선택해 주세요.");
   }
+  const emotion = args.emotion === undefined ? "auto" : args.emotion;
+  if (!isCatalog && !emotions.has(emotion)) return failure(400, "지원하는 감정을 선택해 주세요.");
 
   const errorMessage = isCatalog ? "보이스 목록을 불러오지 못했습니다." : "음성을 생성하지 못했습니다. 다시 시도해 주세요.";
   if (!process.env.TYPECAST_API_KEY) return failure(503, errorMessage);
@@ -137,8 +145,10 @@ export async function typecastSpeech(action, args) {
       body: JSON.stringify({ voice_id: args.voice_id, text: text.trim(), language,
         model, prompt, output: { audio_format: "mp3", target_lufs: -14 } }),
     });
-    let response = await generate({ emotion_type: "smart", previous_text: "", next_text: "" });
-    if (await isSmartEmotionError(response)) response = await generate({ emotion_type: "preset", emotion_preset: "normal" });
+    const prompt = emotion === "auto" ? { emotion_type: "smart", previous_text: "", next_text: "" } :
+      { emotion_type: "preset", emotion_preset: emotion };
+    let response = await generate(prompt);
+    if (await isEmotionError(response, emotion)) response = await generate({ emotion_type: "preset", emotion_preset: "normal" });
     if (response.status === 429) return failure(429, "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.");
     if (!response.ok || !response.body || response.headers.get("content-type")?.split(";", 1)[0] !== "audio/mpeg") {
       return failure(502, errorMessage);
