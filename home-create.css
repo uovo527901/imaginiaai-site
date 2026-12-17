@@ -608,6 +608,11 @@ html[data-home-theme="light"] .mocap-panel {
 
 .home-media-toolbar .home-create-primary { margin-inline-start: auto; }
 
+.home-media-speech-language { display: grid; min-width: 0; }
+.home-media-speech-language > label { grid-area: 1 / 1; }
+.home-media-speech-language > [aria-hidden] { visibility: hidden; }
+.home-media-speech-language > label:not([aria-hidden]) { contain: inline-size; }
+
 .home-media-result {
   justify-items: start;
   margin-top: 1rem;
