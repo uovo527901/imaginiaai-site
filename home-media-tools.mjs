@@ -1,9 +1,10 @@
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
 import { studioUpload } from "./studio-workspace.mjs";
-import { audioVoices } from "./home-audio-voices.mjs";
+import { audioVoices, voicesById } from "./home-audio-voices.mjs";
 import { applyVoiceProfile, createAudioGallery } from "./home-audio-gallery.mjs";
 import { communityCard } from "./home-audio-catalog.mjs";
+import { createSpeechVoicePicker, supportsSpeechLanguage } from "./speech-voice-picker.mjs";
 
 const copy = copyCatalog(`
 읽을 텍스트|Text to read|読み上げるテキスト|朗读文本|Texte à lire
@@ -97,11 +98,13 @@ async function generateQueuedMedia(path, input, signal) {
 
 export function createHomeMediaTools(React, jsx, jsxs) {
   const AudioGallery = createAudioGallery(React, jsx, jsxs);
+  const SpeechVoicePicker = createSpeechVoicePicker(React, jsx, jsxs);
 
   function MediaPanel({ type, open, language, studio, galleryTarget, galleryPortal }) {
     const text = (label, values) => copy(language, label, values);
     const isAudio = type === "audio";
     const hasGallery = isAudio && !studio;
+    const isSpeechStudio = isAudio && !!studio;
     const isMusic = type === "music";
     const hasAudioResult = isAudio || isMusic;
     const [localDescription, setLocalDescription] = React.useState("");
@@ -123,11 +126,12 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const audition = React.useRef(null);
     const attemptedPlayback = React.useRef(null);
     const resultLabel = text(isMusic ? "생성된 음악" : isAudio ? "생성된 오디오" : "생성된 아바타");
-    const canGenerate = !!(hasAudioResult ? description.trim() : photo);
+    const canGenerate = !!(hasAudioResult ? description.trim() : photo) &&
+      (!isSpeechStudio || supportsSpeechLanguage(voicesById.get(voice), speechLanguage));
 
     React.useEffect(() => () => pending.current?.abort(), []);
     React.useEffect(() => {
-      if (!hasGallery || !open) return;
+      if (!isAudio || !open) return;
       const controller = new AbortController();
       setLibraryError(false);
       fetch("/api/home-audio-community", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]) })
@@ -142,7 +146,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         })
         .catch(() => { if (!controller.signal.aborted) setLibraryError(true); });
       return () => controller.abort();
-    }, [hasGallery, open]);
+    }, [isAudio, open]);
     React.useEffect(() => {
       if (result?.blob) return () => URL.revokeObjectURL(result.url);
     }, [result]);
@@ -158,7 +162,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       const preset = personalCards.find(card => card.type === "voice" && card.id === choice)?.preset ?? choice;
       const response = await post("/api/home-audio", { text: phrase, voice: preset, language: locale }, signal);
       if (!response.url) throw new Error("status");
-      return hasGallery ? applyVoiceProfile(response, preset, signal) : response;
+      return applyVoiceProfile(response, preset, signal);
     }
 
     async function saveCommunityCard(fields) {
@@ -247,10 +251,11 @@ export function createHomeMediaTools(React, jsx, jsxs) {
             studio ? studioUpload(jsx, jsxs, language, uploadInput, { filename: photo?.name, disabled: busy }) :
               jsxs("label", { children: [text("사진 업로드"), uploadInput] }),
           jsxs("div", { className: "home-media-toolbar", children: [
-            isAudio ? select("목소리", voice, setVoice, hasGallery
-              ? [...audioVoices.map(({ id, ko, en, effect }) => [id, !effect || language === "ko" ? ko : en]),
-                ...personalCards.filter(card => card.type === "voice").map(card => [card.id, card.en, true])]
-              : [["female", "여성"], ["male", "남성"]]) :
+            isSpeechStudio ? jsx(SpeechVoicePicker, { voice, setVoice, speechLanguage, language, busy, personalCards,
+              label: text("목소리"), speechLabel: text(speechLanguage === "ko" ? "한국어" : "영어"),
+              standardName: text }) : isAudio ? select("목소리", voice, setVoice,
+                [...audioVoices.map(({ id, ko, en, effect }) => [id, !effect || language === "ko" ? ko : en]),
+                  ...personalCards.filter(card => card.type === "voice").map(card => [card.id, card.en, true])]) :
               select("스타일", style, setStyle, isMusic ? musicStyles : [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]]),
             isAudio && select("음성 언어", speechLanguage, setSpeechLanguage, [["ko", "한국어"], ["en", "영어"]]),
             isMusic && select("길이", duration, setDuration, [15, 30, 60].map(count => [String(count), text("{count}초", { count })])),
