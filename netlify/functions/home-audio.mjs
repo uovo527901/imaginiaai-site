@@ -1,7 +1,7 @@
 import { readMediaRequest, reply } from "../lib/home-media-request.mjs";
+import { voicesById } from "../../home-audio-voices.mjs";
 
 const endpoint = "https://fal.run/fal-ai/elevenlabs/tts/multilingual-v2";
-const voices = { female: "Rachel", male: "Roger" };
 
 function providerError(body, status, key) {
   let detail = body;
@@ -20,9 +20,9 @@ export default async function homeAudio(request) {
   if (parsed instanceof Response) return parsed;
   const { input, key } = parsed;
   const text = typeof input?.text === "string" ? input.text.trim() : "";
-  const voice = input?.voice;
+  const voice = voicesById.get(input?.voice);
   const language = input?.language;
-  if (!text || text.length > 1000 || typeof voice !== "string" || !Object.hasOwn(voices, voice) || !["ko", "en"].includes(language)) {
+  if (!text || text.length > 1000 || !voice || !["ko", "en"].includes(language)) {
     return reply({ error: "input" }, 400);
   }
 
@@ -30,7 +30,8 @@ export default async function homeAudio(request) {
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ text, voice: voices[voice], language_code: language }),
+      body: JSON.stringify({ text, voice: voice.base, language_code: language,
+        speed: voice.speed, stability: voice.stability, style: voice.style }),
       redirect: "error",
       signal: AbortSignal.timeout(45_000),
     });

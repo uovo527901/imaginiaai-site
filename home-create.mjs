@@ -152,6 +152,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const [selectedResolution, setSelectedResolution] = React.useState(null);
     const [sampleMuted, setSampleMuted] = React.useState(true);
     const [selectedPreview, setSelectedPreview] = React.useState(null);
+    const [audioGalleryTarget, setAudioGalleryTarget] = React.useState(null);
     const tabs = React.useRef(null);
     const fileInput = React.useRef(null);
     const sampleFrameRef = React.useRef(null);
@@ -358,7 +359,8 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
           jsx("div", { hidden: imageModel !== nanoBananaModel, children: jsx(NanoBananaCard, { embedded: true, language,
             admin: imageStudio.admin, canAnimate: imageStudio.canAnimate, onAnimate: onAnimateNano }) }),
         ] }),
-        jsx(MediaPanel, { type: "audio", open: category === "audio", language }),
+        jsx(MediaPanel, { type: "audio", open: category === "audio", language,
+          galleryTarget: audioGalleryTarget, galleryPortal: sidebar?.inline ? sidebar.portal : undefined }),
         jsx(MediaPanel, { type: "music", open: category === "music", language }),
         jsx(MediaPanel, { type: "avatar", open: category === "avatar", language }),
         jsxs("div", { id: "home-create-panel-model", role: "tabpanel", "aria-labelledby": "home-create-tab-model", hidden: category !== "model",
@@ -450,6 +452,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
             cardFeedback,
           ] });
         }),
+        sidebar?.inline && category === "audio" && jsx("div", { className: "toast-audio-wide", ref: setAudioGalleryTarget }),
       ] })] : [...controls, jsx("ul", { className: "home-create-tool-cards", "aria-label": text("제작 기능"), children: cards }), cardFeedback]),
     ] });
   }
