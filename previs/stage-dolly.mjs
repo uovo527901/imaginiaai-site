@@ -50,10 +50,10 @@ export function createStageDolly(yaw, pitch, heightOffset, zoom) {
   return { project, mannequinView };
 }
 
-export function useStageZoom({ useState, useRef, useEffect }) {
-  const [target, setTarget] = useState(1);
-  const [zoom, setZoom] = useState(1);
-  const current = useRef(1);
+export function useStageZoom({ useState, useRef, useEffect }, initialZoom = 1) {
+  const [target, setTarget] = useState(initialZoom);
+  const [zoom, setZoom] = useState(initialZoom);
+  const current = useRef(initialZoom);
 
   useEffect(() => {
     if (current.current === target) return;
@@ -74,5 +74,5 @@ export function useStageZoom({ useState, useRef, useEffect }) {
   }, [target]);
 
   const changeZoom = update => setTarget(previous => Math.max(minZoom, Math.min(maxZoom, update(previous))));
-  return [zoom, changeZoom];
+  return [zoom, changeZoom, target];
 }
