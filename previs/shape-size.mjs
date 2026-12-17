@@ -49,19 +49,31 @@ export function shapeVertexMapper(bounds, dimensions) {
   });
 }
 
-export function projectedSilhouette(kind, bounds, project) {
+export function projectedSilhouette(kind, bounds, project, clipFace) {
   const radius = bounds.x1;
   const center = (bounds.y0 + bounds.y1) / 2;
-  const points = [];
+  let points = [];
   const rings = kind === 'sphere' ? 10 : 1;
+  const sections = 24;
   for (let ring = 0; ring <= rings; ring++) {
     const latitude = Math.PI * ring / rings;
     const width = kind === 'sphere' ? radius * Math.sin(latitude) : radius * (1 - ring);
     const height = kind === 'sphere' ? center + radius * Math.cos(latitude) : ring ? bounds.y1 : bounds.y0;
-    for (let section = 0; section < 24; section++) {
-      const angle = Math.PI * 2 * section / 24;
+    for (let section = 0; section < sections; section++) {
+      const angle = Math.PI * 2 * section / sections;
       points.push(project(width * Math.cos(angle), height, width * Math.sin(angle)));
     }
+  }
+  if (clipFace) {
+    const clipped = clipFace(points.slice(0, sections));
+    for (let ring = 0; ring < rings; ring++) {
+      for (let section = 0; section < sections; section++) {
+        const start = ring * sections + section;
+        const next = ring * sections + (section + 1) % sections;
+        clipped.push(...clipFace([points[start], points[next], points[next + sections], points[start + sections]]));
+      }
+    }
+    points = clipped;
   }
   points.sort((first, second) => first.x - second.x || first.y - second.y);
   function outline(ordered) {
