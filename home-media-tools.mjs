@@ -1,10 +1,10 @@
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
 import { studioUpload } from "./studio-workspace.mjs";
-import { audioVoices, voicesById } from "./home-audio-voices.mjs";
+import { audioVoices } from "./home-audio-voices.mjs";
 import { applyVoiceProfile, createAudioGallery } from "./home-audio-gallery.mjs";
 import { communityCard } from "./home-audio-catalog.mjs";
-import { createSpeechVoicePicker, supportsSpeechLanguage } from "./speech-voice-picker.mjs";
+import { createSpeechVoicePicker } from "./speech-voice-picker.mjs";
 
 const copy = copyCatalog(`
 읽을 텍스트|Text to read|読み上げるテキスト|朗读文本|Texte à lire
@@ -44,6 +44,8 @@ const copy = copyCatalog(`
 `, "ko");
 
 const photoError = "10MB 이하의 JPEG, PNG 또는 WebP 사진을 올려 주세요.";
+const speechTextLimit = 2000;
+const speechLengthError = "텍스트는 2000자 이하로 입력해 주세요.";
 const musicStyles = [["jazz", "재즈"], ["pop", "팝"], ["hiphop", "힙합"], ["cinematic", "시네마틱"], ["piano", "잔잔한 피아노"]];
 const errors = {
   input: "입력값을 확인해 주세요.",
@@ -66,6 +68,19 @@ async function post(path, input, signal) {
     throw new Error(result?.error || (response.status === 429 ? "rate" : response.statusText || "status"));
   }
   return result;
+}
+
+async function generateSpeech(text, voiceId, signal) {
+  const response = await fetch("/actions", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "tts.generate", args: { text, voice_id: voiceId } }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(55_000)]),
+  });
+  if (response.status === 429) throw new Error("rate");
+  if (!response.ok || response.headers.get("content-type")?.split(";", 1)[0] !== "audio/mpeg") throw new Error("speech");
+  const blob = await response.blob();
+  if (!blob.size) throw new Error("speech");
+  return { blob };
 }
 
 async function avatarImage(photo) {
@@ -112,6 +127,8 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const setDescription = studio?.setPrompt ?? setLocalDescription;
     const [voice, setVoice] = React.useState("female");
     const [speechLanguage, setSpeechLanguage] = React.useState(language === "ko" ? "ko" : "en");
+    const [speechVoices, setSpeechVoices] = React.useState([]);
+    const [speechVoice, setSpeechVoice] = React.useState("");
     const [photo, setPhoto] = React.useState(null);
     const [style, setStyle] = React.useState(isMusic ? "jazz" : "pixar");
     const [duration, setDuration] = React.useState("30");
@@ -125,13 +142,16 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const audio = React.useRef(null);
     const audition = React.useRef(null);
     const attemptedPlayback = React.useRef(null);
+    const speechCountId = React.useId();
+    const speechLength = isSpeechStudio ? [...description].length : 0;
+    const speechTooLong = speechLength > speechTextLimit;
     const resultLabel = text(isMusic ? "생성된 음악" : isAudio ? "생성된 오디오" : "생성된 아바타");
     const canGenerate = !!(hasAudioResult ? description.trim() : photo) &&
-      (!isSpeechStudio || supportsSpeechLanguage(voicesById.get(voice), speechLanguage));
+      (!isSpeechStudio || (!speechTooLong && speechVoices.some(choice => choice.id === speechVoice)));
 
     React.useEffect(() => () => pending.current?.abort(), []);
     React.useEffect(() => {
-      if (!isAudio || !open) return;
+      if (!hasGallery || !open) return;
       const controller = new AbortController();
       setLibraryError(false);
       fetch("/api/home-audio-community", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]) })
@@ -146,7 +166,22 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         })
         .catch(() => { if (!controller.signal.aborted) setLibraryError(true); });
       return () => controller.abort();
-    }, [isAudio, open]);
+    }, [hasGallery, open]);
+    React.useEffect(() => {
+      if (!isSpeechStudio || !open) return;
+      const controller = new AbortController();
+      post("/actions", { action: "tts.voices" }, controller.signal)
+        .then(({ voices, defaultVoiceId }) => {
+          if (controller.signal.aborted) return;
+          if (!Array.isArray(voices) || voices.length !== 30) throw new Error();
+          setSpeechVoices(voices);
+          setSpeechVoice(current => voices.some(choice => choice.id === current) ? current : defaultVoiceId);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setError("보이스 목록을 불러오지 못했습니다.");
+        });
+      return () => controller.abort();
+    }, [isSpeechStudio, open]);
     React.useEffect(() => {
       if (result?.blob) return () => URL.revokeObjectURL(result.url);
     }, [result]);
@@ -185,14 +220,19 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       try {
         const output = isMusic
           ? await generateQueuedMedia("/api/home-music", { prompt: description.trim(), style, duration: Number(duration) }, controller.signal)
-          : isAudio
-            ? await requestVoice(description.trim(), voice, speechLanguage, controller.signal)
-            : await generateQueuedMedia("/api/home-avatar", { image: await avatarImage(photo), style }, controller.signal);
+          : isSpeechStudio
+            ? await generateSpeech(description, speechVoice, controller.signal)
+            : isAudio
+              ? await requestVoice(description.trim(), voice, speechLanguage, controller.signal)
+              : await generateQueuedMedia("/api/home-avatar", { image: await avatarImage(photo), style }, controller.signal);
         if (!output.url && !output.blob) throw new Error("status");
         controller.signal.throwIfAborted();
         setResult(output.blob ? { ...output, url: URL.createObjectURL(output.blob) } : output);
       } catch (failure) {
-        if (!controller.signal.aborted) setError(failure.cause === "fal" ? failure : failure.message);
+        if (!controller.signal.aborted) {
+          if (isSpeechStudio) setError(failure.message === "rate" ? errors.rate : "음성을 생성하지 못했습니다. 다시 시도해 주세요.");
+          else setError(failure.cause === "fal" ? failure : failure.message);
+        }
       } finally {
         pending.current = null;
         if (!controller.signal.aborted) setBusy(false);
@@ -210,7 +250,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = blobUrl;
-        link.download = isMusic ? (blob.type === "audio/mpeg" ? "ai-music.mp3" : "ai-music.wav") : isAudio ? (result.blob ? "ai-audio.wav" : "ai-audio.mp3") : "ai-avatar.jpg";
+        link.download = isMusic ? (blob.type === "audio/mpeg" ? "ai-music.mp3" : "ai-music.wav") : isAudio ? (result.blob && !isSpeechStudio ? "ai-audio.wav" : "ai-audio.mp3") : "ai-avatar.jpg";
         document.body.append(link);
         link.click();
         link.remove();
@@ -223,7 +263,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     }
 
     const select = (label, value, setValue, options) => jsxs("label", { children: [text(label),
-      jsx("select", { value, disabled: busy, onChange: event => setValue(event.target.value),
+      jsx("select", { value, disabled: busy || !setValue, onChange: setValue ? event => setValue(event.target.value) : undefined,
         children: options.map(([id, name, literal]) => jsx("option", { value: id, children: literal ? name : text(name) }, id)),
       }),
     ] });
@@ -245,27 +285,30 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       "aria-labelledby": studio ? undefined : `home-create-tab-${type}`,
       className: "home-create-native home-media-panel", hidden: !open, children: [
         jsxs("form", { onSubmit: generate, "aria-busy": busy, children: [
-          hasAudioResult ? jsxs("label", { children: [text(isMusic ? "음악 설명" : "읽을 텍스트"), jsx("textarea", { rows: 4, maxLength: 1000, required: true,
+          hasAudioResult ? jsxs("label", { children: [text(isMusic ? "음악 설명" : "읽을 텍스트"), jsx("textarea", { rows: 4, maxLength: isSpeechStudio ? undefined : 1000, required: true,
             placeholder: isMusic ? text("예: 밝은 카페 재즈, 신나는 K-POP") : undefined,
-            disabled: busy, value: description, onChange: event => setDescription(event.target.value) })] }) :
+            "aria-describedby": isSpeechStudio ? speechCountId : undefined, "aria-invalid": speechTooLong || undefined,
+            disabled: busy, value: description, onChange: event => setDescription(event.target.value) }),
+            isSpeechStudio && jsx("small", { id: speechCountId, children: `${speechLength}/${speechTextLimit}` })] }) :
             studio ? studioUpload(jsx, jsxs, language, uploadInput, { filename: photo?.name, disabled: busy }) :
               jsxs("label", { children: [text("사진 업로드"), uploadInput] }),
           jsxs("div", { className: "home-media-toolbar", children: [
-            isSpeechStudio ? jsx(SpeechVoicePicker, { voice, setVoice, speechLanguage, language, busy, personalCards,
-              label: text("목소리"), speechLabel: text(speechLanguage === "ko" ? "한국어" : "영어"),
-              standardName: text }) : isAudio ? select("목소리", voice, setVoice,
+            isSpeechStudio ? jsx(SpeechVoicePicker, { voice: speechVoice, setVoice: setSpeechVoice, voices: speechVoices, language, busy,
+              active: open, label: text("목소리"), pauseResult: () => audio.current?.pause(),
+              onPreviewError: () => setError("미리듣기를 재생하지 못했습니다.") }) : isAudio ? select("목소리", voice, setVoice,
                 [...audioVoices.map(({ id, ko, en, effect }) => [id, !effect || language === "ko" ? ko : en]),
                   ...personalCards.filter(card => card.type === "voice").map(card => [card.id, card.en, true])]) :
               select("스타일", style, setStyle, isMusic ? musicStyles : [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]]),
-            isAudio && select("음성 언어", speechLanguage, setSpeechLanguage, [["ko", "한국어"], ["en", "영어"]]),
+            isAudio && select("음성 언어", isSpeechStudio ? (/\p{Script=Hangul}/u.test(description) ? "ko" : "en") : speechLanguage,
+              isSpeechStudio ? null : setSpeechLanguage, [["ko", "한국어"], ["en", "영어"]]),
             isMusic && select("길이", duration, setDuration, [15, 30, 60].map(count => [String(count), text("{count}초", { count })])),
             jsx("button", { type: "submit", className: "home-create-primary",
               disabled: busy || !canGenerate, children: text(busy ? "생성 중..." : "생성") }),
           ] }),
         ] }),
         jsx("span", { className: "sr-only", role: "status", children: busy ? text("생성 중...") : result ? resultLabel : "" }),
-        error && jsx("div", { className: "home-create-status", children: jsx("p", { role: "alert",
-          children: typeof error === "string" ? text(Object.hasOwn(errors, error) ? errors[error] : error) : error.message }) }),
+        (speechTooLong || error) && jsx("div", { className: "home-create-status", children: jsx("p", { role: "alert",
+          children: speechTooLong ? speechLengthError : isSpeechStudio ? error : typeof error === "string" ? text(Object.hasOwn(errors, error) ? errors[error] : error) : error.message }) }),
         result && jsxs("div", { className: "home-media-result", children: [
           hasAudioResult ? jsx("audio", { ref: audio, controls: true, src: result.url, "aria-label": resultLabel,
             onPlay: hasGallery ? () => audition.current?.() : undefined,
