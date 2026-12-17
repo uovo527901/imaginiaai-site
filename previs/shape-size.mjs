@@ -93,40 +93,47 @@ export function projectedSilhouette(kind, bounds, project, clipFace) {
 }
 
 export function createShapeSizeControls({ createElement, useState }) {
-  function ShapeAxis({ axis, value, onSize }) {
+  function ShapeAxis({ axis, value, onSize, onCommit, min = minSize, max = maxSize }) {
     const [draft, setDraft] = useState(null);
     const update = next => {
-      const meters = Math.round(Math.max(minSize, Math.min(maxSize, next)) * 100) / 100;
+      const meters = Math.round(Math.max(min, Math.min(max, next)) * 100) / 100;
       if (meters !== value) onSize(axis.key, meters);
+      return meters;
     };
-    return createElement('div', { className: 'flex min-w-0 items-center gap-2' },
-      createElement('span', { className: 'shrink-0 text-[11px] font-bold' }, axis.label),
+    return createElement('div', { className: 'previs-axis' },
+      createElement('span', { className: 'shrink-0 font-bold' }, axis.label),
       createElement('input', {
-        type: 'range', min: minSize, max: maxSize, step: .01,
-        value: Math.max(minSize, Math.min(maxSize, value)),
+        type: 'range', min, max, step: .01,
+        value: Math.max(min, Math.min(max, value)),
         'aria-label': `${axis.label} 슬라이더`, className: 'w-full min-w-0 accent-[#FF8A3D]',
         onChange: event => { setDraft(null); update(event.currentTarget.valueAsNumber); },
         onPointerUp: event => {
-          if (value < minSize || value > maxSize) update(event.currentTarget.valueAsNumber);
+          const meters = event.currentTarget.valueAsNumber;
+          if (value < min || value > max) update(meters);
+          onCommit?.(axis.key, meters);
         },
+        onBlur: event => onCommit?.(axis.key, event.currentTarget.valueAsNumber),
         onKeyUp: event => {
-          if ((event.key === 'Home' || event.key === 'End') && (value < minSize || value > maxSize)) {
+          if ((event.key === 'Home' || event.key === 'End') && (value < min || value > max)) {
             update(event.currentTarget.valueAsNumber);
           }
         },
       }),
       createElement('label', { className: 'flex shrink-0 items-center gap-1 text-[11px] text-slate-300' },
         createElement('input', {
-          type: 'number', min: minSize, max: maxSize, step: .01, inputMode: 'decimal',
+          type: 'number', min, max, step: .01, inputMode: 'decimal',
           value: draft ?? value.toFixed(2), 'aria-label': `${axis.label} (m)`,
-          className: 'w-16 rounded-md border border-white/10 bg-[#0A0F1A] px-1 py-1 text-right text-white',
+          className: 'previs-number',
           onChange: event => {
             setDraft(event.currentTarget.value);
             const meters = event.currentTarget.valueAsNumber;
-            if (meters >= minSize && meters <= maxSize) update(meters);
+            if (meters >= min && meters <= max) update(meters);
           },
           onBlur: event => {
-            if (draft !== null && Number.isFinite(event.currentTarget.valueAsNumber)) update(event.currentTarget.valueAsNumber);
+            if (draft !== null && Number.isFinite(event.currentTarget.valueAsNumber)) {
+              const meters = update(event.currentTarget.valueAsNumber);
+              onCommit?.(axis.key, meters);
+            }
             setDraft(null);
           },
           onKeyDown: event => { if (event.key === 'Enter') event.currentTarget.blur(); },
@@ -136,13 +143,15 @@ export function createShapeSizeControls({ createElement, useState }) {
     );
   }
 
-  return function ShapeSizeControls({ dimensions, onSize }) {
-    return createElement('fieldset', { className: 'w-full rounded-xl border border-white/10 bg-white/5 px-2 py-1.5' },
-      createElement('legend', { className: 'px-1 text-[11px] font-black text-slate-300' }, '도형 크기 (0.10–5.00m)'),
-      createElement('div', { className: 'grid gap-1.5 sm:grid-cols-3' },
-        ...sizeAxes.map(axis => createElement(ShapeAxis, { key: axis.key, axis, value: dimensions[axis.key], onSize })),
+  return function ShapeSizeControls({ dimensions, onSize, onCommit, tube }) {
+    return createElement('fieldset', { className: 'previs-size', 'aria-label': '도형 크기 (0.10–5.00m)' },
+      createElement('div', { className: 'previs-row previs-size-axes' },
+        createElement('span', { className: 'previs-label' }, '도형 크기'),
+        ...sizeAxes.map(axis => createElement(ShapeAxis, { key: axis.key, axis, value: dimensions[axis.key], onSize, onCommit })),
+        tube && createElement(ShapeAxis, { axis: { key: 'tube', label: '튜브 두께' }, value: tube.thickness,
+          min: tube.minThickness, max: tube.maxThickness, onSize, onCommit }),
       ),
-      createElement('p', { className: 'mt-1 truncate text-[11px] text-slate-400' },
+      createElement('p', { className: 'previs-sr-only' },
         Object.values(dimensions).some(value => value < minSize || value > maxSize)
           ? '범위 밖의 기존 치수는 해당 축을 조절할 때까지 유지됩니다.'
           : '도형 중심을 기준으로 선택한 축만 조절됩니다.',

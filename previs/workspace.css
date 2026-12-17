@@ -1,0 +1,102 @@
+.previs-workspace {
+  flex: 1 0 69dvh;
+}
+
+.previs-stage {
+  padding: 0;
+}
+
+.previs-console {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 3px 12px 5px;
+  font-size: 12px;
+  line-height: 1.35;
+  scrollbar-width: thin;
+}
+
+.previs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-height: 29px;
+  min-width: 0;
+}
+
+.previs-library { min-height: 0; }
+.previs-assist[open] { flex: 1 1 100%; }
+.previs-console > .previs-row + .previs-row,
+.previs-size + .previs-row {
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+
+.previs-console button, .previs-console summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: none;
+  min-height: 23px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 9%);
+  font-size: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.previs-console button:hover, .previs-console summary:hover { background: rgb(255 255 255 / 18%); }
+.previs-console button:disabled { opacity: .45; cursor: not-allowed; }
+.previs-console button[aria-pressed="true"], .previs-console .previs-accent { background: #ff8a3d; color: #0a0f1a; }
+.previs-console button:focus-visible, .previs-console input:focus-visible, .previs-console select:focus-visible, .previs-console summary:focus-visible { outline: 2px solid #ff8a3d; outline-offset: 1px; }
+.previs-console details > summary { cursor: pointer; list-style: none; }
+.previs-console details > summary::-webkit-details-marker { display: none; }
+.previs-help { flex: 1 1 100%; color: #cbd5e1; padding: 4px 0; }
+.previs-help p + p { margin-top: 3px; }
+.previs-label, .previs-meta { color: #a7b4c7; white-space: nowrap; }
+.previs-label { font-weight: 800; }
+.previs-error { color: #fca5a5; }
+.previs-sep { margin-left: 6px; }
+
+.previs-console select, .previs-console input:not([type="range"]) {
+  min-height: 23px;
+  border: 1px solid rgb(255 255 255 / 17%);
+  border-radius: 5px;
+  background: #0a0f1a;
+  padding: 1px 4px;
+  color: #f1f5f9;
+  font: inherit;
+}
+
+.previs-axis { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.previs-axis input[type="range"] {
+  appearance: none;
+  width: clamp(43px, 6vw, 92px);
+  height: 13px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.previs-axis input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: #475569; }
+.previs-axis input[type="range"]::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; margin-top: -4px; border-radius: 50%; background: #ff8a3d; }
+.previs-axis input[type="range"]::-moz-range-track { height: 3px; border-radius: 2px; background: #475569; }
+.previs-axis input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #ff8a3d; }
+.previs-axis input[type="number"] { width: 53px; text-align: right; }
+.previs-console .previs-command { width: min(190px, 43vw); }
+.previs-console .previs-name { width: 110px; }
+.previs-console .previs-rotation { min-height: 33px; }
+.previs-size { min-width: 0; padding: 0; border: 0; margin: 0; }
+.previs-console .previs-actions { padding: 2px 0; }
+.previs-console .previs-actions button { min-height: 21px; padding-inline: 5px; }
+.previs-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 1023px) {
+  .previs-app { height: auto; min-height: 100dvh; overflow: visible; }
+  .previs-workspace { flex: none; overflow: visible; }
+  .previs-stage { height: 70dvh; }
+  .previs-console { flex: none; overflow: visible; }
+  .previs-console button, .previs-console summary { min-height: 28px; }
+  .previs-row { padding: 3px 0; }
+}
