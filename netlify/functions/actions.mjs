@@ -97,6 +97,17 @@ export default async function actions(request, context) {
       return success({ users });
     }
 
+    if (action === "tts.voices" || action === "tts.generate") {
+      if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
+        return json(415, { ok: false, error: "올바른 JSON 요청을 보내 주세요." });
+      }
+      if (request.headers.has("origin") && request.headers.get("origin") !== new URL(request.url).origin) {
+        return json(403, { ok: false, error: "같은 사이트에서 다시 요청해 주세요." });
+      }
+      const { typecastSpeech } = await import("../lib/typecast-speech.mjs");
+      return await typecastSpeech(action, args);
+    }
+
     if (action === "lipsync.generate" || action === "lipsync.status") {
       if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
         return failure(415, "올바른 JSON 요청을 보내 주세요.");
