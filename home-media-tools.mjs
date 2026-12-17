@@ -16,6 +16,9 @@ const copy = copyCatalog(`
 음성 언어|Speech language|音声言語|语音语言|Langue de la voix
 한국어|Korean|韓国語|韩语|Coréen
 영어|English|英語|英语|Anglais
+일본어|Japanese|日本語|日语|Japonais
+중국어|Chinese|中国語|中文|Chinois
+스페인어|Spanish|スペイン語|西班牙语|Espagnol
 사진 업로드|Upload photo|写真をアップロード|上传照片|Importer une photo
 스타일|Style|スタイル|风格|Style
 재즈|Jazz|ジャズ|爵士|Jazz
@@ -46,6 +49,8 @@ const copy = copyCatalog(`
 const photoError = "10MB 이하의 JPEG, PNG 또는 WebP 사진을 올려 주세요.";
 const speechTextLimit = 2000;
 const speechLengthError = "텍스트는 2000자 이하로 입력해 주세요.";
+const typecastLanguages = [["KOR", "한국어"], ["ENG", "영어"], ["JPN", "일본어"], ["ZHO", "중국어"], ["SPA", "스페인어"]];
+const legacySpeechLanguages = [["ko", "한국어"], ["en", "영어"]];
 const musicStyles = [["jazz", "재즈"], ["pop", "팝"], ["hiphop", "힙합"], ["cinematic", "시네마틱"], ["piano", "잔잔한 피아노"]];
 const errors = {
   input: "입력값을 확인해 주세요.",
@@ -70,10 +75,10 @@ async function post(path, input, signal) {
   return result;
 }
 
-async function generateSpeech(text, voiceId, signal) {
+async function generateSpeech(text, voiceId, language, signal) {
   const response = await fetch("/actions", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "tts.generate", args: { text, voice_id: voiceId } }),
+    body: JSON.stringify({ action: "tts.generate", args: { text, voice_id: voiceId, language } }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(55_000)]),
   });
   if (response.status === 429) throw new Error("rate");
@@ -127,6 +132,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const setDescription = studio?.setPrompt ?? setLocalDescription;
     const [voice, setVoice] = React.useState("");
     const [speechLanguage, setSpeechLanguage] = React.useState(language === "ko" ? "ko" : "en");
+    const [selectedTypecastLanguage, setTypecastLanguage] = React.useState("");
     const [speechVoices, setSpeechVoices] = React.useState([]);
     const [speechVoice, setSpeechVoice] = React.useState("");
     const [galleryVoiceStatus, setGalleryVoiceStatus] = React.useState("loading");
@@ -146,6 +152,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const attemptedPlayback = React.useRef(null);
     const speechCountId = React.useId();
     const usesTypecast = isSpeechStudio || (hasGallery && speechVoices.some(choice => choice.id === voice));
+    const typecastLanguage = selectedTypecastLanguage || (/\p{Script=Hangul}/u.test(description) ? "KOR" : "ENG");
     const speechLength = usesTypecast ? [...description].length : 0;
     const speechTooLong = speechLength > speechTextLimit;
     const resultLabel = text(isMusic ? "생성된 음악" : isAudio ? "생성된 오디오" : "생성된 아바타");
@@ -242,7 +249,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         const output = isMusic
           ? await generateQueuedMedia("/api/home-music", { prompt: description.trim(), style, duration: Number(duration) }, controller.signal)
           : usesTypecast
-            ? await generateSpeech(description, isSpeechStudio ? speechVoice : voice, controller.signal)
+            ? await generateSpeech(description, isSpeechStudio ? speechVoice : voice, typecastLanguage, controller.signal)
             : isAudio
               ? await requestVoice(description.trim(), voice, speechLanguage, controller.signal)
               : await generateQueuedMedia("/api/home-avatar", { image: await avatarImage(photo), style }, controller.signal);
@@ -283,11 +290,15 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       }
     }
 
-    const select = (label, value, setValue, options) => jsxs("label", { children: [text(label),
+    const select = (label, value, setValue, options, labelProps) => jsxs("label", { ...labelProps, children: [text(label),
       jsx("select", { value, disabled: busy || !setValue, onChange: setValue ? event => setValue(event.target.value) : undefined,
         children: options.map(([id, name, literal]) => jsx("option", { value: id, disabled: id === "" || undefined, children: literal ? name : text(name) }, id)),
       }),
     ] });
+
+    const languageControl = isAudio && (usesTypecast || !voice
+      ? select("음성 언어", typecastLanguage, setTypecastLanguage, typecastLanguages)
+      : select("음성 언어", speechLanguage, setSpeechLanguage, legacySpeechLanguages));
 
     const uploadInput = jsx("input", { type: "file", accept: imageTypes.join(","), required: true, disabled: busy,
       onChange: event => {
@@ -323,8 +334,10 @@ export function createHomeMediaTools(React, jsx, jsxs) {
                   ...audioVoices.map(({ id, ko, en, effect }) => [id, !effect || language === "ko" ? ko : en]),
                   ...personalCards.filter(card => card.type === "voice").map(card => [card.id, card.en, true])]) :
               select("스타일", style, setStyle, isMusic ? musicStyles : [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]]),
-            isAudio && select("음성 언어", usesTypecast ? (/\p{Script=Hangul}/u.test(description) ? "ko" : "en") : speechLanguage,
-              usesTypecast ? null : setSpeechLanguage, [["ko", "한국어"], ["en", "영어"]]),
+            hasGallery && (usesTypecast || !voice) ? jsxs("div", { className: "home-media-speech-language", children: [
+              select("음성 언어", speechLanguage, null, legacySpeechLanguages, { "aria-hidden": true }),
+              languageControl,
+            ] }) : languageControl,
             isMusic && select("길이", duration, setDuration, [15, 30, 60].map(count => [String(count), text("{count}초", { count })])),
             jsx("button", { type: "submit", className: "home-create-primary",
               disabled: busy || !canGenerate, children: text(busy ? "생성 중..." : "생성") }),

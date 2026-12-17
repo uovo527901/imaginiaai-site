@@ -1,4 +1,5 @@
 const model = "ssfm-v31";
+const languages = new Set(["KOR", "ENG", "JPN", "ZHO", "SPA"]);
 const voiceLimit = 30;
 const cacheLifetime = 60 * 60 * 1000;
 const ageLabels = new Map([
@@ -117,6 +118,9 @@ export async function typecastSpeech(action, args) {
   const text = typeof args.text === "string" ? args.text : "";
   if (!isCatalog && !text.trim()) return failure(400, "읽을 텍스트를 입력해 주세요.");
   if (!isCatalog && [...text].length > 2000) return failure(400, "텍스트는 2000자 이하로 입력해 주세요.");
+  if (!isCatalog && args.language !== undefined && !languages.has(args.language)) {
+    return failure(400, "지원하는 음성 언어를 선택해 주세요.");
+  }
 
   const errorMessage = isCatalog ? "보이스 목록을 불러오지 못했습니다." : "음성을 생성하지 못했습니다. 다시 시도해 주세요.";
   if (!process.env.TYPECAST_API_KEY) return failure(503, errorMessage);
@@ -126,10 +130,11 @@ export async function typecastSpeech(action, args) {
     if (isCatalog) return Response.json({ ok: true, ...catalog }, { headers: { "Cache-Control": "no-store" } });
     if (!catalog.voices.some(voice => voice.id === args.voice_id)) return failure(400, "목록에서 보이스를 선택해 주세요.");
 
+    const language = args.language ?? (/\p{Script=Hangul}/u.test(text) ? "KOR" : "ENG");
     const signal = AbortSignal.timeout(44_000);
     const generate = prompt => fetch("https://api.typecast.ai/v1/text-to-speech", {
       method: "POST", headers: { ...headers, "Content-Type": "application/json" }, redirect: "error", signal,
-      body: JSON.stringify({ voice_id: args.voice_id, text: text.trim(), language: /\p{Script=Hangul}/u.test(text) ? "KOR" : "ENG",
+      body: JSON.stringify({ voice_id: args.voice_id, text: text.trim(), language,
         model, prompt, output: { audio_format: "mp3", target_lufs: -14 } }),
     });
     let response = await generate({ emotion_type: "smart", previous_text: "", next_text: "" });

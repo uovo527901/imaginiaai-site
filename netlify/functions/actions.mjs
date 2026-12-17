@@ -1,3 +1,4 @@
+// deploy check 2026-12-18
 if (!global.__users) global.__users = [];
 
 function json(statusCode, payload, headers = {}) {
