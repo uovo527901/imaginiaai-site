@@ -1,6 +1,9 @@
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
 import { studioUpload } from "./studio-workspace.mjs";
+import { audioVoices } from "./home-audio-voices.mjs";
+import { applyVoiceProfile, createAudioGallery } from "./home-audio-gallery.mjs";
+import { communityCard } from "./home-audio-catalog.mjs";
 
 const copy = copyCatalog(`
 읽을 텍스트|Text to read|読み上げるテキスト|朗读文本|Texte à lire
@@ -93,9 +96,12 @@ async function generateQueuedMedia(path, input, signal) {
 }
 
 export function createHomeMediaTools(React, jsx, jsxs) {
-  function MediaPanel({ type, open, language, studio }) {
+  const AudioGallery = createAudioGallery(React, jsx, jsxs);
+
+  function MediaPanel({ type, open, language, studio, galleryTarget, galleryPortal }) {
     const text = (label, values) => copy(language, label, values);
     const isAudio = type === "audio";
+    const hasGallery = isAudio && !studio;
     const isMusic = type === "music";
     const hasAudioResult = isAudio || isMusic;
     const [localDescription, setLocalDescription] = React.useState("");
@@ -110,13 +116,36 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const [downloading, setDownloading] = React.useState(false);
     const [error, setError] = React.useState("");
     const [result, setResult] = React.useState(null);
+    const [personalCards, setPersonalCards] = React.useState([]);
+    const [libraryError, setLibraryError] = React.useState(false);
     const pending = React.useRef(null);
     const audio = React.useRef(null);
+    const audition = React.useRef(null);
     const attemptedPlayback = React.useRef(null);
     const resultLabel = text(isMusic ? "생성된 음악" : isAudio ? "생성된 오디오" : "생성된 아바타");
     const canGenerate = !!(hasAudioResult ? description.trim() : photo);
 
     React.useEffect(() => () => pending.current?.abort(), []);
+    React.useEffect(() => {
+      if (!hasGallery || !open) return;
+      const controller = new AbortController();
+      setLibraryError(false);
+      fetch("/api/home-audio-community", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]) })
+        .then(response => {
+          if (!response.ok) throw new Error("library");
+          return response.json();
+        })
+        .then(({ cards }) => {
+          if (controller.signal.aborted) return;
+          const loaded = cards.map(communityCard).filter(Boolean);
+          setPersonalCards(current => [...new Map([...current, ...loaded].map(card => [card.id, card])).values()]);
+        })
+        .catch(() => { if (!controller.signal.aborted) setLibraryError(true); });
+      return () => controller.abort();
+    }, [hasGallery, open]);
+    React.useEffect(() => {
+      if (result?.blob) return () => URL.revokeObjectURL(result.url);
+    }, [result]);
     React.useEffect(() => {
       if (!open) audio.current?.pause();
       else if (result && audio.current && attemptedPlayback.current !== result) {
@@ -125,11 +154,27 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       }
     }, [open, result]);
 
+    async function requestVoice(phrase, choice, locale, signal) {
+      const preset = personalCards.find(card => card.type === "voice" && card.id === choice)?.preset ?? choice;
+      const response = await post("/api/home-audio", { text: phrase, voice: preset, language: locale }, signal);
+      if (!response.url) throw new Error("status");
+      return hasGallery ? applyVoiceProfile(response, preset, signal) : response;
+    }
+
+    async function saveCommunityCard(fields) {
+      const { card: saved } = await post("/api/home-audio-community", fields, AbortSignal.timeout(12_000));
+      const card = communityCard(saved);
+      if (!card) throw new Error("library");
+      setPersonalCards(current => [card, ...current.filter(item => item.id !== card.id)]);
+      setLibraryError(false);
+    }
+
     async function generate(event) {
       event.preventDefault();
       if (pending.current || !canGenerate) return;
       const controller = new AbortController();
       pending.current = controller;
+      audition.current?.();
       setBusy(true);
       setResult(null);
       setError("");
@@ -137,10 +182,11 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         const output = isMusic
           ? await generateQueuedMedia("/api/home-music", { prompt: description.trim(), style, duration: Number(duration) }, controller.signal)
           : isAudio
-            ? await post("/api/home-audio", { text: description.trim(), voice, language: speechLanguage }, controller.signal)
+            ? await requestVoice(description.trim(), voice, speechLanguage, controller.signal)
             : await generateQueuedMedia("/api/home-avatar", { image: await avatarImage(photo), style }, controller.signal);
-        if (!output.url) throw new Error("status");
-        setResult(output);
+        if (!output.url && !output.blob) throw new Error("status");
+        controller.signal.throwIfAborted();
+        setResult(output.blob ? { ...output, url: URL.createObjectURL(output.blob) } : output);
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure.cause === "fal" ? failure : failure.message);
       } finally {
@@ -160,7 +206,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = blobUrl;
-        link.download = isMusic ? (blob.type === "audio/mpeg" ? "ai-music.mp3" : "ai-music.wav") : isAudio ? "ai-audio.mp3" : "ai-avatar.jpg";
+        link.download = isMusic ? (blob.type === "audio/mpeg" ? "ai-music.mp3" : "ai-music.wav") : isAudio ? (result.blob ? "ai-audio.wav" : "ai-audio.mp3") : "ai-avatar.jpg";
         document.body.append(link);
         link.click();
         link.remove();
@@ -174,7 +220,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
 
     const select = (label, value, setValue, options) => jsxs("label", { children: [text(label),
       jsx("select", { value, disabled: busy, onChange: event => setValue(event.target.value),
-        children: options.map(([id, name]) => jsx("option", { value: id, children: text(name) }, id)),
+        children: options.map(([id, name, literal]) => jsx("option", { value: id, children: literal ? name : text(name) }, id)),
       }),
     ] });
 
@@ -188,6 +234,9 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       },
     });
 
+    const gallery = hasGallery && open && jsx(AudioGallery, { language, speechLanguage, description, voice, setVoice, busy, requestVoice,
+      pauseResult: () => audio.current?.pause(), audition, personalCards, libraryError, saveCommunityCard });
+
     return jsxs("div", { id: studio ? undefined : `home-create-panel-${type}`, role: studio ? undefined : "tabpanel",
       "aria-labelledby": studio ? undefined : `home-create-tab-${type}`,
       className: "home-create-native home-media-panel", hidden: !open, children: [
@@ -198,7 +247,10 @@ export function createHomeMediaTools(React, jsx, jsxs) {
             studio ? studioUpload(jsx, jsxs, language, uploadInput, { filename: photo?.name, disabled: busy }) :
               jsxs("label", { children: [text("사진 업로드"), uploadInput] }),
           jsxs("div", { className: "home-media-toolbar", children: [
-            isAudio ? select("목소리", voice, setVoice, [["female", "여성"], ["male", "남성"]]) :
+            isAudio ? select("목소리", voice, setVoice, hasGallery
+              ? [...audioVoices.map(({ id, ko, en, effect }) => [id, !effect || language === "ko" ? ko : en]),
+                ...personalCards.filter(card => card.type === "voice").map(card => [card.id, card.en, true])]
+              : [["female", "여성"], ["male", "남성"]]) :
               select("스타일", style, setStyle, isMusic ? musicStyles : [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]]),
             isAudio && select("음성 언어", speechLanguage, setSpeechLanguage, [["ko", "한국어"], ["en", "영어"]]),
             isMusic && select("길이", duration, setDuration, [15, 30, 60].map(count => [String(count), text("{count}초", { count })])),
@@ -211,11 +263,22 @@ export function createHomeMediaTools(React, jsx, jsxs) {
           children: typeof error === "string" ? text(Object.hasOwn(errors, error) ? errors[error] : error) : error.message }) }),
         result && jsxs("div", { className: "home-media-result", children: [
           hasAudioResult ? jsx("audio", { ref: audio, controls: true, src: result.url, "aria-label": resultLabel,
+            onPlay: hasGallery ? () => audition.current?.() : undefined,
             onError: () => setError("결과를 불러오지 못했습니다.") }) :
             jsx("img", { src: result.url, alt: resultLabel, onError: () => setError("결과를 불러오지 못했습니다.") }),
           jsx("button", { type: "button", className: "home-create-secondary", disabled: downloading, onClick: download,
             children: text(downloading ? "다운로드 중..." : "다운로드") }),
         ] }),
+        gallery && (galleryPortal ? galleryTarget && jsxs(React.Fragment, { children: [
+          jsx("a", { className: "toast-audio-gallery-link", href: "#toast-audio-gallery", onClick: event => {
+            const destination = galleryTarget.querySelector("#toast-audio-gallery");
+            if (!destination) return;
+            event.preventDefault();
+            destination.focus({ preventScroll: true });
+            destination.scrollIntoView({ block: "start" });
+          }, children: language === "ko" ? "보이스 · 효과음 둘러보기 ↓" : "Browse voices & sounds ↓" }),
+          galleryPortal(gallery, galleryTarget),
+        ] }) : gallery),
       ],
     });
   }
