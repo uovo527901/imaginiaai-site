@@ -940,6 +940,20 @@ html[data-home-theme="light"] .toast-audio-gallery {
 .toast-audio-chips > button[aria-pressed="true"] { border-color: var(--toast-audio-selected); background: #224f87; }
 html[data-home-theme="light"] .toast-audio-chips > button[aria-pressed="true"] { background: #013b6f; }
 
+.toast-audio-voice-filters { flex-wrap: nowrap; overflow-x: auto; padding: .2rem; margin-bottom: .72rem; }
+.toast-audio-voice-filters > button { flex: none; padding: .3rem .58rem; }
+.toast-audio-chips.toast-audio-voice-filters > button[aria-pressed="true"] { background: #013b6f; color: #fff; }
+.toast-audio-card-typecast .toast-audio-avatar {
+  --art-bg: #495979;
+  --art-ink: #c6dcff;
+  display: grid;
+  place-items: center;
+  color: var(--art-ink);
+  font-size: clamp(1rem, 2.7vw, 1.55rem);
+  font-weight: 800;
+}
+.toast-audio-card-typecast .toast-audio-action:disabled { opacity: .5; }
+
 .toast-audio-create-dialog {
   box-sizing: border-box;
   width: min(27rem, calc(100% - 1.5rem));

@@ -125,10 +125,12 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const [localDescription, setLocalDescription] = React.useState("");
     const description = studio?.prompt ?? localDescription;
     const setDescription = studio?.setPrompt ?? setLocalDescription;
-    const [voice, setVoice] = React.useState("female");
+    const [voice, setVoice] = React.useState("");
     const [speechLanguage, setSpeechLanguage] = React.useState(language === "ko" ? "ko" : "en");
     const [speechVoices, setSpeechVoices] = React.useState([]);
     const [speechVoice, setSpeechVoice] = React.useState("");
+    const [galleryVoiceStatus, setGalleryVoiceStatus] = React.useState("loading");
+    const [galleryVoiceAttempt, setGalleryVoiceAttempt] = React.useState(0);
     const [photo, setPhoto] = React.useState(null);
     const [style, setStyle] = React.useState(isMusic ? "jazz" : "pixar");
     const [duration, setDuration] = React.useState("30");
@@ -143,11 +145,13 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const audition = React.useRef(null);
     const attemptedPlayback = React.useRef(null);
     const speechCountId = React.useId();
-    const speechLength = isSpeechStudio ? [...description].length : 0;
+    const usesTypecast = isSpeechStudio || (hasGallery && speechVoices.some(choice => choice.id === voice));
+    const speechLength = usesTypecast ? [...description].length : 0;
     const speechTooLong = speechLength > speechTextLimit;
     const resultLabel = text(isMusic ? "생성된 음악" : isAudio ? "생성된 오디오" : "생성된 아바타");
     const canGenerate = !!(hasAudioResult ? description.trim() : photo) &&
-      (!isSpeechStudio || (!speechTooLong && speechVoices.some(choice => choice.id === speechVoice)));
+      !speechTooLong && (!isSpeechStudio || speechVoices.some(choice => choice.id === speechVoice)) &&
+      (!hasGallery || (voice && (usesTypecast || description.trim().length <= 1000)));
 
     React.useEffect(() => () => pending.current?.abort(), []);
     React.useEffect(() => {
@@ -182,6 +186,23 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         });
       return () => controller.abort();
     }, [isSpeechStudio, open]);
+    React.useEffect(() => {
+      if (!hasGallery || !open || speechVoices.length) return;
+      const controller = new AbortController();
+      setGalleryVoiceStatus("loading");
+      post("/actions", { action: "tts.voices" }, controller.signal)
+        .then(({ voices, defaultVoiceId }) => {
+          if (controller.signal.aborted) return;
+          if (!Array.isArray(voices) || voices.length !== 30) throw new Error();
+          setSpeechVoices(voices);
+          setVoice(current => current || defaultVoiceId);
+          setGalleryVoiceStatus("ready");
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setGalleryVoiceStatus("error");
+        });
+      return () => controller.abort();
+    }, [hasGallery, open, galleryVoiceAttempt, speechVoices.length]);
     React.useEffect(() => {
       if (result?.blob) return () => URL.revokeObjectURL(result.url);
     }, [result]);
@@ -220,8 +241,8 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       try {
         const output = isMusic
           ? await generateQueuedMedia("/api/home-music", { prompt: description.trim(), style, duration: Number(duration) }, controller.signal)
-          : isSpeechStudio
-            ? await generateSpeech(description, speechVoice, controller.signal)
+          : usesTypecast
+            ? await generateSpeech(description, isSpeechStudio ? speechVoice : voice, controller.signal)
             : isAudio
               ? await requestVoice(description.trim(), voice, speechLanguage, controller.signal)
               : await generateQueuedMedia("/api/home-avatar", { image: await avatarImage(photo), style }, controller.signal);
@@ -230,7 +251,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         setResult(output.blob ? { ...output, url: URL.createObjectURL(output.blob) } : output);
       } catch (failure) {
         if (!controller.signal.aborted) {
-          if (isSpeechStudio) setError(failure.message === "rate" ? errors.rate : "음성을 생성하지 못했습니다. 다시 시도해 주세요.");
+          if (usesTypecast) setError(failure.message === "rate" ? errors.rate : "음성을 생성하지 못했습니다. 다시 시도해 주세요.");
           else setError(failure.cause === "fal" ? failure : failure.message);
         }
       } finally {
@@ -250,7 +271,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = blobUrl;
-        link.download = isMusic ? (blob.type === "audio/mpeg" ? "ai-music.mp3" : "ai-music.wav") : isAudio ? (result.blob && !isSpeechStudio ? "ai-audio.wav" : "ai-audio.mp3") : "ai-avatar.jpg";
+        link.download = isMusic ? (blob.type === "audio/mpeg" ? "ai-music.mp3" : "ai-music.wav") : isAudio ? (result.blob && blob.type !== "audio/mpeg" ? "ai-audio.wav" : "ai-audio.mp3") : "ai-avatar.jpg";
         document.body.append(link);
         link.click();
         link.remove();
@@ -264,7 +285,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
 
     const select = (label, value, setValue, options) => jsxs("label", { children: [text(label),
       jsx("select", { value, disabled: busy || !setValue, onChange: setValue ? event => setValue(event.target.value) : undefined,
-        children: options.map(([id, name, literal]) => jsx("option", { value: id, children: literal ? name : text(name) }, id)),
+        children: options.map(([id, name, literal]) => jsx("option", { value: id, disabled: id === "" || undefined, children: literal ? name : text(name) }, id)),
       }),
     ] });
 
@@ -279,28 +300,31 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     });
 
     const gallery = hasGallery && open && jsx(AudioGallery, { language, speechLanguage, description, voice, setVoice, busy, requestVoice,
+      speechVoices, galleryVoiceStatus, retryVoices: () => setGalleryVoiceAttempt(attempt => attempt + 1),
       pauseResult: () => audio.current?.pause(), audition, personalCards, libraryError, saveCommunityCard });
 
     return jsxs("div", { id: studio ? undefined : `home-create-panel-${type}`, role: studio ? undefined : "tabpanel",
       "aria-labelledby": studio ? undefined : `home-create-tab-${type}`,
       className: "home-create-native home-media-panel", hidden: !open, children: [
         jsxs("form", { onSubmit: generate, "aria-busy": busy, children: [
-          hasAudioResult ? jsxs("label", { children: [text(isMusic ? "음악 설명" : "읽을 텍스트"), jsx("textarea", { rows: 4, maxLength: isSpeechStudio ? undefined : 1000, required: true,
+          hasAudioResult ? jsxs("label", { children: [text(isMusic ? "음악 설명" : "읽을 텍스트"), jsx("textarea", { rows: 4, maxLength: usesTypecast ? undefined : 1000, required: true,
             placeholder: isMusic ? text("예: 밝은 카페 재즈, 신나는 K-POP") : undefined,
-            "aria-describedby": isSpeechStudio ? speechCountId : undefined, "aria-invalid": speechTooLong || undefined,
+            "aria-describedby": usesTypecast ? speechCountId : undefined, "aria-invalid": speechTooLong || undefined,
             disabled: busy, value: description, onChange: event => setDescription(event.target.value) }),
-            isSpeechStudio && jsx("small", { id: speechCountId, children: `${speechLength}/${speechTextLimit}` })] }) :
+            usesTypecast && jsx("small", { id: speechCountId, children: `${speechLength}/${speechTextLimit}` })] }) :
             studio ? studioUpload(jsx, jsxs, language, uploadInput, { filename: photo?.name, disabled: busy }) :
               jsxs("label", { children: [text("사진 업로드"), uploadInput] }),
           jsxs("div", { className: "home-media-toolbar", children: [
             isSpeechStudio ? jsx(SpeechVoicePicker, { voice: speechVoice, setVoice: setSpeechVoice, voices: speechVoices, language, busy,
               active: open, label: text("목소리"), pauseResult: () => audio.current?.pause(),
               onPreviewError: () => setError("미리듣기를 재생하지 못했습니다.") }) : isAudio ? select("목소리", voice, setVoice,
-                [...audioVoices.map(({ id, ko, en, effect }) => [id, !effect || language === "ko" ? ko : en]),
+                [["", language === "ko" ? "보이스 선택" : "Select a voice", true],
+                  ...speechVoices.map(({ id, name, category, gender, age }) => [id, `[${category}] ${name} · ${gender} ${age}`, true]),
+                  ...audioVoices.map(({ id, ko, en, effect }) => [id, !effect || language === "ko" ? ko : en]),
                   ...personalCards.filter(card => card.type === "voice").map(card => [card.id, card.en, true])]) :
               select("스타일", style, setStyle, isMusic ? musicStyles : [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]]),
-            isAudio && select("음성 언어", isSpeechStudio ? (/\p{Script=Hangul}/u.test(description) ? "ko" : "en") : speechLanguage,
-              isSpeechStudio ? null : setSpeechLanguage, [["ko", "한국어"], ["en", "영어"]]),
+            isAudio && select("음성 언어", usesTypecast ? (/\p{Script=Hangul}/u.test(description) ? "ko" : "en") : speechLanguage,
+              usesTypecast ? null : setSpeechLanguage, [["ko", "한국어"], ["en", "영어"]]),
             isMusic && select("길이", duration, setDuration, [15, 30, 60].map(count => [String(count), text("{count}초", { count })])),
             jsx("button", { type: "submit", className: "home-create-primary",
               disabled: busy || !canGenerate, children: text(busy ? "생성 중..." : "생성") }),

@@ -1,4 +1,4 @@
-import { communityVoices, officialVoices, standardVoices, trendingVoices, voicesById } from "./home-audio-voices.mjs";
+import { audioVoices, voicesById } from "./home-audio-voices.mjs";
 import { renderSound, renderVoice, waveBlob } from "./home-audio-dsp.mjs";
 import { communitySoundCards, createAudioArt, soundCards } from "./home-audio-art.mjs";
 import { audioCardNameLimit, audioCategories, matchesAudioCard, parseCommunityCard } from "./home-audio-catalog.mjs";
@@ -28,12 +28,17 @@ const glyphs = {
   plus: "M12 5v14M5 12h14",
 };
 
+const voiceFilters = [
+  ["", "전체"], ["아나운서", "아나운서"], ["대화", "대화"], ["내레이션", "내레이션"],
+  ["애니·게임", "애니"], ["어린이", "어린이"], ["노인", "노인"], ["광고·숏폼", "광고"],
+];
+const effects = new Set(["growl", "horror", "robot", "headset", "bitcrush", "saturate", "static", "tremor"]);
+const effectVoices = audioVoices.filter(card => effects.has(card.effect) || card.id === "cartoon-villain");
 const sections = [
-  { id: "official", title: "Official TOAST Voices", type: "voice", cards: officialVoices },
-  { id: "trending-voices", title: "🔥 Trending Voices", type: "voice", cards: trendingVoices },
   { id: "trending-sounds", title: "🚀 Trending Sounds", type: "sound", cards: soundCards },
-  { id: "community-voices", title: "NEW Voices from our Community:", type: "voice", cards: communityVoices, community: true },
   { id: "community-sounds", title: "NEW Sounds from our Community:", type: "sound", cards: communitySoundCards, community: true },
+  { id: "effect-voices", title: "Sound Effects Voices", type: "voice", cards: effectVoices },
+  { id: "community-voices", title: "NEW Voices from our Community:", type: "voice", cards: [], community: true },
 ];
 
 function jumpTo(element) {
@@ -48,11 +53,12 @@ export function createAudioGallery(React, jsx, jsxs) {
     stroke: "currentColor", strokeWidth: 1.65, strokeLinecap: "round", strokeLinejoin: "round", children: jsx("path", { d: glyphs[name] }) });
 
   return function AudioGallery({ language, speechLanguage, description, voice, setVoice, busy, requestVoice, pauseResult,
-    audition, personalCards, libraryError, saveCommunityCard }) {
+    audition, personalCards, libraryError, saveCommunityCard, speechVoices, galleryVoiceStatus, retryVoices }) {
     const [activity, setActivity] = React.useState(null);
     const [error, setError] = React.useState("");
     const [query, setQuery] = React.useState("");
     const [category, setCategory] = React.useState(null);
+    const [voiceCategory, setVoiceCategory] = React.useState("");
     const [folded, setFolded] = React.useState(new Set());
     const [draft, setDraft] = React.useState({ name: "", type: "voice", category: "" });
     const [saving, setSaving] = React.useState(false);
@@ -72,17 +78,26 @@ export function createAudioGallery(React, jsx, jsxs) {
       : { listen: "Listen", stop: "Stop", wait: "Loading…", download: "Download", close: "Close", count: "Illustrative gallery count" };
     const activeFilter = Boolean(query.trim() || category);
     const match = (card, type) => matchesAudioCard(card, query, category, type);
-    const defaults = standardVoices.filter(card => match(card, "voice"));
+    const typecastCards = speechVoices.map(choice => ({ ...choice, typecast: true, ko: choice.name, en: choice.name,
+      tags: [choice.category, choice.gender, choice.age] })).filter(card =>
+      (!voiceCategory || card.category === voiceCategory) && match(card, "voice"));
     const listings = sections.map(section => ({ ...section, cards: [
       ...(section.community ? personalCards.filter(card => card.type === section.type) : []), ...section.cards,
     ].filter(card => match(card, section.type)) }));
-    const total = listings.reduce((count, section) => count + section.cards.length, defaults.length);
+    const total = listings.reduce((count, section) => count + section.cards.length, typecastCards.length);
 
     function release() {
       const active = task.current;
       task.current = null;
       active?.controller.abort();
       active?.node?.stop();
+      if (active?.sample) {
+        const sample = active.sample;
+        sample.onplaying = sample.onended = sample.onerror = null;
+        sample.pause();
+        sample.removeAttribute("src");
+        sample.load();
+      }
     }
 
     function stop() {
@@ -110,6 +125,7 @@ export function createAudioGallery(React, jsx, jsxs) {
     }
 
     async function play(card, sound = false) {
+      if (card.typecast && !card.previewUrl) return;
       const same = task.current?.id === card.id;
       stop();
       setError("");
@@ -120,6 +136,19 @@ export function createAudioGallery(React, jsx, jsxs) {
       task.current = active;
       setActivity({ id: card.id, loading: true });
       try {
+        if (card.typecast) {
+          const sample = new Audio(card.previewUrl);
+          active.sample = sample;
+          sample.onplaying = () => { if (task.current === active) setActivity({ id: card.id, loading: false }); };
+          sample.onended = () => { if (task.current === active) stop(); };
+          sample.onerror = () => {
+            if (task.current !== active) return;
+            stop();
+            setError("playback");
+          };
+          await sample.play();
+          return;
+        }
         const output = context.current ??= new AudioContext();
         const [, buffer] = await Promise.all([output.resume(), sound ? clip(card.preset ?? card.id) : (async () => {
           const phrase = description.trim() || "Hello, welcome to TOAST AI.";
@@ -219,42 +248,37 @@ export function createAudioGallery(React, jsx, jsxs) {
       const name = nameOf(card);
       const playing = activity?.id === card.id;
       const loading = playing && activity.loading;
-      const playText = loading ? captions.wait : playing ? captions.stop : captions.listen;
-      return jsxs("li", { className: `toast-audio-card${sound ? " toast-audio-card-sound" : ""}`,
+      const playText = loading ? captions.wait : playing ? captions.stop : card.typecast && inKorean ? "미리듣기" : captions.listen;
+      return jsxs("li", { className: `toast-audio-card${sound ? " toast-audio-card-sound" : card.typecast ? " toast-audio-card-typecast" : ""}`,
         "data-selected": !sound && voice === card.id, "data-playing": playing, children: [
           jsxs("button", { type: "button", className: "toast-audio-card-main", "aria-pressed": sound ? playing : voice === card.id,
             disabled: !sound && busy,
-            "aria-label": sound ? `${playText}: ${name}` : name, onClick: () => sound ? play(card, true) : setVoice(card.id), children: [
-              jsxs("span", { className: "toast-audio-count", title: captions.count, "aria-hidden": true,
-                children: [icon(sound ? "play" : "heart", true), count.format(sound ? card.plays : card.likes)] }),
-              jsx(Art, { card, sound }),
+            "aria-label": sound ? `${playText}: ${name}` : card.typecast ? `${name} · ${card.category} · ${card.gender} ${card.age}` : name,
+            onClick: () => sound ? play(card, true) : setVoice(card.id), children: [
+              card.typecast ? jsx("span", { className: "toast-audio-count", children: card.category }) :
+                jsxs("span", { className: "toast-audio-count", title: captions.count, "aria-hidden": true,
+                  children: [icon(sound ? "play" : "heart", true), count.format(sound ? card.plays : card.likes)] }),
+              card.typecast ? jsx("span", { className: "toast-audio-avatar", "aria-hidden": true, children: [...name][0] }) : jsx(Art, { card, sound }),
               sound && jsx("span", { className: "toast-audio-sound-play", "aria-hidden": true, children: icon(playing ? "stop" : "play", true) }),
               jsx("strong", { children: name }),
-              jsx("small", { children: "TOAST" }),
+              jsx("small", { children: card.typecast ? `${card.gender} · ${card.age}` : "TOAST" }),
             ] }),
           jsxs("button", { type: "button", className: "toast-audio-action", "aria-label": `${sound ? captions.download : playText}: ${name}`,
-            "aria-pressed": sound ? undefined : playing, onClick: () => sound ? downloadSound(card) : play(card), children: [
+            "aria-pressed": sound ? undefined : playing, disabled: card.typecast && !card.previewUrl,
+            onClick: () => sound ? downloadSound(card) : play(card), children: [
               icon(sound ? "download" : playing ? "stop" : "play", !sound), sound ? captions.download : playText,
             ] }),
         ] }, card.id);
     }
 
     const grid = (cards, sound) => jsx("ul", { className: "toast-audio-grid", children: cards.map(card => renderCard(card, sound)) });
-    const defaultCards = jsx("div", { className: "toast-audio-defaults", children: defaults.map(card => jsxs("div", {
-      className: "toast-audio-default", "data-selected": voice === card.id, children: [
-        jsxs("button", { type: "button", "aria-pressed": voice === card.id, disabled: busy, onClick: () => setVoice(card.id), children: [jsx(Art, { card }), nameOf(card)] }),
-        jsx("button", { type: "button", "aria-pressed": activity?.id === card.id,
-          "aria-label": `${activity?.id === card.id ? captions.stop : captions.listen}: ${nameOf(card)}`, onClick: () => play(card),
-          children: icon(activity?.id === card.id ? "stop" : "play", true) }),
-      ],
-    }, card.id)) });
     function renderSection({ id, title, cards, type, community }) {
-      const showDefaults = id === "official" && defaults.length > 0;
-      if (activeFilter && !cards.length && !showDefaults) return null;
+      const catalog = id === "official";
+      if (catalog ? category?.type === "sound" : !cards.length && (activeFilter || type === "voice")) return null;
       const sound = type === "sound";
       const expanded = !folded.has(id);
       const toggle = () => {
-        if (expanded && (cards.some(card => card.id === task.current?.id) || showDefaults && defaults.some(card => card.id === task.current?.id))) stop();
+        if (expanded && cards.some(card => card.id === task.current?.id)) stop();
         setFolded(previous => expanded ? new Set([...previous, id]) : new Set([...previous].filter(item => item !== id)));
       };
       const sectionId = `toast-audio-${id}`;
@@ -263,7 +287,20 @@ export function createAudioGallery(React, jsx, jsxs) {
           type: "button", className: "toast-audio-see-all", "aria-expanded": expanded, "aria-controls": sectionId, onClick: toggle,
           children: [`See All ${community ? "New " : ""}${sound ? "Sounds" : "Voices"}`, icon("chevron")],
         })] }),
-        jsxs("div", { hidden: !expanded, id: sectionId, children: [showDefaults && defaultCards, cards.length > 0 && grid(cards, sound)] }),
+        catalog ? jsxs("div", { hidden: !expanded, id: sectionId, "aria-busy": galleryVoiceStatus === "loading", children: [
+          jsx("div", { className: "toast-audio-chips toast-audio-voice-filters", role: "group", "aria-label": "보이스 분류",
+            children: voiceFilters.map(([category, label]) => jsx("button", { type: "button", "aria-pressed": category === voiceCategory,
+              onClick: () => {
+                if (category === voiceCategory) return;
+                if (task.current?.sample) stop();
+                setVoiceCategory(category);
+              }, children: label }, category)) }),
+          galleryVoiceStatus === "loading" ? jsx("p", { className: "toast-audio-notice", role: "status", children: captions.wait }) :
+            galleryVoiceStatus === "error" ? jsxs("div", { className: "toast-audio-notice", children: [
+              jsx("span", { role: "alert", children: "보이스 목록을 불러오지 못했습니다. " }),
+              jsx("button", { type: "button", className: "toast-audio-see-all", onClick: retryVoices, children: "다시 시도" }),
+            ] }) : cards.length ? grid(cards, false) : jsx("p", { className: "toast-audio-empty", children: "일치하는 보이스가 없습니다." }),
+        ] }) : jsx("div", { hidden: !expanded, id: sectionId, children: cards.length > 0 && grid(cards, sound) }),
       ] }, id);
     }
 
@@ -292,15 +329,15 @@ export function createAudioGallery(React, jsx, jsxs) {
         ] }),
         activeFilter && jsxs("div", { className: "toast-audio-filter-summary", children: [
           jsx("span", { role: "status", children: `${category ? `${category.tag} · ` : ""}${inKorean ? `${total}개 검색 결과` : `${total} ${total === 1 ? "result" : "results"}`}` }),
-          jsx("button", { type: "button", className: "toast-audio-see-all", onClick: () => { search(""); setCategory(null); },
+          jsx("button", { type: "button", className: "toast-audio-see-all", onClick: () => { search(""); setCategory(null); setVoiceCategory(""); },
             children: inKorean ? "필터 지우기" : "Clear filters" }),
         ] }),
         error && jsx("p", { className: "toast-audio-notice", role: "alert", children: notice }),
         libraryError && jsx("p", { className: "toast-audio-notice", role: "status",
           children: inKorean ? "내 카드 목록을 불러오지 못했습니다." : "Could not load your saved cards." }),
         activeFilter && !total && jsx("p", { className: "toast-audio-empty", children: inKorean ? "일치하는 보이스나 효과음이 없습니다." : "No voices or sounds match your filters." }),
-        ...listings.map(renderSection),
-        chips("voice", "Voices"),
+        renderSection({ id: "official", title: inKorean ? "Typecast 보이스" : "Typecast Voices", type: "voice", cards: typecastCards }),
+        ...listings.map(section => renderSection(section.id === "effect-voices" && inKorean ? { ...section, title: "효과 보이스" } : section)),
         chips("sound", "Sounds"),
         jsxs("dialog", { className: "toast-audio-create-dialog", ref: dialog, "aria-labelledby": createTitle,
           onCancel: event => { if (saving) event.preventDefault(); }, children: [
