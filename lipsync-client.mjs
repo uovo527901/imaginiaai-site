@@ -2,12 +2,14 @@ import { uploadChunkBytes } from "./academy/tool-config.mjs";
 import { waveBlob } from "./home-audio-dsp.mjs";
 import { applyVoiceProfile } from "./home-audio-gallery.mjs";
 import { lipsyncAudioRate, maxLipsyncAudioSeconds } from "./lipsync-models.mjs";
+import { adminGenerationMessage } from "./admin-session.mjs";
 
 export async function requestLipsyncSpeech(text, voice, signal) {
   const language = /[\uac00-\ud7af]/.test(text) ? "ko" : "en";
   const response = await fetch("/api/home-audio", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, voice, language }), signal });
   const result = await response.json().catch(() => null);
+  if (response.status === 401) throw Object.assign(new Error(adminGenerationMessage), { code: "admin" });
   if (!response.ok || !result?.url) {
     const message = /balance|insufficient.{0,20}(credit|fund)|payment required/i.test(result?.error ?? "")
       ? "fal.ai 계정의 잔액이 부족해 음성을 만들 수 없습니다."

@@ -1,27 +1,13 @@
-import { createHash, createHmac, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import { getDatabase } from "@netlify/database";
+import { isPasswordHash, sameValue, sessionName, signSession, verifyAdminSession } from "../lib/admin-session.mjs";
 
 const deriveKey = promisify(scrypt);
-const sessionName = "imaginia_admin";
 const sessionAge = 60 * 60;
 
 function json(body, status = 200, headers = {}) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
-}
-
-function sameValue(left, right) {
-  const leftBytes = Buffer.from(left);
-  const rightBytes = Buffer.from(right);
-  return leftBytes.length === rightBytes.length && timingSafeEqual(leftBytes, rightBytes);
-}
-
-function isPasswordHash(hash) {
-  return /^(?:scrypt:[a-f0-9]{32}:)?[a-f0-9]{64}$/i.test(hash);
-}
-
-function signSession(expiry, passwordHash) {
-  return createHmac("sha256", passwordHash).update(`imaginia-admin:v2:${expiry}`).digest("hex");
 }
 
 function sessionCookie(value, maxAge) {
@@ -47,11 +33,7 @@ export function logoutAdmin() {
 }
 
 export function hasAdminSession(cookieHeader) {
-  const cookie = cookieHeader?.split(/;\s*/).find(value => value.startsWith(`${sessionName}=`));
-  const match = /^(\d{10})\.([a-f0-9]{64})$/.exec(cookie?.slice(sessionName.length + 1) ?? "");
-  if (!match || Number(match[1]) <= Math.floor(Date.now() / 1000)) return false;
-  const passwordHash = process.env.ADMIN_PASSWORD_HASH;
-  return isPasswordHash(passwordHash) && sameValue(match[2], signSession(match[1], passwordHash));
+  return verifyAdminSession(cookieHeader, process.env.ADMIN_PASSWORD_HASH);
 }
 
 export default async function gallery(request) {

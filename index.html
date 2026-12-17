@@ -3570,7 +3570,7 @@ import { createVoicePrompt, finishPromptInput, translateKoreanPrompt } from "/kl
 import { createHomePricing, scrollToPricing } from "/home-pricing.mjs";
 import { createHomeScreens } from "/home-create.mjs";
 import { createHomeAcademyShowcase, showcaseSessionEvent } from "/home-academy-showcase.mjs";
-import { announceAdminLogout, onAdminLogout } from "/admin-session.mjs";
+import { adminGenerationMessage, announceAdminLogout, onAdminLogout, requireGenerationAdmin } from "/admin-session.mjs";
 import { createHomeLowerCardEditor } from "/home-lower-card-editor.mjs";
 import { pricingText } from "/pricing-config.mjs";
 import { createHomeMediaTools } from "/home-media-tools.mjs";
@@ -4046,6 +4046,7 @@ async function wl(retry=false,seedreamImage){
   if(seedreamImage)setSeedreamVideoBusy(true);
   let source=F;
   try{
+    await requireGenerationAdmin();
     if(!retry){
       const dictatedPrompt=seedreamImage?undefined:await finishPromptInput("prompt");
       pendingVideo.current=null;
@@ -4132,6 +4133,7 @@ async function runStudioMode(mode,readPrompt,submit,source,duration=mode==="Vide
   if(!canGenerateVideo(videoAccess))return;
   Ln(true),LA(0),$(null),An(null),$z(false),rv("영상 생성 대기 중…");
   try{
+    await requireGenerationAdmin();
     const prompt=await translateKoreanPrompt(await readPrompt(),pageLanguage);
     const jobId=await submit(prompt);
     const result=await waitForVideo(jobId,rv,undefined,duration===extendedHomeDuration?extendedVideoPolling:undefined);
@@ -4254,7 +4256,7 @@ function renderWorkspace(){
     ]});
     controls=u(WA,{children:[
       (studioTool==="image-to-video"||reference)&&studioVideoTabs(t,pageLanguage,linkFor,reference),
-      u("form",{className:"tool-studio-form",ref:uf,onSubmit:event=>{event.preventDefault();void generate()},"aria-busy":lA,children:[
+      u("form",{className:"tool-studio-form",ref:uf,onSubmit:event=>{event.preventDefault();if(accessNeedsLogin(videoAccess)){An(adminGenerationMessage);return}void generate()},"aria-busy":lA,children:[
         u("div",{className:"tool-studio-form-fields",children:[
           imageSource?u("div",{className:"creator-upload-panel",children:[uploadField,
             t("a",{className:"home-create-secondary creator-image-link",href:linkFor(studioPath("ai-image")),children:text("이미지 생성")})]}):uploadField,
@@ -4274,13 +4276,13 @@ function renderWorkspace(){
           !pinOptions&&options,
         ]}),
         pinOptions&&options,
-        t("button",{type:"submit",disabled:lA||pl||!canGenerateVideo(videoAccess)||(!fromText&&!source),children:text(lA?"생성 중...":"생성")}),
+        t("button",{type:"submit",disabled:lA||pl||!(canGenerateVideo(videoAccess)||accessNeedsLogin(videoAccess))||(!fromText&&!source),children:text(lA?"생성 중...":"생성")}),
       ]}),
     ]});
     feedback=u(WA,{children:[
       modeGenerateFeedback(),
       !lA&&t("p",{className:"tool-studio-subtext mt-2",children:translateVideo(accessMessage(videoAccess),{count:videoAccess?.remaining})}),
-      !lA&&accessNeedsLogin(videoAccess)&&t("button",{type:"button",className:"home-create-secondary mt-2",onClick:Ml,children:navbarLabels.login}),
+      !lA&&accessNeedsLogin(videoAccess)&&t("a",{className:"home-create-secondary mt-2",href:siteLanguageUrl("/admin/",pageLanguage),children:videoText(pageLanguage,"관리자 로그인")}),
       !fromText&&!reference&&!restyle&&canRetryVideo&&t("button",{type:"button",className:"home-create-secondary mt-2",disabled:lA,
         onClick:()=>void wl(true),children:translateVideo("상태 다시 확인")}),
       G?.videoUrl&&G.mode===studioLegacyMode(studioTool)&&u("div",{className:"home-media-result",children:[
@@ -4356,7 +4358,7 @@ translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div"
     onRestyle:openHomeRestyle,
     video:{model:videoModel,setModel:setVideoModel,ratio:videoRatio,setRatio:(ratio)=>{setVideoRatio(ratio);$A(ratio)},
       duration:videoDuration,setDuration:(duration)=>{setVideoDuration(duration);F7(String(duration))},
-      canGenerate:canGenerateVideo(videoAccess),busy:lA,status:lA?translateVideo(tv):null,error:!lA&&rl?translateVideo(rl):null,
+      admin:videoAccess?.admin,canGenerate:canGenerateVideo(videoAccess),busy:lA,status:lA?translateVideo(tv):null,error:!lA&&rl?translateVideo(rl):null,
       accessMessage:videoAccess?.code==="paid"?null:translateVideo(accessMessage(videoAccess),{count:videoAccess?.remaining}),
       text:translateVideo,generate:generateHomeVideo,result:["Text to Video","Image to Video"].includes(G?.mode)?G:null,download:uv,downloadLabel:v.videoDownload},
     imageStudio:{admin:videoAccess?.admin===true,canAnimate:!lA&&canGenerateVideo(videoAccess),onAnimate:(image)=>{

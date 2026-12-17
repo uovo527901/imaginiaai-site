@@ -30,7 +30,7 @@ function todayKey() {
   return y + "-" + m + "-" + day;
 }
 
-export default async function actions(request, context) {
+export default async function actions(request) {
   try {
     if (request.method === "OPTIONS") {
       return json(200, { ok: true }, { "Access-Control-Allow-Headers": "Content-Type" });
@@ -50,6 +50,14 @@ export default async function actions(request, context) {
     const { action, args = {} } = body ?? {};
     if (typeof action !== "string" || !args || typeof args !== "object" || Array.isArray(args)) {
       return failure(400, "요청 형식을 확인해 주세요.");
+    }
+
+    if (["generation.access", "tts.generate", "lipsync.generate", "lipsync.status", "video.generate", "video.tool.generate", "video.status"].includes(action)) {
+      const { hasAdminSession } = await import("./gallery.mjs");
+      if (!hasAdminSession(request.headers.get("cookie"))) {
+        return json(401, { ok: false, code: "admin", error: "관리자만 생성할 수 있습니다. 관리자 계정으로 로그인해 주세요." });
+      }
+      if (action === "generation.access") return success({ admin: true });
     }
 
     // 회원가입
@@ -130,7 +138,7 @@ export default async function actions(request, context) {
         return json(403, { ok: false, code: "access" });
       }
       const { videoAction } = await import("../lib/video-generation.mjs");
-      const { status, body } = await videoAction(action, args, request.headers.get("cookie"), undefined, origin, context?.ip);
+      const { status, body } = await videoAction(action, args, request.headers.get("cookie"), undefined, origin);
       return json(status, body);
     }
 

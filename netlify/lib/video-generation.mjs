@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { getDatabase } from "@netlify/database";
 import { hasAdminSession } from "../functions/gallery.mjs";
 import { academyToolModels, prepareToolGeneration } from "./academy-tool-generation.mjs";
@@ -338,7 +338,7 @@ async function magiProviderStatus(providerId, key) {
   return reply(200, { status: "completed", url, model: magiModel, fps: data.framespersecond });
 }
 
-async function magiJobStatus(job, jobId, key, origin) {
+async function magiJobStatus(job, jobId, key, origin, cookie) {
   if (currentUploadId(job.result_id)) {
     const url = new URL(`${toolMediaPath}${job.result_id}/result.mp4`, origin).href;
     return reply(200, { status: "completed", url, model: magiModel, fps: magiFps });
@@ -353,9 +353,9 @@ async function magiJobStatus(job, jobId, key, origin) {
   if (state.body.data?.status !== "completed" || state.body.data.fps === magiFps) return state;
 
   try {
-    const encode = await fetch(new URL("/.netlify/functions/magi-normalize", origin), {
+    const encode = await fetch(new URL("/api/magi-normalize", origin), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Cookie: cookie },
       body: JSON.stringify({ jobId }),
       redirect: "error",
       signal: AbortSignal.timeout(4_000),
@@ -372,7 +372,7 @@ export async function extensionSegmentStatus(model, providerId, key) {
   return model === magiModel ? magiProviderStatus(providerId, key) : falJobStatus(model, providerId, key);
 }
 
-async function processedJobStatus(job, jobId, keys, origin) {
+async function processedJobStatus(job, jobId, keys, origin, cookie) {
   const { resizeOnly } = job.continuation;
   if (currentUploadId(job.result_id)) {
     const url = new URL(`${toolMediaPath}${job.result_id}/result.mp4`, origin).href;
@@ -385,9 +385,9 @@ async function processedJobStatus(job, jobId, keys, origin) {
   const providerId = job.continuation.providerId ?? job.provider_id;
   const state = await extensionSegmentStatus(job.model, providerId, job.model === magiModel ? keys.magi : keys.fal);
   if (state.body.data?.status !== "completed") return state;
-  const response = await fetch(new URL("/.netlify/functions/home-video-extend", origin), {
+  const response = await fetch(new URL("/api/home-video-extend", origin), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Cookie: cookie },
     body: JSON.stringify({ jobId, providerId }),
     redirect: "error",
     signal: AbortSignal.timeout(4_000),
@@ -395,11 +395,11 @@ async function processedJobStatus(job, jobId, keys, origin) {
   return response.ok ? reply(200, { status: "processing" }) : reply(502, "status");
 }
 
-async function jobStatus(sql, jobId, keys, origin) {
+async function jobStatus(sql, jobId, keys, origin, cookie) {
   if (typeof jobId !== "string" || !jobPattern.test(jobId)) return reply(400, "job");
   const [job] = await sql`SELECT model, provider_id, continuation, result_id, composition_failed, composition_started_at FROM imaginia_video_jobs WHERE id = ${jobId}`;
   if (!job?.provider_id) return reply(404, "job");
-  if (job.continuation) return processedJobStatus(job, jobId, keys, origin);
+  if (job.continuation) return processedJobStatus(job, jobId, keys, origin, cookie);
   if (job.model === "replace-background") {
     if (currentUploadId(job.result_id)) {
       const url = new URL(`${toolMediaPath}${job.result_id}/result.mp4`, origin).href;
@@ -407,30 +407,27 @@ async function jobStatus(sql, jobId, keys, origin) {
     }
     return reply(200, { status: job.composition_failed || job.result_id ? "failed" : "processing" });
   }
-  if (job.model === magiModel) return keys.magi ? magiJobStatus(job, jobId, keys.magi, origin)
+  if (job.model === magiModel) return keys.magi ? magiJobStatus(job, jobId, keys.magi, origin, cookie)
     : reply(503, "provider", "The Sand AI API key is not configured for this deployment.");
   return keys.fal ? falJobStatus(job.model, job.provider_id, keys.fal) : reply(503, "provider");
 }
 
-export async function videoAction(action, args, cookie, sqlOverride, origin, ip) {
+export async function videoAction(action, args, cookie, sqlOverride, origin) {
   const checkingAccess = action === "video.access";
   const generatingVideo = action === "video.generate";
   const studio = (checkingAccess || generatingVideo) && args.studio === true;
-  const home = checkingAccess && !studio && args.home === true;
   const admin = hasAdminSession(cookie);
+  if (!admin) return checkingAccess ? reply(200, { admin: false, available: false, ...(studio && { models: [] }), code: "admin" }) : reply(401, "admin");
   const keys = { fal: falKey(), magi: magiKey() };
   const availableModels = studio ? studioModels(admin, keys.fal, keys.magi) : undefined;
-  const paidOnly = home && !admin;
-  const available = studio ? availableModels.length > 0 : !!keys.fal && !paidOnly;
-  const access = { admin, available, ...(studio && { models: availableModels }), ...(paidOnly && { code: "paid" }) };
-  if (checkingAccess && (!available || admin)) return reply(200, access);
+  const available = studio ? availableModels.length > 0 : !!keys.fal;
+  if (checkingAccess) return reply(200, { admin, available, ...(studio && { models: availableModels }) });
   if (action === "video.tool.generate" && !available) return reply(503, "provider");
   try {
     const sql = sqlOverride ?? getDatabase().sql;
-    if (action === "video.status") return await jobStatus(sql, args.jobId, keys, origin);
+    if (action === "video.status") return await jobStatus(sql, args.jobId, keys, origin, cookie);
     const day = dateFormat.format(new Date());
-    if (!admin && !ip) return checkingAccess ? reply(200, { ...access, available: false, code: "quota" }) : reply(503, "quota");
-    const scope = admin ? null : createHash("sha256").update(`${day}:${studio ? "video-studio:" : ""}${ip}`).digest("hex");
+    const scope = null;
     if (generatingVideo) return !studio && args.kind === "restyle"
       ? await startRestyle(sql, args, { admin, key: keys.fal, day, scope, origin })
       : await startJob(sql, args, { admin, keys, studio, day, scope });
@@ -442,14 +439,9 @@ export async function videoAction(action, args, cookie, sqlOverride, origin, ip)
         return tool.payload;
       }, tool.backgroundId);
     }
-    const [row] = await sql`SELECT COUNT(*)::int AS used FROM imaginia_video_jobs
-      WHERE quota_day = ${day}::date AND quota_scope = ${scope}`;
-    return reply(200, { ...access, remaining: Math.max(0, limit - row.used) });
+    return reply(400, "input");
   } catch (error) {
     console.error("[video]", action, error instanceof Error ? error.constructor.name : "Error");
-    if (checkingAccess) return reply(200, { ...access, available: false, code: "quota" });
-    if (!admin && (generatingVideo || action === "video.tool.generate") &&
-      (error?.name === "MissingDatabaseConnectionError" || error?.code === "42P01")) return reply(503, "quota");
     return reply(502, action === "video.status" ? "status" : "submit");
   }
 }

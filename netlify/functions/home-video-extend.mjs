@@ -8,6 +8,7 @@ import ffmpeg from "ffmpeg-static";
 import { extendedHomeDuration, homeVideoParts, magiModel } from "../../kling/models.mjs";
 import { magiFps, magiKey } from "../lib/magi-video.mjs";
 import { extensionLeaseMinutes, extensionSegmentStatus, falKey, jobPattern, providerPattern, submitExtension } from "../lib/video-generation.mjs";
+import { hasAdminSession } from "./gallery.mjs";
 import { downloadVideo, publishVideo } from "./magi-normalize.mjs";
 
 const exec = promisify(execFile);
@@ -67,6 +68,7 @@ export async function joinHomeVideo(parts, output, model, ratio, resolution = mo
 }
 
 export default async function extendHomeVideo(request) {
+  if (!hasAdminSession(request.headers.get("cookie"))) return;
   if (!request.headers.get("content-type")?.startsWith("application/json") || Number(request.headers.get("content-length")) > 224) return;
   const raw = await request.text();
   if (raw.length > 224) return;
@@ -130,4 +132,4 @@ export default async function extendHomeVideo(request) {
   }
 }
 
-export const config = { background: true, method: "POST" };
+export const config = { path: "/api/home-video-extend", background: true, method: "POST" };

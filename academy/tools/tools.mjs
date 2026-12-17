@@ -220,7 +220,7 @@ function startTool() {
   function renderControls() {
     get('tool-access').textContent = translate(accessMessage(access), { count: access?.remaining });
     fieldset.disabled = busy;
-    generate.disabled = busy || !!pendingJob || !canGenerateVideo(access);
+    generate.disabled = busy || !!pendingJob || (access?.admin !== false && !canGenerateVideo(access));
     login.hidden = busy || access?.admin !== false;
     retryAccess.hidden = busy || !(access?.error || access?.available === false);
     retryStatus.hidden = busy || !pendingJob;
@@ -258,7 +258,7 @@ function startTool() {
   async function finish() {
     try {
       if (slug === 'replace-background') {
-        const response = await fetch('/.netlify/functions/academy-tool-composite-background', {
+        const response = await fetch('/api/academy-tool-composite-background', {
           ...jsonRequest({ jobId: pendingJob }), credentials: 'same-origin', signal: AbortSignal.timeout(10_000),
         }).catch(() => null);
         if (!response?.ok) throw failure('status');
@@ -294,6 +294,7 @@ function startTool() {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (generate.disabled) return;
+    if (access?.admin === false) { showError(failure('admin')); return; }
     const video = source.files[0];
     const referenceKind = uploadFormats.has(option.field) ? option.field : null;
     const reference = referenceKind ? optionControl.files[0] : null;

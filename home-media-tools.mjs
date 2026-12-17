@@ -1,5 +1,6 @@
 import { copyCatalog } from "./site-language.mjs";
-import { imageTypes, isPhotoUpload, prepareStudioPhoto } from "./video-studio.mjs";
+import { imageTypes, isPhotoUpload, prepareStudioPhoto, videoText } from "./video-studio.mjs";
+import { adminGenerationMessage, requireGenerationAdmin } from "./admin-session.mjs";
 import { studioUpload } from "./studio-workspace.mjs";
 import { audioVoices } from "./home-audio-voices.mjs";
 import { applyVoiceProfile, createAudioGallery } from "./home-audio-gallery.mjs";
@@ -78,6 +79,7 @@ async function post(path, input, signal) {
     signal: AbortSignal.any([signal, AbortSignal.timeout(55_000)]),
   });
   const result = await response.json().catch(() => null);
+  if (response.status === 401) throw new Error("admin");
   if (!response.ok || !result) {
     if (typeof result?.providerError === "string") throw new Error(result.providerError, { cause: "fal" });
     throw new Error(result?.error || (response.status === 429 ? "rate" : response.statusText || "status"));
@@ -91,6 +93,7 @@ async function generateSpeech(text, voiceId, language, signal, emotion) {
     body: JSON.stringify({ action: "tts.generate", args: { text, voice_id: voiceId, language, emotion } }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(55_000)]),
   });
+  if (response.status === 401) throw new Error("admin");
   if (response.status === 429) throw new Error("rate");
   if (!response.ok || response.headers.get("content-type")?.split(";", 1)[0] !== "audio/mpeg") throw new Error("speech");
   const blob = await response.blob();
@@ -257,6 +260,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       setResult(null);
       setError("");
       try {
+        if (!hasAudioResult) await requireGenerationAdmin(controller.signal);
         const output = isMusic
           ? await generateQueuedMedia("/api/home-music", { prompt: description.trim(), style, duration: Number(duration) }, controller.signal)
           : usesTypecast
@@ -270,7 +274,8 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         setResult(output.blob ? { ...output, url: URL.createObjectURL(output.blob) } : output);
       } catch (failure) {
         if (!controller.signal.aborted) {
-          if (usesTypecast) setError(failure.message === "rate" ? errors.rate : "음성을 생성하지 못했습니다. 다시 시도해 주세요.");
+          if (failure.code === "admin" || failure.message === "admin") setError(videoText(language, adminGenerationMessage));
+          else if (usesTypecast) setError(failure.message === "rate" ? errors.rate : "음성을 생성하지 못했습니다. 다시 시도해 주세요.");
           else setError(failure.cause === "fal" ? failure : failure.message);
         }
       } finally {

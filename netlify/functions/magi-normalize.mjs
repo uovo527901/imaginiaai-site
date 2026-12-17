@@ -13,6 +13,7 @@ import { uploadChunkBytes } from "../../academy/tool-config.mjs";
 import { toolStore } from "../lib/academy-tool-media.mjs";
 import { magiFps, magiKey, magiOutputUrl, magiRequest } from "../lib/magi-video.mjs";
 import { jobPattern, providerPattern } from "../lib/video-generation.mjs";
+import { hasAdminSession } from "./gallery.mjs";
 
 const exec = promisify(execFile);
 const byteLimit = 150_000_000;
@@ -62,6 +63,7 @@ export async function publishVideo(path) {
 }
 
 export default async function normalizeMagi(request) {
+  if (!hasAdminSession(request.headers.get("cookie"))) return;
   if (!request.headers.get("content-type")?.startsWith("application/json") || Number(request.headers.get("content-length")) > 100) return;
   const raw = await request.text();
   if (raw.length > 100) return;
@@ -106,4 +108,4 @@ export default async function normalizeMagi(request) {
   }
 }
 
-export const config = { background: true, method: "POST" };
+export const config = { path: "/api/magi-normalize", background: true, method: "POST" };

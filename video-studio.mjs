@@ -1,4 +1,5 @@
 import { copyCatalog } from "./site-language.mjs";
+import { adminGenerationMessage } from "./admin-session.mjs";
 import { uploadChunkBytes, uploadFormats } from "./academy/tool-config.mjs";
 import { extendedHomeDuration, studioVideoSizes } from "./kling/models.mjs";
 
@@ -25,6 +26,7 @@ const videoCopy = `
 오늘 3회를 모두 사용했습니다. 내일 다시 시도해 주세요.|You’ve used all 3 attempts today. Please try again tomorrow.|本日の3回を使い切りました。明日もう一度お試しください。|今天的 3 次机会已用完。请明天再试。|Vous avez utilisé les 3 essais du jour. Réessayez demain.
 오늘 {count}회 남음 · 한국 시간 자정에 초기화|{count} left today · Resets at midnight KST|本日の残り {count} 回 · 韓国時間の午前0時にリセット|今天还剩 {count} 次 · 韩国时间午夜重置|{count} essai(s) restant(s) · Réinitialisation à minuit en Corée
 관리자 로그인|Admin sign-in|管理者ログイン|管理员登录|Connexion administrateur
+${adminGenerationMessage}|Only administrators can generate. Please sign in with an admin account.|生成できるのは管理者のみです。管理者アカウントでログインしてください。|仅管理员可以生成。请使用管理员账号登录。|Seuls les administrateurs peuvent générer du contenu. Connectez-vous avec un compte administrateur.
 스튜디오에 연결하는 중…|Connecting to the studio…|スタジオに接続中…|正在连接工作室…|Connexion au studio…
 생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.|Couldn’t check generation access. Please retry the connection.|生成権限を確認できませんでした。接続を再確認してください。|无法检查生成权限，请重新连接。|Impossible de vérifier l’accès à la génération. Réessayez la connexion.
 영상 생성 서버 설정을 확인해 주세요.|Check the video provider configuration.|動画生成サーバーの設定を確認してください。|请检查视频生成服务配置。|Vérifiez la configuration du service de génération vidéo.
@@ -83,6 +85,7 @@ export const videoTranslationSources = () => videoCopy.trim().split("\n").map((r
 export function accessMessage(access) {
   if (!access) return "스튜디오에 연결하는 중…";
   if (access.error) return "생성 권한을 확인하지 못했습니다. 연결을 다시 확인해 주세요.";
+  if (access.admin === false) return adminGenerationMessage;
   if (access.code === "quota") return "오늘 남은 생성 횟수를 확인하지 못했습니다. 다시 연결해 주세요.";
   if (access.code === "paid") return "이 모델은 유료 전용입니다.";
   if (!access.available) return "영상 생성 서버 설정을 확인해 주세요.";
@@ -95,11 +98,12 @@ export function accessNeedsLogin(access) {
   return access?.admin === false;
 }
 
-export const canGenerateVideo = access => access?.available === true && (access.admin === true || access.remaining > 0);
+export const canGenerateVideo = access => access?.available === true && access.admin === true;
 
 const errors = {
   limit: accessMessage({ admin: false, available: true, remaining: 0 }),
   access: accessMessage({ error: true }),
+  admin: adminGenerationMessage,
   provider: accessMessage({ admin: true, available: false }),
   quota: accessMessage({ admin: true, available: false, code: "quota" }),
   image: "10MB 이하의 JPEG, PNG 또는 WebP 사진 1장을 올려 주세요.",

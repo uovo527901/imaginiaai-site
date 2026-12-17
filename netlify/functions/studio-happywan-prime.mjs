@@ -106,8 +106,9 @@ async function check(job, key) {
 
 export default async function studioHappyWanPrime(request) {
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
+  if (!hasAdminSession(request.headers.get("cookie"))) return reply({ error: "access" }, 401);
   const origin = request.headers.get("origin");
-  if ((origin && origin !== new URL(request.url).origin) || !hasAdminSession(request.headers.get("cookie"))) {
+  if (origin && origin !== new URL(request.url).origin) {
     return reply({ error: "access" }, 403);
   }
   if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
