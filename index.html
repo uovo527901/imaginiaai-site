@@ -3655,6 +3655,18 @@ const [homeTheme,setHomeTheme]=Y.useState(()=>document.documentElement.dataset.h
 const [themeStatus,setThemeStatus]=Y.useState("idle");
 async function changeHomeTheme(nextTheme) {
   if(themeStatus==="saving"||nextTheme===homeTheme)return;
+  if(document.documentElement.hasAttribute("data-home-page")) {
+    document.documentElement.dataset.homeTheme=nextTheme;
+    setHomeTheme(nextTheme);
+    try {
+      const themeCookie=`toast_home_theme=${nextTheme}`;
+      document.cookie=`${themeCookie}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol==="https:"?"; Secure":""}`;
+      setThemeStatus(document.cookie.split(/;\s*/).includes(themeCookie)?"idle":"error");
+    } catch {
+      setThemeStatus("error");
+    }
+    return;
+  }
   setThemeStatus("saving");
   try {
     const response=await fetch("/api/home-theme",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(nextTheme),keepalive:true});
