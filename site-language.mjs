@@ -1,3 +1,5 @@
+import "./admin-session.mjs";
+
 const languages = new Set(["ko", "en", "ja", "zh", "fr"]);
 
 export function readSiteLanguage(fallback = "ko") {

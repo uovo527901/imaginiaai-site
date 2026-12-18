@@ -13,8 +13,8 @@ function json(statusCode, payload, headers = {}) {
   });
 }
 
-function success(data) {
-  return json(200, { ok: true, data: { ok: true, ...data } });
+function success(data, headers) {
+  return json(200, { ok: true, data: { ok: true, ...data } }, headers);
 }
 
 function failure(statusCode, error, cause) {
@@ -53,11 +53,15 @@ export default async function actions(request) {
     }
 
     if (["generation.access", "tts.generate", "lipsync.generate", "lipsync.status", "video.generate", "video.tool.generate", "video.status"].includes(action)) {
-      const { hasAdminSession } = await import("./gallery.mjs");
-      if (!hasAdminSession(request.headers.get("cookie"))) {
+      const { hasAdminSession, renewAdminSession } = await import("./gallery.mjs");
+      const cookie = request.headers.get("cookie");
+      if (!hasAdminSession(cookie)) {
         return json(401, { ok: false, code: "admin", error: "관리자만 생성할 수 있습니다. 관리자 계정으로 로그인해 주세요." });
       }
-      if (action === "generation.access") return success({ admin: true });
+      if (action === "generation.access") {
+        const sameOrigin = request.headers.get("origin") === new URL(request.url).origin;
+        return success({ admin: true }, sameOrigin ? renewAdminSession(cookie) : undefined);
+      }
     }
 
     // 회원가입
@@ -90,7 +94,7 @@ export default async function actions(request) {
         return failure(403, "관리자 로그인이 필요해요.");
       }
       const { loginAdmin, logoutAdmin } = await import("./gallery.mjs");
-      return action === "admin.login" ? await loginAdmin(args.password) : logoutAdmin();
+      return action === "admin.login" ? await loginAdmin(args.password) : logoutAdmin(request.headers.get("cookie"));
     }
 
     // 가입한 사람 목록
