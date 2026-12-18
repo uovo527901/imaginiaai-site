@@ -1,17 +1,28 @@
-import { createHash, scrypt } from "node:crypto";
+import { createHash, randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import { getDatabase } from "@netlify/database";
-import { isPasswordHash, sameValue, sessionName, signSession, verifyAdminSession } from "../lib/admin-session.mjs";
+import { isPasswordHash, readAdminSession, revokedSessionName, sameValue, sessionAge, sessionName, signSession, verifyAdminSession } from "../lib/admin-session.mjs";
 
 const deriveKey = promisify(scrypt);
-const sessionAge = 60 * 60;
-
 function json(body, status = 200, headers = {}) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+  const responseHeaders = new Headers(headers);
+  responseHeaders.set("Cache-Control", "no-store");
+  return Response.json(body, { status, headers: responseHeaders });
 }
 
-function sessionCookie(value, maxAge) {
-  return { "Set-Cookie": `${sessionName}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}` };
+function sessionCookie(name, value, maxAge) {
+  return `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+}
+
+function issueSession(id, passwordHash) {
+  const expiry = Math.floor(Date.now() / 1000) + sessionAge;
+  return { "Set-Cookie": sessionCookie(sessionName, `${expiry}.${id}.${signSession(expiry, passwordHash, id)}`, sessionAge) };
+}
+
+export function renewAdminSession(cookieHeader) {
+  const passwordHash = process.env.ADMIN_PASSWORD_HASH;
+  const id = readAdminSession(cookieHeader, passwordHash);
+  return id ? issueSession(id, passwordHash) : {};
 }
 
 export async function loginAdmin(password) {
@@ -24,12 +35,14 @@ export async function loginAdmin(password) {
   const [, salt, digest] = passwordHash.split(":");
   const candidate = salt ? await deriveKey(password, salt, 32) : createHash("sha256").update(password).digest();
   if (!sameValue(candidate, Buffer.from(digest ?? passwordHash, "hex"))) return json({ ok: false, error: "비밀번호가 틀렸어요." }, 401);
-  const expiry = Math.floor(Date.now() / 1000) + sessionAge;
-  return json({ ok: true }, 200, sessionCookie(`${expiry}.${signSession(expiry, passwordHash)}`, sessionAge));
+  return json({ ok: true }, 200, issueSession(randomBytes(16).toString("hex"), passwordHash));
 }
 
-export function logoutAdmin() {
-  return json({ ok: true }, 200, sessionCookie("", 0));
+export function logoutAdmin(cookieHeader) {
+  const headers = new Headers({ "Set-Cookie": sessionCookie(sessionName, "", 0) });
+  const id = readAdminSession(cookieHeader, process.env.ADMIN_PASSWORD_HASH);
+  if (id) headers.append("Set-Cookie", sessionCookie(revokedSessionName, id, sessionAge));
+  return json({ ok: true }, 200, headers);
 }
 
 export function hasAdminSession(cookieHeader) {
@@ -54,7 +67,7 @@ export default async function gallery(request) {
       return json({ error: "Invalid JSON" }, 400);
     }
     const action = data?.action;
-    if (action === "lock") return logoutAdmin();
+    if (action === "lock") return logoutAdmin(request.headers.get("cookie"));
     if (action !== "save") return json({ error: "Unknown action" }, 400);
     if (!hasAdminSession(request.headers.get("cookie"))) return json({ error: "Gallery admin session expired" }, 401);
 
