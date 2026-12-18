@@ -129,7 +129,7 @@ export default async function actions(request) {
         return failure(403, "같은 사이트에서 다시 요청해 주세요.");
       }
       const { lipsyncAction } = await import("../lib/lipsync-generation.mjs");
-      const { status, body } = await lipsyncAction(action, args, new URL(request.url).origin);
+      const { status, body } = await lipsyncAction(action, args);
       return json(status, body);
     }
 

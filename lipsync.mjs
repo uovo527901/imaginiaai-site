@@ -356,14 +356,8 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
         }
         const plan = planLipsync(sourceKind, sound.seconds, settings.resolution);
         setJob({ model: plan.label, status: "UPLOADING" });
-        let sourceFile = source.file;
-        if (selection) {
-          const response = await fetch(sourceUrl, { signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) });
-          if (!response.ok) throw new Error("선택한 샘플을 불러오지 못했습니다.");
-          sourceFile = await response.blob();
-        }
         const [sourceId, audioId] = await Promise.all([
-          uploadLipsyncMedia(sourceFile, sourceKind, signal), uploadLipsyncMedia(sound.blob, "audio", signal),
+          uploadLipsyncMedia(source.file, sourceKind, signal, selection ? sourceUrl : undefined), uploadLipsyncMedia(sound.blob, "audio", signal),
         ]);
         const queued = await submitLipsync({ sourceId, audioId, sourceKind, resolution: settings.resolution, mode: settings.mode,
           ratio: settings.ratio, speaker: settings.speaker, intensity: settings.intensity, motionPrompt: settings.motionPrompt, public: publish }, signal);

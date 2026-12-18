@@ -1,14 +1,12 @@
-import { currentUploadId, toolMediaPath } from "../../academy/tool-config.mjs";
+import { currentUploadId } from "../../academy/tool-config.mjs";
 import { lipsyncAudioRate, lipsyncModels, lipsyncResolutions, maxLipsyncAudioSeconds, planLipsync } from "../../lipsync-models.mjs";
 import { completeUpload, toolStore } from "./academy-tool-media.mjs";
+import { uploadLipsyncInput } from "./lipsync-inputs.mjs";
 
 const queueOrigin = "https://queue.fal.run";
 const models = new Set(Object.values(lipsyncModels).map(model => model.id));
 const requestIdPattern = /^[a-zA-Z0-9_-]{8,128}$/;
 const modes = new Set(["talk", "sing"]);
-const fileExtensions = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"],
-  ["video/mp4", "mp4"], ["video/quicktime", "mov"], ["video/webm", "webm"], ["audio/wav", "wav"]]);
-
 const receiptKey = id => `uploads/${id}/lipsync-job`;
 const success = (data, status = 200) => ({ status, body: { ok: true, data } });
 const failure = (status, code, error, detail) => ({ status, body: { ok: false, code, error, ...(detail && { detail }) } });
@@ -81,14 +79,14 @@ function resultUrl(data) {
   return null;
 }
 
-async function publishMedia(store, id, manifest, origin) {
-  const extension = `source.${fileExtensions.get(manifest.type)}`;
-  await store.setJSON(`uploads/${id}/manifest`, { ...manifest, extension });
-  return new URL(`${toolMediaPath}${id}/${extension}`, origin).href;
+function inputFailure(kind, status) {
+  const label = kind === "audio" ? "오디오" : kind === "video" ? "동영상" : "사진";
+  return failure(status, kind === "audio" ? "audio_upload" : "source_upload",
+    `${label} 파일을 fal.ai에 업로드하지 못했습니다. 파일을 확인한 뒤 다시 시도해 주세요.`);
 }
 
 export function createLipsyncAction({ fetcher = fetch, getStore = toolStore, getKey = () => (globalThis.Netlify?.env?.get("FAL_KEY") ?? process.env.FAL_KEY)?.trim() } = {}) {
-  return async function lipsyncAction(action, args, origin) {
+  return async function lipsyncAction(action, args) {
     const key = getKey();
     if (!key) return failure(503, "configuration", "서버의 fal.ai 연결 설정을 확인해 주세요.");
 
@@ -125,9 +123,10 @@ export function createLipsyncAction({ fetcher = fetch, getStore = toolStore, get
     }
     const store = getStore();
     const [source, audio] = await Promise.all([
-      completeUpload(store, args.sourceId, `lipsync-${args.sourceKind}`), completeUpload(store, args.audioId, "lipsync-audio"),
+      completeUpload(store, args.sourceId, `lipsync-${args.sourceKind}`).catch(() => null),
+      completeUpload(store, args.audioId, "lipsync-audio").catch(() => null),
     ]);
-    if (!source || !audio) return failure(400, "invalid_input", "사진·동영상 또는 오디오 업로드를 완료해 주세요.");
+    if (!source || !audio) return inputFailure(source ? "audio" : args.sourceKind, 400);
     const duration = (audio.size - 44) / (lipsyncAudioRate * 2);
     if (duration <= 0 || duration > maxLipsyncAudioSeconds) return failure(400, "invalid_input", "오디오 길이를 확인해 주세요.");
     const plan = planLipsync(args.sourceKind, duration, args.resolution);
@@ -136,10 +135,18 @@ export function createLipsyncAction({ fetcher = fetch, getStore = toolStore, get
       const existing = await store.get(receiptKey(args.audioId), { type: "json" });
       return existing?.request_id ? success(existing, 202) : failure(409, "submission_unknown", "이미 제출한 작업입니다. 중복 결제를 막으려면 같은 작업을 다시 제출하지 마세요.");
     }
-    const [sourceUrl, audioUrl] = await Promise.all([publishMedia(store, args.sourceId, source, origin), publishMedia(store, args.audioId, audio, origin)]);
+    const signal = AbortSignal.timeout(38_000);
+    const [sourceUpload, audioUpload] = await Promise.allSettled([
+      uploadLipsyncInput(fetcher, store, args.sourceId, source, key, signal),
+      uploadLipsyncInput(fetcher, store, args.audioId, audio, key, signal),
+    ]);
+    if (sourceUpload.status === "rejected" || audioUpload.status === "rejected") {
+      await store.delete(receiptKey(args.audioId)).catch(() => {});
+      return inputFailure(sourceUpload.status === "rejected" ? args.sourceKind : "audio", 502);
+    }
     const unknown = () => failure(502, "submission_unknown", "fal.ai가 작업을 받았는지 확인하지 못했습니다. 중복 결제를 막으려면 같은 작업을 다시 제출하지 마세요.");
     try {
-      const queued = await requestFal(fetcher, `${queueOrigin}/${plan.id}`, key, buildLipsyncPayload(plan, sourceUrl, audioUrl, args.mode));
+      const queued = await requestFal(fetcher, `${queueOrigin}/${plan.id}`, key, buildLipsyncPayload(plan, sourceUpload.value, audioUpload.value, args.mode));
       if (!queued.ok) return queued.status >= 500 ? unknown() : providerFailure(queued.status, queued.data, key);
       const { request_id, status_url, response_url } = queued.data ?? {};
       const receipt = { request_id, status_url, response_url, model: plan.id };
