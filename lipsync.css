@@ -113,6 +113,20 @@ html[data-lipsync-page] .tool-studio-sidebar svg { color: var(--ls-muted); }
 .ls-voice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .6rem; }
 .ls-record { min-height: 8.75rem; justify-items: center; align-content: center; color: var(--ls-accent); padding: .5rem; }
 .ls-record output { color: var(--ls-text); font-variant-numeric: tabular-nums; }
+.ls-clone-form, .ls-clone-preview { display: grid; gap: .55rem; min-width: 0; }
+.ls-clone > .ls-clone-form + .ls-clone-form { border-top: 1px solid var(--ls-line); padding-top: .65rem; }
+.ls-clone-form > .ls-secondary { justify-self: start; }
+.ls-clone-voice-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.ls-clone-list-heading, .ls-clone .ls-inline { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+.ls-clone .ls-inline { justify-content: flex-start; }
+.ls-clone input:not([type="checkbox"]) { min-width: 0; width: 100%; color: var(--ls-text); border: 1px solid var(--ls-line); background: var(--ls-field); border-radius: .55rem; padding: .5rem; }
+.ls-clone input::file-selector-button { color: var(--ls-text); border: 1px solid var(--ls-line); background: var(--ls-raised); border-radius: .35rem; margin-inline-end: .5rem; padding: .2rem .45rem; }
+.ls-clone label.ls-clone-consent { display: flex; align-items: center; }
+.ls-clone-consent input { accent-color: var(--ls-blue); }
+.ls-clone-preview span { overflow-wrap: anywhere; font-size: .82rem; }
+.ls-clone :is(audio, select) { max-width: 100%; }
+.ls-clone audio { display: block; width: 100%; }
+.ls-clone :is(.ls-error, .ls-footnote) { margin: 0; }
 .ls-advanced { margin-top: .85rem; }
 .ls-advanced summary { display: inline-flex; align-items: center; gap: .45rem; color: var(--ls-accent); font-size: .87rem; cursor: pointer; padding: .45rem 0; }
 .ls-advanced summary::-webkit-details-marker { display: none; }

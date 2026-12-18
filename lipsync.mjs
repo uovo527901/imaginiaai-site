@@ -3,13 +3,14 @@ import { officialVoices, standardVoices } from "./home-audio-voices.mjs";
 import { homeSampleVideoLimit, isLipsyncCardId, isLipsyncExampleId, sampleMediaId } from "./home-lower-card-config.mjs";
 import { lipsyncExamples, lipsyncIdeas, lipsyncSamples, lipsyncTools } from "./lipsync-catalog.mjs";
 import { prepareLipsyncAudio, requestLipsyncSpeech, submitLipsync, uploadLipsyncMedia, waitForLipsync } from "./lipsync-client.mjs";
+import { createLipsyncVoiceClone } from "./lipsync-voice-clone.mjs";
 import { requireGenerationAdmin } from "./admin-session.mjs";
 import { lipsyncModelLabel, lipsyncResolutions, maxLipsyncAudioSeconds, planLipsync } from "./lipsync-models.mjs";
 
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 const videoTypes = ["video/mp4", "video/quicktime", "video/webm"];
 const voices = [...standardVoices, ...officialVoices.filter(voice => voice.id !== "energetic-girl")];
-const uploadTabs = [["upload", "업로드"], ["text", "텍스트 음성 변환"], ["record", "녹음"]];
+const uploadTabs = [["upload", "업로드"], ["text", "텍스트 음성 변환"], ["record", "녹음"], ["clone", "Voice Clone"]];
 const defaults = { resolution: "768P", ratio: "16:9", mode: "talk", speaker: "auto", intensity: 50, motionPrompt: "" };
 const numberLabel = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const price = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 3 });
@@ -50,6 +51,8 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
     }, [file]);
     return asset?.file === file ? asset?.url : undefined;
   }
+
+  const VoiceClone = createLipsyncVoiceClone({ useEffect, useRef, useState }, jsx, jsxs, useFileUrl);
 
   function UploadArea({ input, type, fileName, url, media, duration, disabled, onFile, onRemove, onDuration, onError }) {
     const audio = type === "audio";
@@ -101,6 +104,8 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
     const [recordedSeconds, setRecordedSeconds] = useState(0);
     const [recordedDuration, setRecordedDuration] = useState(null);
     const [recorded, setRecorded] = useState(null);
+    const [cloneClip, setCloneClip] = useState(null);
+    const [cloneDuration, setCloneDuration] = useState(null);
     const [now, setNow] = useState(Date.now);
     const [settings, setSettings] = useState(defaults);
     const [publish, setPublish] = useState(true);
@@ -137,9 +142,9 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
     const sourceUrl = selection ? selection.video || selection.photo || sampleImage(source.slot) : localSourceUrl;
     const sourceName = selection ? lipsyncSamples[source.slot - 1] : source?.file?.name;
     const sourceKind = selection ? (selection.video ? "video" : "image") : source?.file?.type.startsWith("video/") ? "video" : "image";
-    const audioSelection = tab === "upload" ? audio : tab === "record" ? recorded : speech.trim() && JSON.stringify([speech.trim(), voice]);
+    const audioSelection = tab === "upload" ? audio : tab === "record" ? recorded : tab === "clone" ? cloneClip : speech.trim() && JSON.stringify([speech.trim(), voice]);
     const prepared = audioSelection && preparedAudio?.input === audioSelection ? preparedAudio : null;
-    const duration = prepared?.seconds ?? (tab === "upload" ? audioDuration : tab === "record" ? recordedDuration ?? recordedSeconds : speechDuration);
+    const duration = prepared?.seconds ?? (tab === "upload" ? audioDuration : tab === "record" ? recordedDuration ?? recordedSeconds : tab === "clone" ? cloneDuration : speechDuration);
     const estimate = sourceUrl && audioSelection ? planLipsync(sourceKind, duration, settings.resolution) : null;
     const willTrim = Number.isFinite(duration) && duration > maxLipsyncAudioSeconds;
     const activeExamples = lipsyncExamples.map((example, index) => ({ example, slot: index + 1 })).filter(({ slot }) => !cardMedia.hidden(sampleId(`example-${slot}`)));
@@ -169,6 +174,10 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
     useEffect(() => {
       if (speechPreview && tab === "text") previewPlayer.current?.play().catch(() => {});
     }, [speechPreview, speechUrl, tab]);
+
+    useEffect(() => {
+      if (tab === "clone" && cloneClip) { setAudioError(""); setAudioInvalid(false); }
+    }, [tab, cloneClip]);
 
     function chooseTool(id, scroll = false) {
       setTool(id);
@@ -410,6 +419,8 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
                   if (Number.isFinite(event.currentTarget.duration)) setRecordedDuration(event.currentTarget.duration);
                 } }),
               ] }),
+              jsx(VoiceClone, { active: tab === "clone", disabled: busy, clip: cloneClip,
+                onClip: clip => { setCloneDuration(null); setCloneClip(clip); }, onDuration: setCloneDuration }),
             ] }),
             audioError && jsx("p", { className: "ls-error", role: "alert", children: audioError }),
             jsxs("details", { className: "ls-advanced", children: [
