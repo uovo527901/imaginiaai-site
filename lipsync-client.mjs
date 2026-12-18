@@ -49,25 +49,49 @@ export async function prepareLipsyncAudio(file, signal) {
   }
 }
 
-export async function uploadLipsyncMedia(file, kind, signal) {
+export async function uploadLipsyncMedia(file, kind, signal, sourceUrl) {
   const path = "/api/lipsync-uploads";
   const send = async (url, method, type, body) => {
     const response = await fetch(url, { method, headers: { "Content-Type": type }, body, signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]) });
     const data = await response.json().catch(() => null);
-    if (!response.ok || !data) throw new Error(data?.error ?? "파일 업로드에 실패했습니다. 다시 시도해 주세요.");
+    if (response.status === 401) throw Object.assign(new Error(adminGenerationMessage), { code: "admin" });
+    if (!response.ok || !data) throw new Error();
     return data;
   };
-  const { id } = await send(path, "POST", "application/json", JSON.stringify({ kind, type: file.type, size: file.size }));
-  if (!id) throw new Error("파일 업로드를 시작하지 못했습니다.");
-  for (let offset = 0; offset < file.size; offset += uploadChunkBytes) {
-    await send(`${path}?${new URLSearchParams({ id, part: offset / uploadChunkBytes })}`, "PUT", "application/octet-stream", file.slice(offset, offset + uploadChunkBytes));
+  const start = payload => send(path, "POST", "application/json", JSON.stringify(payload));
+  try {
+    let extension = file?.name?.match(/\.([a-z\d]{1,8})$/i)?.[1];
+    if (!file && sourceUrl) {
+      const url = new URL(sourceUrl, location.origin);
+      if (url.protocol === "https:" && url.origin === location.origin) {
+        const staged = await start({ kind, sourcePath: `${url.pathname}${url.search}` }).catch(error => {
+          if (error.code === "admin") throw error;
+          return null;
+        });
+        if (staged?.id) return staged.id;
+      }
+      signal.throwIfAborted();
+      const response = await fetch(url.href, { credentials: "same-origin", signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) });
+      if (!response.ok) throw new Error();
+      file = await response.blob();
+      extension = (url.searchParams.get("image") ?? url.pathname).match(/\.([a-z\d]{1,8})$/i)?.[1];
+    }
+    const { id } = await start({ kind, type: file.type, size: file.size, extension });
+    if (!id) throw new Error();
+    for (let offset = 0; offset < file.size; offset += uploadChunkBytes) {
+      await send(`${path}?${new URLSearchParams({ id, part: offset / uploadChunkBytes })}`, "PUT", "application/octet-stream", file.slice(offset, offset + uploadChunkBytes));
+    }
+    return id;
+  } catch (error) {
+    if (signal.aborted || error.code === "admin") throw error;
+    const label = kind === "audio" ? "오디오" : kind === "video" ? "동영상" : "사진";
+    throw new Error(`${label} 파일을 업로드하지 못했습니다. 파일을 확인한 뒤 다시 시도해 주세요.`);
   }
-  return id;
 }
 
 async function action(name, args, signal) {
   const response = await fetch("/actions", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: name, args }), signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]) });
+    body: JSON.stringify({ action: name, args }), signal: AbortSignal.any([signal, AbortSignal.timeout(name === "lipsync.generate" ? 58_000 : 25_000)]) });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.ok) {
     const error = new Error(body?.error ? [body.error, body.detail].filter(Boolean).join(" — ") : "립싱크 요청을 처리하지 못했습니다.");
