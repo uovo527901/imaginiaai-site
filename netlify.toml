@@ -24,6 +24,11 @@
   external_node_modules = ["ffmpeg-static"]
   included_files = ["node_modules/ffmpeg-static/ffmpeg"]
 
+[functions.lipsync-voice-clone]
+  node_bundler = "esbuild"
+  external_node_modules = ["ffmpeg-static"]
+  included_files = ["node_modules/ffmpeg-static/ffmpeg"]
+
 [functions.previs-mp4]
   node_bundler = "esbuild"
   external_node_modules = ["ffmpeg-static"]
