@@ -116,6 +116,10 @@ html[data-lipsync-page] .tool-studio-sidebar svg { color: var(--ls-muted); }
 .ls-clone-form, .ls-clone-preview { display: grid; gap: .55rem; min-width: 0; }
 .ls-clone > .ls-clone-form + .ls-clone-form { border-top: 1px solid var(--ls-line); padding-top: .65rem; }
 .ls-clone-form > .ls-secondary { justify-self: start; }
+.ls-clone-form > .ls-clone-speech-generate {
+  justify-self: stretch; min-height: 3rem; background: #126cdd; border-color: #126cdd; color: #fff; font-size: .95rem; font-weight: 750;
+}
+.ls-secondary.ls-clone-speech-generate:hover:not(:disabled) { background: #0d5fc7; border-color: #0d5fc7; }
 .ls-clone-voice-row { grid-template-columns: minmax(0, 1fr) auto auto; }
 .ls-clone-list-heading, .ls-clone .ls-inline { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
 .ls-clone .ls-inline { justify-content: flex-start; }
