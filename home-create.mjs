@@ -407,10 +407,10 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
 
     return jsxs("section", { id: "create", className: "home-create-screen", tabIndex: -1, "data-inline-sidebar": sidebar?.inline || undefined, "aria-labelledby": "home-create-title", children: [
       studioLayout && sidebar?.target && sidebar.portal(jsxs("div", { className: "creator-sidebar-controls", children: [
-        jsx("p", { className: "creator-sidebar-heading", children: text("제작 기능") }),
-        categoryTabs,
         jsx("p", { className: "creator-sidebar-heading", children: video.text("모델 선택") }),
         jsx("div", { className: "creator-sidebar-models", role: "group", "aria-label": video.text("모델 선택"), children: sidebarModels }),
+        jsx("p", { className: "creator-sidebar-heading", children: text("제작 기능") }),
+        categoryTabs,
       ] }), sidebar.target),
       ...(studioLayout ? [jsxs("div", { className: "home-create-layout", children: [
         sidebar?.inline && jsx("aside", { className: "home-create-sidebar home-sidebar-rail", ref: sidebar.attach, "data-sidebar-open": sidebar.open, children: sidebar.toggle }),
