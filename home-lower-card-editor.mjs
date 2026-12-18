@@ -1,5 +1,5 @@
 import { showcaseSessionEvent } from "./home-academy-config.mjs";
-import { homeMainSampleId, homeSampleVideoLimit, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomeMainVideoUrl, isHomePreviewSampleId, isHomeSampleVideoKey, isHomeToolCardId, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit, sampleMediaId } from "./home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoLimit, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomeMainVideoUrl, isHomePreviewSampleId, isHomePreviewVideoUrl, isHomeSampleVideoKey, isHomeToolCardId, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit, sampleMediaId } from "./home-lower-card-config.mjs";
 import { isHomeCardMedia, saveHomeSampleVideo } from "./home-sample-video-upload.mjs";
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, watchVideoAccess } from "./video-studio.mjs";
@@ -144,6 +144,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     const [notice, setNotice] = useState("");
     const fileInput = useRef(null);
     const titleInput = useRef(null);
+    const addedVideoId = useRef(null);
 
     useEffect(() => {
       if (!photo) return setPreview(null);
@@ -168,7 +169,9 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       setError("");
       setNotice("");
       const video = (homePreview || lipsync || studioThumbnail) && isCardVideo(photo) ? photo : undefined;
-      const targetId = addSample ? sampleMediaId("home", `${Date.now()}-${crypto.randomUUID()}`) : id;
+      const reportVideoError = video && (homePreview || studioThumbnail) ? setError : undefined;
+      const targetId = addSample ? addedVideoId.current ?? sampleMediaId("home", `${Date.now()}-${crypto.randomUUID()}`) : id;
+      if (addSample && video) addedVideoId.current = targetId;
       const result = await change("save", targetId, async form => {
         if (titleChanged) form.set("title", newTitle);
         if (descriptionChanged) form.set("description", newDescription);
@@ -181,9 +184,10 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
           setError("파일을 열 수 없습니다. 다른 파일을 선택해 주세요.");
           return false;
         });
-      }, video, studioThumbnail && video ? setError : undefined);
-      if (result === "error" && !(studioThumbnail && video)) setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
+      }, video, reportVideoError);
+      if (result === "error" && !reportVideoError) setError("변경을 저장하지 못했습니다. 다시 시도해 주세요.");
       if (result !== "saved") return;
+      if (addSample) addedVideoId.current = null;
       setEditing(false);
       setTitleDraft(null);
       setDescriptionDraft(null);
@@ -239,7 +243,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
           if (homePreview && result === "saved") setPhoto(null);
         }, children: lipsync ? "Delete" : text("삭제") }),
       ] }),
-      error && jsx("p", { role: "alert", lang: studioThumbnail ? "ko" : undefined, children: studioThumbnail ? error : cardMediaText(language, text(error)) }),
+      error && jsx("p", { role: "alert", lang: homePreview || studioThumbnail ? "ko" : undefined, children: homePreview || studioThumbnail ? error : cardMediaText(language, text(error)) }),
       notice && jsx("span", { role: "status", children: text(notice) }),
     ] });
   }
@@ -320,15 +324,16 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         form.set("action", action);
         form.set("id", id);
         if (await fill?.(form) === false || !verified.current) return "cancelled";
+        const previewVideo = video && isHomePreviewSampleId(id);
         const response = video ? await saveHomeSampleVideo(lowerCardEndpoint, video, { id })
           : await fetch(lowerCardEndpoint, { method: "PUT", body: form });
-        if (response.status === 401 && !(id === homeMainSampleId && video)) {
+        if (response.status === 401 && !(id === homeMainSampleId && video) && !previewVideo) {
           requestNumber.current++;
           verified.current = false;
           setAdmin(false);
         }
         if (!response.ok) {
-          reportVideoError?.(response.status === 401 && id === homeMainSampleId ? "관리자 세션이 만료되어 동영상을 저장하지 못했습니다."
+          reportVideoError?.(response.status === 401 && (id === homeMainSampleId || previewVideo) ? "관리자 세션이 만료되어 동영상을 저장하지 못했습니다."
             : response.status === 413 ? "동영상 요청이 서버 용량 제한을 초과했습니다. 더 작은 파일을 선택해 주세요."
             : response.status === 400 || response.status === 415 ? "동영상 형식이 올바르지 않거나 파일이 손상되었습니다. MP4 또는 WebM 파일을 선택해 주세요."
               : response.status === 409 ? "동영상 업로드를 완료하지 못했거나 카드 상태가 변경되었습니다. 다시 시도해 주세요." : errorMessage);
@@ -337,14 +342,14 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         let { card } = await response.json();
         if (reportVideoError) {
           errorMessage = "저장된 카드 기록을 확인하지 못했습니다. 미리보기는 유지됩니다.";
-          if (card?.id !== id || !(id === homeMainSampleId ? isHomeMainVideoUrl(card.photo) : isHomeSampleVideoKey(card.photo))) throw new Error();
-          const refreshed = await fetch(lowerCardEndpoint, { cache: "no-store", credentials: "include" });
+          if (card?.id !== id || !(id === homeMainSampleId ? isHomeMainVideoUrl(card.photo) : previewVideo ? isHomePreviewVideoUrl(id, card.photo) : isHomeSampleVideoKey(card.photo))) throw new Error();
+          const refreshed = await fetch(lowerCardEndpoint, { cache: "no-store", credentials: previewVideo ? "omit" : "include" });
           if (!refreshed.ok) throw new Error();
           const { overrides } = await refreshed.json();
           const saved = overrides.find(item => item.id === id && !item.hidden && item.photo === card.photo);
           if (!saved) throw new Error();
           errorMessage = "저장된 동영상을 불러오지 못했습니다. 미리보기는 유지됩니다.";
-          const media = await fetch(id === homeMainSampleId ? saved.photo : `${homeSampleVideoPath}${saved.photo}`, { headers: { Range: "bytes=0-0" }, credentials: "omit" });
+          const media = await fetch(id === homeMainSampleId || previewVideo ? saved.photo : `${homeSampleVideoPath}${saved.photo}`, { headers: { Range: "bytes=0-0" }, credentials: "omit" });
           if (media.status !== 206 || media.headers.get("content-type") !== video.type || (await media.arrayBuffer()).byteLength !== 1) throw new Error();
           card = saved;
         }
@@ -367,6 +372,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       const title = override?.title ?? defaults.title;
       const description = override?.description ?? defaults.description;
       const media = id === homeMainSampleId && isHomeMainVideoUrl(override?.photo) ? override.photo
+        : isHomePreviewVideoUrl(id, override?.photo) ? override.photo
         : isHomeSampleVideoKey(override?.photo) ? `${homeSampleVideoPath}${override.photo}` : cardMediaUrl(lowerCardEndpoint, override?.photo);
       const video = isCardVideoKey(override?.photo) ? media : undefined;
       return { title, description, photo: video ? undefined : media, video };
