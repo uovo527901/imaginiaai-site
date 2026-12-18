@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/netlify-db";
 import { homeCardOverrides } from "../../db/schema";
-import { homeMainSampleId, homeMainVideoUrl, homeSampleVideoLimit, homeSampleVideoPartBytes, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
+import { homeMainSampleId, homeMainVideoUrl, homePreviewVideoUrl, homeSampleVideoLimit, homeSampleVideoPartBytes, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
 import { homeSampleVideoManifest, homeSampleVideoPart, homeSampleVideoStore, writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
 import { hasAdminSession } from "./gallery.mjs";
@@ -15,12 +15,12 @@ function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store", Vary: "Cookie" } });
 }
 
-async function readMainVideo(request: Request, key: string) {
+async function readMainVideo(request: Request, key: string, scope = homeMainSampleId) {
   const notFound = () => new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   if (!isHomeSampleVideoKey(key)) return notFound();
   const store = homeSampleVideoStore();
   const manifest = await homeSampleVideoManifest(store, key);
-  if (!manifest?.ready || manifest.scope !== homeMainSampleId) return notFound();
+  if (!manifest?.ready || manifest.scope !== scope) return notFound();
   const { size, type } = manifest;
   if (!Number.isSafeInteger(size) || size < 1 || size > homeSampleVideoLimit || !["video/mp4", "video/webm"].includes(type)) return notFound();
 
@@ -57,6 +57,12 @@ export default async function homeLowerCards(request: Request) {
   try {
     const mainVideo = url.searchParams.get("main-video");
     if (mainVideo !== null && (request.method === "GET" || request.method === "HEAD")) return await readMainVideo(request, mainVideo);
+    const previewVideo = url.searchParams.get("preview-video");
+    if (previewVideo !== null && (request.method === "GET" || request.method === "HEAD")) {
+      const id = url.searchParams.get("id");
+      if (id === null || !isHomePreviewSampleId(id)) return json({ error: "Invalid card" }, 400);
+      return await readMainVideo(request, previewVideo, id);
+    }
     if (request.method === "GET") {
       const photo = url.searchParams.get("image");
       if (isHomeSampleVideoKey(photo)) return new Response(null, { status: 307, headers: { Location: `${homeSampleVideoPath}${photo}` } });
@@ -72,14 +78,20 @@ export default async function homeLowerCards(request: Request) {
     if (url.searchParams.has("sample-video")) {
       const id = url.searchParams.get("id") ?? homeMainSampleId;
       const mainSample = id === homeMainSampleId;
+      const previewSample = isHomePreviewSampleId(id);
       const studioThumbnail = isImageToVideoThumbnailId(id);
-      if (!mainSample && !studioThumbnail && !isHomePreviewSampleId(id) && !isLipsyncCardId(id)) return json({ error: "Invalid card" }, 400);
+      if (!mainSample && !studioThumbnail && !previewSample && !isLipsyncCardId(id)) return json({ error: "Invalid card" }, 400);
       return await writeHomeSampleVideo(request, url.searchParams, json, async (photo: string) => {
         if (mainSample) {
           const probe = await readMainVideo(new Request(request.url, { headers: { Range: "bytes=0-0" } }), photo);
           if (probe.status !== 206) return json({ error: "Main sample video is unreadable" }, 409);
         }
         const fields = mainSample ? { photo: homeMainVideoUrl(photo), hidden: false } : { photo, hidden: false, label: null };
+        if (previewSample) {
+          const probe = await readMainVideo(new Request(request.url, { headers: { Range: "bytes=0-0" } }), photo, id);
+          if (probe.status !== 206) return json({ error: "Preview sample video is unreadable" }, 409);
+          fields.photo = homePreviewVideoUrl(id, photo);
+        }
         const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
           target: homeCardOverrides.id, set: fields, setWhere: studioThumbnail ? eq(homeCardOverrides.hidden, false) : undefined,
         }).returning();
