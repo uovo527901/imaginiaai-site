@@ -111,6 +111,25 @@ html[data-lipsync-page] .tool-studio-sidebar svg { color: var(--ls-muted); }
 .ls-page :is(textarea, select) { color: var(--ls-text); border: 1px solid var(--ls-line); border-radius: .55rem; background: var(--ls-field); padding: .5rem; width: 100%; }
 .ls-page textarea::placeholder { color: var(--ls-muted); }
 .ls-voice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .6rem; }
+.ls-speech-voice-field { display: grid; gap: .35rem; min-width: 0; font-size: .83rem; font-weight: 650; }
+.ls-speech-voices { position: relative; min-width: 0; }
+.ls-speech-voices summary, .ls-speech-voice-loading {
+  min-height: 2.25rem; padding: .5rem; border: 1px solid var(--ls-line); border-radius: .55rem; background: var(--ls-field); overflow-wrap: anywhere;
+}
+.ls-speech-voices summary { cursor: pointer; }
+.ls-speech-voices summary[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.ls-speech-voice-loading { color: var(--ls-muted); }
+.ls-speech-voice-list {
+  position: absolute; z-index: 2; inset: calc(100% + .25rem) 0 auto; max-height: min(16rem, 45vh); overflow: auto; overscroll-behavior: contain;
+  padding: .25rem; border: 1px solid var(--ls-line); border-radius: .55rem; background: var(--ls-panel); box-shadow: 0 .4rem 1rem #0003;
+}
+.ls-speech-voice-list button {
+  display: block; width: 100%; padding: .5rem; border: 0; border-radius: .35rem; background: none; color: var(--ls-text);
+  text-align: start; white-space: normal; overflow-wrap: anywhere;
+}
+.ls-speech-voice-list button[aria-pressed="true"] { background: var(--ls-blue); color: #fff; }
+.ls-speech-voice-list button:not([aria-pressed="true"]):is(:hover, :focus-visible) { background: var(--ls-hover); }
+.ls-speech-voice-list button:focus-visible { outline-offset: -2px; }
 .ls-record { min-height: 8.75rem; justify-items: center; align-content: center; color: var(--ls-accent); padding: .5rem; }
 .ls-record output { color: var(--ls-text); font-variant-numeric: tabular-nums; }
 .ls-clone-form, .ls-clone-preview { display: grid; gap: .55rem; min-width: 0; }

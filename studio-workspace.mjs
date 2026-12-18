@@ -99,7 +99,7 @@ const modelLinks = [
 const categoryLinks = [
   ["AI 동영상", "imageVideo", "/#create"],
   ["AI 오디오", "speech", "/studio/text-to-speech/"],
-  ["3D 모델", "model", "/previs/"],
+  ["3D Previs", "model", "/previs/"],
 ];
 const imageSamples = {
   "ai-image": ["forest", "coast", "room", "coffee", "city"],
