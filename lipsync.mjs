@@ -1,15 +1,12 @@
-import { readSpeechBlob } from "./home-audio-gallery.mjs";
-import { officialVoices, standardVoices } from "./home-audio-voices.mjs";
 import { homeSampleVideoLimit, isLipsyncCardId, isLipsyncExampleId, sampleMediaId } from "./home-lower-card-config.mjs";
 import { lipsyncExamples, lipsyncIdeas, lipsyncSamples, lipsyncTools } from "./lipsync-catalog.mjs";
-import { prepareLipsyncAudio, requestLipsyncSpeech, submitLipsync, uploadLipsyncMedia, waitForLipsync } from "./lipsync-client.mjs";
+import { prepareLipsyncAudio, requestLipsyncSpeech, requestLipsyncVoices, submitLipsync, uploadLipsyncMedia, waitForLipsync } from "./lipsync-client.mjs";
 import { createLipsyncVoiceClone } from "./lipsync-voice-clone.mjs";
 import { requireGenerationAdmin } from "./admin-session.mjs";
 import { lipsyncModelLabel, lipsyncResolutions, maxLipsyncAudioSeconds, planLipsync } from "./lipsync-models.mjs";
 
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 const videoTypes = ["video/mp4", "video/quicktime", "video/webm"];
-const voices = [...standardVoices, ...officialVoices.filter(voice => voice.id !== "energetic-girl")];
 const uploadTabs = [["upload", "업로드"], ["text", "텍스트 음성 변환"], ["record", "녹음"], ["clone", "Voice Clone"]];
 const defaults = { resolution: "768P", ratio: "16:9", mode: "talk", speaker: "auto", intensity: 50, motionPrompt: "" };
 const numberLabel = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -88,13 +85,47 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
       ] });
   }
 
+  function SpeechVoiceSelect({ voices, voice, busy, onSelect }) {
+    const menu = useRef(null);
+    const trigger = useRef(null);
+    const selected = voices.find(item => item.id === voice);
+
+    useEffect(() => {
+      function dismiss(event) {
+        if (menu.current?.open && !menu.current.contains(event.target)) menu.current.open = false;
+      }
+      document.addEventListener("pointerdown", dismiss);
+      return () => document.removeEventListener("pointerdown", dismiss);
+    }, []);
+
+    function close() {
+      menu.current.open = false;
+      trigger.current.focus();
+    }
+
+    return jsxs("details", { className: "ls-speech-voices", ref: menu,
+      onBlur: event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      },
+      onKeyDown: event => {
+        if (event.key === "Escape" && menu.current.open) { event.preventDefault(); close(); }
+      }, children: [
+        jsx("summary", { ref: trigger, "aria-label": `목소리: ${selected?.name ?? "선택"}`, "aria-disabled": busy,
+          onClick: event => { if (busy) event.preventDefault(); }, children: selected?.name ?? "목소리 선택" }),
+        jsx("div", { className: "ls-speech-voice-list", role: "group", "aria-label": "목소리 목록", children: voices.map(item =>
+          jsx("button", { type: "button", disabled: busy, "aria-pressed": item.id === voice,
+            onClick: () => { if (item.id !== voice) onSelect(item.id); close(); }, children: item.name }, item.id)) }),
+      ] });
+  }
+
   return function Lipsync({ cardMedia }) {
     const [tool, setTool] = useState("lipsync");
     const [tab, setTab] = useState("upload");
     const [source, setSource] = useState(null);
     const [audio, setAudio] = useState(null);
     const [audioDuration, setAudioDuration] = useState(null);
-    const [voice, setVoice] = useState("female");
+    const [voice, setVoice] = useState("");
+    const [voiceCatalog, setVoiceCatalog] = useState(null);
     const [speech, setSpeech] = useState("");
     const [speechPreview, setSpeechPreview] = useState(null);
     const [speechDuration, setSpeechDuration] = useState(null);
@@ -142,7 +173,7 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
     const sourceUrl = selection ? selection.video || selection.photo || sampleImage(source.slot) : localSourceUrl;
     const sourceName = selection ? lipsyncSamples[source.slot - 1] : source?.file?.name;
     const sourceKind = selection ? (selection.video ? "video" : "image") : source?.file?.type.startsWith("video/") ? "video" : "image";
-    const audioSelection = tab === "upload" ? audio : tab === "record" ? recorded : tab === "clone" ? cloneClip : speech.trim() && JSON.stringify([speech.trim(), voice]);
+    const audioSelection = tab === "upload" ? audio : tab === "record" ? recorded : tab === "clone" ? cloneClip : voice && speech.trim() && JSON.stringify([speech.trim(), voice]);
     const prepared = audioSelection && preparedAudio?.input === audioSelection ? preparedAudio : null;
     const duration = prepared?.seconds ?? (tab === "upload" ? audioDuration : tab === "record" ? recordedDuration ?? recordedSeconds : tab === "clone" ? cloneDuration : speechDuration);
     const estimate = sourceUrl && audioSelection ? planLipsync(sourceKind, duration, settings.resolution) : null;
@@ -174,6 +205,19 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
     useEffect(() => {
       if (speechPreview && tab === "text") previewPlayer.current?.play().catch(() => {});
     }, [speechPreview, speechUrl, tab]);
+
+    useEffect(() => {
+      if (tab !== "text" || voiceCatalog !== null) return;
+      const controller = new AbortController();
+      requestLipsyncVoices(AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]))
+        .then(({ voices, defaultVoiceId }) => {
+          if (controller.signal.aborted) return;
+          setVoice(voices.find(item => item.id === defaultVoiceId)?.id ?? voices[0].id);
+          setVoiceCatalog(voices);
+        })
+        .catch(() => { if (!controller.signal.aborted) setVoiceCatalog(false); });
+      return () => controller.abort();
+    }, [tab, voiceCatalog]);
 
     useEffect(() => {
       if (tab === "clone" && cloneClip) { setAudioError(""); setAudioInvalid(false); }
@@ -214,7 +258,7 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
     }
 
     async function previewSpeech() {
-      if (ttsRequest.current || !speech.trim()) return;
+      if (ttsRequest.current || !voice || !speech.trim()) return;
       const controller = new AbortController();
       ttsRequest.current = controller;
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(65_000)]);
@@ -304,7 +348,7 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
           let file = audioSelection;
           if (tab === "text") {
             const voiceResult = speechPreview ?? await requestLipsyncSpeech(speech.trim(), voice, AbortSignal.any([signal, AbortSignal.timeout(65_000)]));
-            file = voiceResult.blob ?? await readSpeechBlob(voiceResult.url, signal);
+            file = voiceResult.blob;
           }
           sound = { input: audioSelection, ...await prepareLipsyncAudio(file, signal) };
           setPreparedAudio(sound);
@@ -405,10 +449,13 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
               tab === "text" && jsxs("div", { className: "ls-tab-content", children: [
                 jsxs("label", { children: ["읽을 문장", jsx("textarea", { rows: 3, maxLength: 1000, placeholder: "목소리로 읽을 대사를 입력하세요.", disabled: busy, value: speech,
                   onChange: event => { clearSpeechPreview(); setSpeech(event.target.value); setAudioError(""); setAudioInvalid(false); } })] }),
-                jsxs("div", { className: "ls-voice-row", children: [jsxs("label", { children: ["목소리", jsx("select", { value: voice, disabled: busy, "aria-label": "목소리",
-                  onChange: event => { clearSpeechPreview(); setVoice(event.target.value); setAudioError(""); }, children: voices.map(item => jsx("option", { value: item.id, children: ["female", "male"].includes(item.id) ? item.en : item.ko }, item.id)) })] }),
-                button(previewing ? "불러오는 중…" : "미리 듣기", { className: "ls-secondary", disabled: busy || previewing || !speech.trim(), onClick: previewSpeech })] }),
-                speechPreview && jsx("audio", { controls: true, ref: previewPlayer, src: speechUrl || speechPreview.url, "aria-label": "목소리 미리 듣기",
+                jsxs("div", { className: "ls-voice-row", children: [jsxs("div", { className: "ls-speech-voice-field", children: ["목소리",
+                  voiceCatalog ? jsx(SpeechVoiceSelect, { voices: voiceCatalog, voice, busy, onSelect: id => {
+                    clearSpeechPreview(); setVoice(id); setAudioError(""); setAudioInvalid(false);
+                  } }) : voiceCatalog === false ? button("목소리 목록 다시 불러오기", { className: "ls-secondary", onClick: () => setVoiceCatalog(null) }) :
+                    jsx("span", { className: "ls-speech-voice-loading", role: "status", children: "목소리 불러오는 중…" }),
+                ] }), button(previewing ? "불러오는 중…" : "미리 듣기", { className: "ls-secondary", disabled: busy || previewing || !voice || !speech.trim(), onClick: previewSpeech })] }),
+                speechPreview && jsx("audio", { controls: true, ref: previewPlayer, src: speechUrl, "aria-label": "목소리 미리 듣기",
                   onLoadedMetadata: event => setSpeechDuration(event.currentTarget.duration) }),
               ] }),
               tab === "record" && jsxs("div", { className: "ls-tab-content ls-record", children: [

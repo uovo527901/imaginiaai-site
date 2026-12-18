@@ -1,22 +1,32 @@
 import { uploadChunkBytes } from "./academy/tool-config.mjs";
 import { waveBlob } from "./home-audio-dsp.mjs";
-import { applyVoiceProfile } from "./home-audio-gallery.mjs";
 import { lipsyncAudioRate, maxLipsyncAudioSeconds } from "./lipsync-models.mjs";
 import { adminGenerationMessage } from "./admin-session.mjs";
 
+function speechAction(action, args, signal) {
+  return fetch("/actions", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, args }), signal });
+}
+
+export async function requestLipsyncVoices(signal) {
+  const response = await speechAction("tts.voices", undefined, signal);
+  const catalog = await response.json();
+  if (!response.ok || !catalog?.ok || !Array.isArray(catalog.voices) || !catalog.voices.length) throw new Error();
+  return catalog;
+}
+
 export async function requestLipsyncSpeech(text, voice, signal) {
-  const language = /[\uac00-\ud7af]/.test(text) ? "ko" : "en";
-  const response = await fetch("/api/home-audio", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, voice, language }), signal });
-  const result = await response.json().catch(() => null);
+  const language = /[\uac00-\ud7af]/.test(text) ? "KOR" : "ENG";
+  const response = await speechAction("tts.generate", { text, voice_id: voice, language }, signal);
   if (response.status === 401) throw Object.assign(new Error(adminGenerationMessage), { code: "admin" });
-  if (!response.ok || !result?.url) {
-    const message = /balance|insufficient.{0,20}(credit|fund)|payment required/i.test(result?.error ?? "")
-      ? "fal.ai 계정의 잔액이 부족해 음성을 만들 수 없습니다."
-      : "텍스트 음성을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.";
-    throw new Error(message);
+  const errorMessage = "텍스트 음성을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  if (!response.ok || response.headers.get("content-type")?.split(";", 1)[0] !== "audio/mpeg") {
+    throw new Error(errorMessage);
   }
-  return applyVoiceProfile(result, voice, signal);
+  const blob = await response.blob();
+  signal.throwIfAborted();
+  if (!blob.size) throw new Error(errorMessage);
+  return { blob };
 }
 
 export async function prepareLipsyncAudio(file, signal) {
