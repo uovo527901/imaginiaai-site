@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/netlify-db";
 import { homeCardOverrides } from "../../db/schema";
-import { homeMainSampleId, homeSampleVideoPath, isHomePreviewSampleId, isHomeSampleVideoKey, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
 import { writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
 import { hasAdminSession } from "./gallery.mjs";
@@ -34,11 +34,12 @@ export default async function homeLowerCards(request: Request) {
     if (url.searchParams.has("sample-video")) {
       const id = url.searchParams.get("id") ?? homeMainSampleId;
       const mainSample = id === homeMainSampleId;
-      if (!mainSample && !isHomePreviewSampleId(id) && !isLipsyncCardId(id)) return json({ error: "Invalid card" }, 400);
+      const studioThumbnail = isImageToVideoThumbnailId(id);
+      if (!mainSample && !studioThumbnail && !isHomePreviewSampleId(id) && !isLipsyncCardId(id)) return json({ error: "Invalid card" }, 400);
       return await writeHomeSampleVideo(request, url.searchParams, json, async (photo: string) => {
         const fields = { photo, hidden: false, label: null };
         const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
-          target: homeCardOverrides.id, set: fields,
+          target: homeCardOverrides.id, set: fields, setWhere: studioThumbnail ? eq(homeCardOverrides.hidden, false) : undefined,
         }).returning();
         return card ? json({ card }) : json({ error: "Card is hidden" }, 409);
       }, mainSample ? undefined : id);
@@ -52,13 +53,16 @@ export default async function homeLowerCards(request: Request) {
     const action = form?.get("action");
     if (!form || typeof id !== "string" || !isLowerCardId(id)) return json({ error: "Invalid card" }, 400);
     const mainSample = id === homeMainSampleId;
+    const imageToVideoSample = id === imageToVideoMainSampleId;
     const previewSample = isHomePreviewSampleId(id);
-    if (mainSample && action === "delete") {
+    const addedThumbnail = isAddedImageToVideoThumbnailId(id);
+    if ((mainSample || addedThumbnail) && action === "delete") {
       await database().delete(homeCardOverrides).where(eq(homeCardOverrides.id, id));
       return json({ card: { id, hidden: false, photo: null } });
     }
-    if (previewSample && action === "delete") {
-      const fields = { photo: null, hidden: false, label: null };
+    if (addedThumbnail) return json({ error: "Expected video upload" }, 400);
+    if ((previewSample || imageToVideoSample) && action === "delete") {
+      const fields = { photo: null, hidden: imageToVideoSample, label: null };
       const [card] = await database().insert(homeCardOverrides).values({ id, ...fields })
         .onConflictDoUpdate({ target: homeCardOverrides.id, set: fields }).returning();
       return json({ card });
@@ -86,19 +90,20 @@ export default async function homeLowerCards(request: Request) {
 
     let photoKey: string | undefined;
     if (photo !== null) {
-      if (isLipsyncExampleId(id) && (!(photo instanceof File) || !["video/mp4", "video/webm"].includes(photo.type))) return json({ error: "Expected video" }, 400);
+      if ((imageToVideoSample || isLipsyncExampleId(id)) && (!(photo instanceof File) || !["video/mp4", "video/webm"].includes(photo.type))) return json({ error: "Expected video" }, 400);
       const uploaded = await uploadCardMedia(photos, photo, lowerCardPhotoLimit, lowerCardAllowsVideo(id));
       if (!uploaded.key) return json({ error: uploaded.error }, uploaded.status);
       photoKey = uploaded.key;
     }
+    const unhideOnSave = mainSample || previewSample || (imageToVideoSample && Boolean(photoKey));
     const fields = {
       ...(typeof title === "string" ? { title: title.trim() } : {}),
       ...(typeof description === "string" ? { description: description.trim() } : {}),
       ...(photoKey ? { photo: photoKey } : {}),
-      ...(mainSample || previewSample ? { hidden: false, label: null } : {}),
+      ...(unhideOnSave ? { hidden: false, label: null } : {}),
     };
     const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
-      target: homeCardOverrides.id, set: fields, setWhere: mainSample || previewSample ? undefined : eq(homeCardOverrides.hidden, false),
+      target: homeCardOverrides.id, set: fields, setWhere: unhideOnSave ? undefined : eq(homeCardOverrides.hidden, false),
     }).returning();
     if (!card && photoKey) await photos().delete(photoKey).catch(() => {});
     return card ? json({ card }) : json({ error: "Card is hidden" }, 409);

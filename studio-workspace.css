@@ -330,6 +330,7 @@ html[data-home-theme="light"] .tts-voice-picker {
 .tool-studio-arrow { display: grid; place-items: center; width: 1.5rem; min-height: 2.75rem; border-radius: .5rem; }
 .tool-studio-arrow:hover { background: var(--studio-field); }
 .tool-studio-thumbnails { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(.25rem, .65vw, .75rem); }
+.tool-studio-thumbnails[data-extended] { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 4 * clamp(.25rem, .65vw, .75rem)) / 5); overflow-x: auto; scrollbar-width: none; }
 .tool-studio-thumbnails .tool-studio-thumbnail { position: relative; overflow: hidden; min-width: 0; width: 100%; aspect-ratio: 1; max-block-size: clamp(8rem, 10.5vw, 13rem); border-radius: .6rem; background: var(--studio-field); }
 .tool-studio-thumbnails button[aria-pressed="true"]::after { content: ""; position: absolute; inset: 0; border: 2px solid #48bbff; border-radius: inherit; pointer-events: none; }
 .tool-studio-thumbnails :is(img, video) { width: 100%; height: 100%; display: block; object-fit: cover; }
