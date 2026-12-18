@@ -3,9 +3,9 @@ import { getDatabase } from "@netlify/database";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/netlify-db";
 import { homeCardOverrides } from "../../db/schema";
-import { homeMainSampleId, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
+import { homeMainSampleId, homeMainVideoUrl, homeSampleVideoLimit, homeSampleVideoPartBytes, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
-import { writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
+import { homeSampleVideoManifest, homeSampleVideoPart, homeSampleVideoStore, writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
 import { hasAdminSession } from "./gallery.mjs";
 
 const photos = () => getStore({ name: "home-lower-card-photos", consistency: "strong" });
@@ -15,10 +15,48 @@ function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store", Vary: "Cookie" } });
 }
 
+async function readMainVideo(request: Request, key: string) {
+  const notFound = () => new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+  if (!isHomeSampleVideoKey(key)) return notFound();
+  const store = homeSampleVideoStore();
+  const manifest = await homeSampleVideoManifest(store, key);
+  if (!manifest?.ready || manifest.scope !== homeMainSampleId) return notFound();
+  const { size, type } = manifest;
+  if (!Number.isSafeInteger(size) || size < 1 || size > homeSampleVideoLimit || !["video/mp4", "video/webm"].includes(type)) return notFound();
+
+  const headers = new Headers({ "Content-Type": type, "Content-Length": String(size), "Accept-Ranges": "bytes",
+    "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=31536000, immutable, no-transform" });
+  if (request.method === "HEAD") return new Response(null, { headers });
+  const range = request.headers.get("range");
+  const match = range && /^bytes=(\d*)-(\d*)$/i.exec(range);
+  const start = match ? match[1] ? Number(match[1]) : Math.max(0, size - Math.min(Number(match[2]), homeSampleVideoPartBytes)) : 0;
+  const end = Math.min(match?.[1] && match[2] ? Number(match[2]) : size - 1, size - 1, start + homeSampleVideoPartBytes - 1);
+  if (range !== null && (!match || (!match[1] && !match[2]) || start > end)) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}`, "Cache-Control": "no-store" } });
+  }
+  if (range === null && size > homeSampleVideoPartBytes) return json({ error: "A byte range is required for this video" }, 400);
+
+  const body = new Uint8Array(end - start + 1);
+  for (let offset = start; offset <= end;) {
+    const part = Math.floor(offset / homeSampleVideoPartBytes);
+    const from = offset % homeSampleVideoPartBytes;
+    const length = Math.min(end - offset + 1, homeSampleVideoPartBytes - from);
+    const bytes = await store.get(homeSampleVideoPart(key, part), { type: "arrayBuffer" });
+    if (!bytes || bytes.byteLength < from + length) return notFound();
+    body.set(new Uint8Array(bytes, from, length), offset - start);
+    offset += length;
+  }
+  headers.set("Content-Length", String(body.byteLength));
+  if (range !== null) headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+  return new Response(body, { status: range === null ? 200 : 206, headers });
+}
+
 export default async function homeLowerCards(request: Request) {
   const url = new URL(request.url);
   const admin = hasAdminSession(request.headers.get("cookie"));
   try {
+    const mainVideo = url.searchParams.get("main-video");
+    if (mainVideo !== null && (request.method === "GET" || request.method === "HEAD")) return await readMainVideo(request, mainVideo);
     if (request.method === "GET") {
       const photo = url.searchParams.get("image");
       if (isHomeSampleVideoKey(photo)) return new Response(null, { status: 307, headers: { Location: `${homeSampleVideoPath}${photo}` } });
@@ -37,12 +75,16 @@ export default async function homeLowerCards(request: Request) {
       const studioThumbnail = isImageToVideoThumbnailId(id);
       if (!mainSample && !studioThumbnail && !isHomePreviewSampleId(id) && !isLipsyncCardId(id)) return json({ error: "Invalid card" }, 400);
       return await writeHomeSampleVideo(request, url.searchParams, json, async (photo: string) => {
-        const fields = { photo, hidden: false, label: null };
+        if (mainSample) {
+          const probe = await readMainVideo(new Request(request.url, { headers: { Range: "bytes=0-0" } }), photo);
+          if (probe.status !== 206) return json({ error: "Main sample video is unreadable" }, 409);
+        }
+        const fields = mainSample ? { photo: homeMainVideoUrl(photo), hidden: false } : { photo, hidden: false, label: null };
         const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
           target: homeCardOverrides.id, set: fields, setWhere: studioThumbnail ? eq(homeCardOverrides.hidden, false) : undefined,
         }).returning();
         return card ? json({ card }) : json({ error: "Card is hidden" }, 409);
-      }, mainSample ? undefined : id);
+      }, id);
     }
     const contentType = request.headers.get("content-type") ?? "";
     if (!/^multipart\/form-data\s*;/i.test(contentType)) return json({ error: "Expected form data" }, 415);
