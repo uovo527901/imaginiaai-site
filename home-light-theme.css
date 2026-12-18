@@ -139,7 +139,7 @@ html[data-home-theme="light"] [class~="hover:bg-[#02b451]"]:hover { background-c
 html[data-home-theme="light"] [class~="bg-black/60"] { --home-light-foreground: #fff; }
 
 html[data-home-page][data-home-theme="light"] {
-  --home-light-canvas: #f6f8fc;
+  --home-light-canvas: #8497c1;
   --home-light-ink: #111827;
   --home-light-secondary: #374151;
   --home-light-card-edge: #7a889e;
@@ -181,7 +181,9 @@ html[data-home-page][data-home-theme="light"] :is(
   .home-navigation-layout > footer
 ) { background: var(--home-light-canvas); }
 
-html[data-home-page][data-home-theme="light"] :is(.home-navbar-shell, .home-navbar-panel) { background: var(--bg); }
+html[data-home-page][data-home-theme="light"] .home-navbar-shell { background: var(--home-light-canvas); }
+html[data-home-page][data-home-theme="light"] .home-navbar-panel { background: var(--bg); }
+html[data-home-page][data-home-theme="light"] :is(.home-navbar-theme, .home-navbar-language, .home-mobile-deepl > .home-navbar-control) { background-color: var(--bg); }
 
 html[data-home-page][data-home-theme="light"] .home-create-sample {
   box-shadow: inset 0 0 0 1px var(--home-light-card-edge);
