@@ -1,5 +1,5 @@
 import { showcaseSessionEvent } from "./home-academy-config.mjs";
-import { homeMainSampleId, homeSampleVideoLimit, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomeMainVideoUrl, isHomePreviewSampleId, isHomePreviewVideoUrl, isHomeSampleVideoKey, isHomeToolCardId, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isSampleMediaId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit, sampleMediaId } from "./home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoLimit, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomeMainVideoUrl, isHomePreviewSampleId, isHomePreviewVideoUrl, isHomeSampleVideoKey, isHomeToolCardId, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isSampleMediaId, isStudioSampleThumbnailId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit, sampleMediaId, studioSampleVideoUrl } from "./home-lower-card-config.mjs";
 import { isHomeCardMedia, saveHomeSampleVideo } from "./home-sample-video-upload.mjs";
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, watchVideoAccess } from "./video-studio.mjs";
@@ -308,7 +308,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       if (!admin) setImageToVideoDraftId(null);
     }, [admin]);
 
-    async function change(action, id, fill, video, reportVideoError) {
+    async function change(action, id, fill, video, reportVideoError, reportStudioError) {
       const canChange = id === homeMainSampleId ? canChangeMainSample : enabled;
       if (!canChange || !verified.current || saving.current) return "cancelled";
       if (id === imageToVideoDraftId && action === "delete") {
@@ -333,6 +333,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
           setAdmin(false);
         }
         if (!response.ok) {
+          reportStudioError?.(response.status);
           reportVideoError?.(response.status === 401 && (id === homeMainSampleId || previewVideo) ? "관리자 세션이 만료되어 동영상을 저장하지 못했습니다."
             : response.status === 413 ? "동영상 요청이 서버 용량 제한을 초과했습니다. 더 작은 파일을 선택해 주세요."
             : response.status === 400 || response.status === 415 ? "동영상 형식이 올바르지 않거나 파일이 손상되었습니다. MP4 또는 WebM 파일을 선택해 주세요."
@@ -340,6 +341,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
           return "error";
         }
         let { card } = await response.json();
+        if (reportStudioError && card?.id !== id) throw new Error();
         if (reportVideoError) {
           errorMessage = "저장된 카드 기록을 확인하지 못했습니다. 미리보기는 유지됩니다.";
           if (card?.id !== id || !(id === homeMainSampleId ? isHomeMainVideoUrl(card.photo) : previewVideo ? isHomePreviewVideoUrl(id, card.photo) : isHomeSampleVideoKey(card.photo))) throw new Error();
@@ -367,12 +369,25 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       }
     }
 
+    function changeStudioSample(action, id, file, onError) {
+      if (!isStudioSampleThumbnailId(id)) return "cancelled";
+      const video = isImageToVideoThumbnailId(id) && isCardVideo(file) ? file : undefined;
+      return change(action, id, async form => {
+        if (file && !video) {
+          try { await addCardMedia(form, file, lowerCardPhotoLimit); }
+          catch { onError(415); return false; }
+        }
+        return true;
+      }, video, undefined, onError);
+    }
+
     function content(id, defaults) {
       const override = overrides.get(id);
       const title = override?.title ?? defaults.title;
       const description = override?.description ?? defaults.description;
       const media = id === homeMainSampleId && isHomeMainVideoUrl(override?.photo) ? override.photo
         : isHomePreviewVideoUrl(id, override?.photo) ? override.photo
+        : isImageToVideoThumbnailId(id) && isHomeSampleVideoKey(override?.photo) ? studioSampleVideoUrl(id, override.photo)
         : isHomeSampleVideoKey(override?.photo) ? `${homeSampleVideoPath}${override.photo}` : cardMediaUrl(lowerCardEndpoint, override?.photo);
       const video = isCardVideoKey(override?.photo) ? media : undefined;
       return { title, description, photo: video ? undefined : media, video };
@@ -432,7 +447,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       .map(card => card.id).sort((first, second) => first.localeCompare(second, "en", { numeric: true }));
     const addPreviewSample = admin && jsx(CardEditor, { text, language, enabled, change, addSample: true });
     const imageToVideoThumbnailIds = [...overrides.values()]
-      .filter(card => isAddedImageToVideoThumbnailId(card.id) && !card.hidden && isHomeSampleVideoKey(card.photo))
+      .filter(card => isAddedImageToVideoThumbnailId(card.id) && (card.hidden ? admin : isHomeSampleVideoKey(card.photo)))
       .map(card => card.id).sort();
     function imageToVideoAddButton(revealDraft) {
       return admin && jsx("div", { className: "home-preview-add", children: jsx("div", { className: "home-academy-edit home-lower-card-edit",
@@ -442,6 +457,6 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         }, children: text("샘플 추가") }) }),
       }) });
     }
-    return { content, present, homeMainSample, presentMainSample, presentImageToVideoSample, homePreview, previewSampleIds, addPreviewSample, imageToVideoThumbnailIds, imageToVideoDraftId: admin ? imageToVideoDraftId : null, imageToVideoAddButton, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, sampleSaving: busy, hidden: id => overrides.get(id)?.hidden === true };
+    return { content, present, homeMainSample, presentMainSample, presentImageToVideoSample, homePreview, previewSampleIds, addPreviewSample, imageToVideoThumbnailIds, imageToVideoDraftId: admin ? imageToVideoDraftId : null, imageToVideoAddButton, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, sampleSaving: busy, studioSampleEditor: admin ? { enabled, change: changeStudioSample } : null, hidden: id => overrides.get(id)?.hidden === true };
   };
 }

@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/netlify-db";
 import { homeCardOverrides } from "../../db/schema";
-import { homeMainSampleId, homeMainVideoUrl, homePreviewVideoUrl, homeSampleVideoLimit, homeSampleVideoPartBytes, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
+import { homeMainSampleId, homeMainVideoUrl, homePreviewVideoUrl, homeSampleVideoLimit, homeSampleVideoPartBytes, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, isStudioSampleThumbnailId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
 import { homeSampleVideoManifest, homeSampleVideoPart, homeSampleVideoStore, writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
 import { hasAdminSession } from "./gallery.mjs";
@@ -63,6 +63,12 @@ export default async function homeLowerCards(request: Request) {
       if (id === null || !isHomePreviewSampleId(id)) return json({ error: "Invalid card" }, 400);
       return await readMainVideo(request, previewVideo, id);
     }
+    const studioVideo = url.searchParams.get("studio-video");
+    if (studioVideo !== null && (request.method === "GET" || request.method === "HEAD")) {
+      const id = url.searchParams.get("id");
+      if (!isImageToVideoThumbnailId(id)) return json({ error: "Invalid card" }, 400);
+      return await readMainVideo(request, studioVideo, id!);
+    }
     if (request.method === "GET") {
       const photo = url.searchParams.get("image");
       if (isHomeSampleVideoKey(photo)) return new Response(null, { status: 307, headers: { Location: `${homeSampleVideoPath}${photo}` } });
@@ -92,9 +98,12 @@ export default async function homeLowerCards(request: Request) {
           if (probe.status !== 206) return json({ error: "Preview sample video is unreadable" }, 409);
           fields.photo = homePreviewVideoUrl(id, photo);
         }
-        const [card] = await database().insert(homeCardOverrides).values({ id, ...fields }).onConflictDoUpdate({
-          target: homeCardOverrides.id, set: fields, setWhere: studioThumbnail ? eq(homeCardOverrides.hidden, false) : undefined,
-        }).returning();
+        if (studioThumbnail) {
+          const probe = await readMainVideo(new Request(request.url, { headers: { Range: "bytes=0-0" } }), photo, id);
+          if (probe.status !== 206) return json({ error: "Studio sample video is unreadable" }, 409);
+        }
+        const [card] = await database().insert(homeCardOverrides).values({ id, ...fields })
+          .onConflictDoUpdate({ target: homeCardOverrides.id, set: fields }).returning();
         return card ? json({ card }) : json({ error: "Card is hidden" }, 409);
       }, id);
     }
@@ -110,17 +119,18 @@ export default async function homeLowerCards(request: Request) {
     const imageToVideoSample = id === imageToVideoMainSampleId;
     const previewSample = isHomePreviewSampleId(id);
     const addedThumbnail = isAddedImageToVideoThumbnailId(id);
-    if ((mainSample || addedThumbnail) && action === "delete") {
+    const studioSample = isStudioSampleThumbnailId(id);
+    if (mainSample && action === "delete") {
       await database().delete(homeCardOverrides).where(eq(homeCardOverrides.id, id));
       return json({ card: { id, hidden: false, photo: null } });
     }
-    if (addedThumbnail) return json({ error: "Expected video upload" }, 400);
-    if ((previewSample || imageToVideoSample) && action === "delete") {
-      const fields = { photo: null, hidden: imageToVideoSample, label: null };
+    if ((previewSample || imageToVideoSample || studioSample) && action === "delete") {
+      const fields = { photo: null, hidden: imageToVideoSample || studioSample, label: null };
       const [card] = await database().insert(homeCardOverrides).values({ id, ...fields })
         .onConflictDoUpdate({ target: homeCardOverrides.id, set: fields }).returning();
       return json({ card });
     }
+    if (addedThumbnail) return json({ error: "Expected video upload" }, 400);
     if (action === "restore") {
       const [card] = await database().update(homeCardOverrides).set({ hidden: false, label: null })
         .where(and(eq(homeCardOverrides.id, id), eq(homeCardOverrides.hidden, true))).returning();
@@ -145,11 +155,12 @@ export default async function homeLowerCards(request: Request) {
     let photoKey: string | undefined;
     if (photo !== null) {
       if ((imageToVideoSample || isLipsyncExampleId(id)) && (!(photo instanceof File) || !["video/mp4", "video/webm"].includes(photo.type))) return json({ error: "Expected video" }, 400);
-      const uploaded = await uploadCardMedia(photos, photo, lowerCardPhotoLimit, lowerCardAllowsVideo(id));
+      if (isImageToVideoThumbnailId(id) && (!(photo instanceof File) || !["video/mp4", "video/webm"].includes(photo.type))) return json({ error: "Expected video" }, 415);
+      const uploaded = await uploadCardMedia(photos, photo, lowerCardPhotoLimit, lowerCardAllowsVideo(id) && !(studioSample && id.startsWith("sample:ai-image:")));
       if (!uploaded.key) return json({ error: uploaded.error }, uploaded.status);
       photoKey = uploaded.key;
     }
-    const unhideOnSave = mainSample || previewSample || (imageToVideoSample && Boolean(photoKey));
+    const unhideOnSave = mainSample || previewSample || ((imageToVideoSample || studioSample) && Boolean(photoKey));
     const fields = {
       ...(typeof title === "string" ? { title: title.trim() } : {}),
       ...(typeof description === "string" ? { description: description.trim() } : {}),
