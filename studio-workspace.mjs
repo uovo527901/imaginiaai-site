@@ -4,6 +4,7 @@ import { landscapeSample } from "./landscape-sample.mjs";
 import { sampleMediaId } from "./home-lower-card-config.mjs";
 import { createSampleSequence } from "./sample-sequence.mjs";
 import { createSampleThumbnailPlayback } from "./sample-thumbnail-playback.mjs";
+import { createStudioSampleEditor, studioSampleEditText } from "./studio-sample-editor.mjs";
 
 const copy = copyCatalog(`
 닫기|Close|閉じる|关闭|Fermer
@@ -130,7 +131,8 @@ export const studioUsesSplitWorkspace = tool => tool === "ai-image" || tool === 
 function studioExamples(tool, language, cardMedia) {
   const defaults = imageExamples[tool]?.map(name => [`/academy/media/${name}.webp`]) ?? videoExamples;
   const media = (id, [poster, clip, label] = [], fallbackTitle) => {
-    if (cardMedia.hidden(id)) return null;
+    if (cardMedia.hidden(id)) return studioUsesSplitWorkspace(tool) && cardMedia.admin && !id.endsWith(":main")
+      ? { id, title: label ?? fallbackTitle, empty: true } : null;
     const { title, photo, video } = cardMedia.content(id, {});
     return { id, title: (tool === "ai-avatar" ? title : undefined) ?? label ?? fallbackTitle, photo: photo ?? (video ? undefined : poster), video: video ?? (photo ? undefined : clip), poster };
   };
@@ -199,12 +201,16 @@ export function studioUpload(jsx, jsxs, language, input, { video = false, filena
   });
 }
 
-export function createStudioWorkspace(React, jsx, jsxs) {
+export function createStudioWorkspace(React, jsx, jsxs, createPortal) {
   const useSampleSequence = createSampleSequence(React);
   const PlayingSampleThumbnail = createSampleThumbnailPlayback(React, jsx, jsxs);
   const SampleCarousel = createHomeToolCarousel(React, jsx, jsxs, {
     className: "home-preview-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", visibleCards: 4, verticalWheel: false,
   });
+  const StudioSampleCarousel = createHomeToolCarousel(React, jsx, jsxs, {
+    className: "home-preview-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", visibleCards: 3, verticalWheel: false,
+  });
+  const StudioSampleEditor = createStudioSampleEditor(React, jsx, jsxs);
   const AvatarCarousel = createHomeToolCarousel(React, jsx, jsxs, {
     className: "home-preview-carousel studio-avatar-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", verticalWheel: false,
   });
@@ -216,7 +222,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
     if (audibleSample === media) audibleSample = undefined;
   }
 
-  function useSamplePlayback(source, soundLabel, thumbnail = false, sequence) {
+  function useSamplePlayback(source, soundLabel, thumbnail = false, sequence, paused = false) {
     const player = React.useRef(null);
     const playback = React.useRef(null);
     const pointerType = React.useRef(null);
@@ -224,7 +230,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
 
     function play(quiet) {
       const media = player.current;
-      if (!media || sequence?.stopped) return;
+      if (!media || sequence?.stopped || paused) return;
       if (quiet) muteSample(media);
       else {
         if (audibleSample !== media) muteSample(audibleSample);
@@ -243,6 +249,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
     React.useLayoutEffect(() => {
       const media = player.current;
       if (!source || !media || sequence) return;
+      if (paused) { playback.current = null; muteSample(media); media.pause(); return; }
       muteSample(media);
       setMuted(true);
       const observer = thumbnail && new IntersectionObserver(([entry]) => {
@@ -261,7 +268,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
         if (observer) observer.disconnect();
         muteSample(media);
       };
-    }, [source, thumbnail, Boolean(sequence)]);
+    }, [source, thumbnail, Boolean(sequence), paused]);
 
     React.useEffect(() => {
       if (!sequence) return;
@@ -296,7 +303,7 @@ export function createStudioWorkspace(React, jsx, jsxs) {
         },
         onPointerDown: event => { pointerType.current = event.pointerType; },
       },
-      video: { ref: player, src: source, autoPlay: !thumbnail, muted, loop: true, playsInline: true, preload: thumbnail ? "metadata" : "auto",
+      video: { ref: player, src: source, autoPlay: !thumbnail && !paused, muted, loop: true, playsInline: true, preload: thumbnail ? "metadata" : "auto",
         onVolumeChange: event => setMuted(event.currentTarget.muted) },
       sound: source && jsx("button", { className: "card-preview-sound", type: "button", "aria-label": soundLabel, tabIndex: sequence?.copy ? -1 : undefined,
         "aria-pressed": !muted, onClick: event => { event.stopPropagation(); toggleSound(); }, children: muted ? "🔇" : "🔊" }),
@@ -317,15 +324,21 @@ export function createStudioWorkspace(React, jsx, jsxs) {
     ] });
   }
 
-  function ImageToVideoSample({ photo, video, label, title, soundLabel, sequence }) {
-    const playback = useSamplePlayback(sequence ? undefined : video, soundLabel);
+  function SampleDraft({ draft }) {
+    return draft.video ? jsx("video", { src: draft.video, muted: true, playsInline: true, autoPlay: true, loop: true, className: "studio-sample-draft" })
+      : jsx("img", { src: draft.photo, alt: "", className: "studio-sample-draft" });
+  }
+
+  function ImageToVideoSample({ photo, video, label, title, soundLabel, sequence, paused, draft }) {
+    const playback = useSamplePlayback(sequence ? undefined : video, soundLabel, false, undefined, paused);
     return jsxs("div", { className: "home-create-sample-frame tool-studio-feature matched-workspace-frame card-preview-shell", "data-video-sample": !!video,
       ...(sequence ? { onPointerEnter: event => event.currentTarget.setAttribute("data-sample-hover", ""),
         onPointerLeave: event => { if (event.pointerType === "mouse") event.currentTarget.removeAttribute("data-sample-hover"); } }
         : { ...playback.frame, onClick: playback.toggleOnTouch }), children: [
       video ? jsx("video", { ...(sequence ? { ...sequence.video, src: video } : playback.video), poster: photo, "aria-label": label }, sequence?.active?.id) : photo && jsx("img", { src: photo, alt: label }),
-      sequence && video ? jsx("button", { className: "card-preview-sound", type: "button", "aria-label": soundLabel,
-        "aria-pressed": !sequence.muted, onClick: sequence.toggleSound, children: sequence.muted ? "🔇" : "🔊" }) : playback.sound,
+      !paused && (sequence && video ? jsx("button", { className: "card-preview-sound", type: "button", "aria-label": soundLabel,
+        "aria-pressed": !sequence.muted, onClick: sequence.toggleSound, children: sequence.muted ? "🔇" : "🔊" }) : playback.sound),
+      draft && jsx(SampleDraft, { draft }),
       jsx("h2", { id: "tool-studio-sample-title", className: "matched-workspace-label", children: title }),
     ] });
   }
@@ -338,15 +351,56 @@ export function createStudioWorkspace(React, jsx, jsxs) {
     const hasPanes = split || avatar;
     const [selectedId, setSelectedId] = React.useState(null);
     const [openClip, setOpenClip] = React.useState(null);
+    const [editRequest, setEditRequest] = React.useState(null);
+    const [editorHost, setEditorHost] = React.useState(null);
+    const [draft, setDraft] = React.useState(null);
+    const [moving, setMoving] = React.useState(false);
     const clipDialog = React.useRef(null);
+    const samplePanelRef = React.useRef(null);
     const preview = exampleMedia ? studioExamples(tool, language, exampleMedia) : samples;
+    const studioSamples = split && Boolean(exampleMedia);
+    const editor = studioSamples && exampleMedia.studioSampleEditor;
+    const editedSample = editor && editRequest?.tool === tool && preview.cards.find(sample => sample.id === editRequest.id);
     const rotates = Boolean(exampleMedia && !avatar && preview.cards.some(card => card.video));
     const slides = rotates || Boolean(exampleMedia && !avatar && preview.main?.video);
     const sequence = useSampleSequence({ scope: tool, cards: preview?.cards ?? [], main: preview?.main, enabled: rotates,
-      blocked: Boolean(result) || exampleMedia?.sampleSaving, watchResult: hasPanes });
+      blocked: Boolean(result) || exampleMedia?.sampleSaving || Boolean(editedSample), watchResult: hasPanes, moving });
+    const attachSamplePanel = React.useCallback(node => {
+      samplePanelRef.current = node;
+      sequence.props.ref.current = node;
+    }, [sequence.props.ref]);
     const selectedSample = preview?.cards.find(sample => sample.id === selectedId);
     const featured = (rotates && sequence.active) || (selectedSample?.photo && (!exampleMedia || !selectedSample.video) ? selectedSample : preview?.main);
     const previewTitle = text(exampleMedia && imageExamples[tool] ? "샘플 미리보기" : "샘플 동영상");
+    const editText = label => studioSampleEditText(language, label);
+
+    function closeSampleEditor() {
+      editorHost?.querySelector(".studio-sample-edit-button")?.focus({ preventScroll: true });
+      setEditorHost(null);
+      setEditRequest(null);
+      setDraft(null);
+    }
+
+    React.useLayoutEffect(() => {
+      if (!editedSample || moving) return;
+      const track = samplePanelRef.current?.querySelector(".home-preview-strip");
+      if (!track) return;
+      const bounds = track.getBoundingClientRect();
+      const card = [...track.children].find(node => {
+        if (node.dataset.sampleId !== editedSample.id) return false;
+        const rect = node.getBoundingClientRect();
+        return rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1;
+      });
+      if (!card) return;
+      setEditorHost(card);
+      const clone = card.hasAttribute("data-sample-copy");
+      if (clone) card.removeAttribute("aria-hidden");
+      return () => { if (clone) card.setAttribute("aria-hidden", "true"); };
+    }, [editedSample?.id, moving, preview?.cards.length]);
+
+    React.useEffect(() => {
+      if (editRequest && !editedSample) closeSampleEditor();
+    }, [editRequest, Boolean(editedSample)]);
 
     function chooseSample({ id, title, video }) {
       setSelectedId(id === selectedId && !video ? null : id);
@@ -392,18 +446,23 @@ export function createStudioWorkspace(React, jsx, jsxs) {
       ...(sample.video ? { photo: undefined, videoPoster: sample.photo } : {}),
       disabled: !(sample.photo || sample.video), onSelect: () => chooseSample(sample),
     }) }, key);
-    const thumbnail = (sample, copy) => jsx("li", { children: slides && sample.video ? jsx(PlayingSampleThumbnail, {
+    const thumbnail = (sample, copy) => jsxs("li", { "data-sample-id": studioSamples ? sample.id : undefined, children: [slides && sample.video ? jsx(PlayingSampleThumbnail, {
       id: sample.id, source: !sample.preloading && sample.video, poster: sample.photo ?? sample.poster,
       label: sample.title, soundLabel: text("미리보기 소리"), selected: sample.id === sequence.active?.id,
       disabled: sequence.stopped || sample.preloading, copy, onSelect: () => sequence.select(sample),
-    }) : jsx(SampleThumbnail, {
+    }) : sample.empty ? jsx("div", { className: "home-preview-thumbnail studio-sample-empty", children: editText("빈 샘플") }) : jsx(SampleThumbnail, {
       ...sample, soundLabel: text("미리보기 소리"), label: sample.title, selected: sample.id === (rotates ? sequence.active?.id : selectedId),
       ...(exampleMedia && sample.video ? { photo: undefined, videoPoster: sample.photo } : {}),
       sequence: rotates || copy ? { stopped: sequence.stopped, copy } : undefined,
-      disabled: (rotates && sequence.stopped) || sample.preloading || !(sample.photo || sample.video),
+      disabled: (rotates && sequence.stopped) || Boolean(editedSample) || sample.preloading || !(sample.photo || sample.video),
       onSelect: () => rotates ? sequence.select(sample) : chooseSample(sample),
-    }) }, sample.id);
-    const samplePanel = preview && jsxs("section", { ...(rotates ? sequence.props : {}), className: exampleMedia ? "tool-studio-examples" : "home-create-sample", "aria-labelledby": "tool-studio-sample-title", children: [
+    }), editor && jsx("button", { className: "studio-sample-edit-button", type: "button", tabIndex: copy ? -1 : undefined, disabled: !editor.enabled || Boolean(editedSample),
+      "aria-label": `${editText("샘플 편집")}: ${sample.title}`, onClick: event => {
+        event.stopPropagation();
+        setEditRequest({ tool, id: sample.id });
+      }, children: editText("샘플 편집") }),
+    ] }, sample.id);
+    const samplePanel = preview && jsxs("section", { ...(studioSamples ? { ref: attachSamplePanel, "data-studio-sample-cards": "" } : rotates ? sequence.props : {}), className: exampleMedia ? "tool-studio-examples" : "home-create-sample", "aria-labelledby": "tool-studio-sample-title", children: [
           avatar ? jsxs(React.Fragment, { children: [
             jsxs("div", { className: "studio-avatar-hero", children: [
               jsx("p", { children: text("나만의 AI 아바타 만들기") }),
@@ -423,13 +482,19 @@ export function createStudioWorkspace(React, jsx, jsxs) {
             preview.cards.length > 0 && jsx("ul", { className: "studio-avatar-grid", "aria-label": previewTitle,
               children: preview.cards.map(sample => avatarThumbnail(sample)) }),
           ] }) : jsx(ImageToVideoSample, { photo: featured.photo, video: featured.video, label: exampleMedia ? featured.title ?? previewTitle : selectedSample?.photo ? selectedSample.title : previewTitle,
-            title: previewTitle, soundLabel: text("미리보기 소리"), sequence: rotates ? sequence : undefined }),
-          !avatar && preview.cards.length > 0 && jsx(SampleCarousel, {
-            ...(slides ? { slideScope: tool, paused: sequence.stopped, copies: preview.cards.map(sample => thumbnail(sample, true)) } : {}),
+            title: previewTitle, soundLabel: text("미리보기 소리"), sequence: rotates ? sequence : undefined, paused: Boolean(editedSample),
+            draft: editedSample && featured.id === editedSample.id ? draft : null }),
+          !avatar && preview.cards.length > 0 && jsx(studioSamples ? StudioSampleCarousel : SampleCarousel, {
+            ...(studioSamples ? { stepped: true, autoStep: slides, pinnedIndex: preview.cards.indexOf(editedSample), onMovingChange: setMoving } : {}),
+            ...((studioSamples ? preview.cards.length > 3 : slides) ? { slideScope: tool, paused: sequence.stopped, copies: preview.cards.map(sample => thumbnail(sample, true)) } : {}),
             cards: preview.cards.map(sample => thumbnail(sample, false)),
             label: text("샘플 미리보기"), previous: text("이전 샘플"), next: text("다음 샘플"),
             renderArrow: direction => studioIcon(jsx, direction < 0 ? "back" : "next", 18),
           }),
+          editedSample && editorHost && createPortal(jsxs(React.Fragment, { children: [
+            draft && jsx(SampleDraft, { draft }),
+            jsx(StudioSampleEditor, { tool, sample: editedSample, language, editor, onDraft: setDraft, onClose: closeSampleEditor }),
+          ] }), editorHost),
           jsxs("dialog", { className: "tool-studio-clip", ref: clipDialog, onClose: () => setOpenClip(null), "aria-label": openClip?.label ?? text("샘플 미리보기"), children: [
             openClip && jsx("video", { src: openClip.clip, autoPlay: true, controls: true, playsInline: true, "aria-label": openClip.label }, openClip.clip),
             jsx("form", { method: "dialog", children: jsx("button", { type: "submit", children: text("닫기") }) }),

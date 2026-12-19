@@ -24,6 +24,7 @@ export const homeMainSampleId = sampleMediaId("home", "main");
 export const imageToVideoMainSampleId = sampleMediaId("image-to-video", "main");
 export const isAddedImageToVideoThumbnailId = id => typeof id === "string" && /^sample:image-to-video:added-\d{13}-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id);
 export const isImageToVideoThumbnailId = id => isAddedImageToVideoThumbnailId(id) || typeof id === "string" && /^sample:image-to-video:[1-5]$/.test(id);
+export const isStudioSampleThumbnailId = id => isImageToVideoThumbnailId(id) || typeof id === "string" && /^sample:(?:ai-image|text-to-speech|ai-music):[1-5]$/.test(id);
 export const homeSampleVideoLimit = 100_000_000;
 export const homeSampleVideoPartBytes = 4_000_000;
 export const homeSampleVideoPath = "/home-sample-video/";
@@ -35,6 +36,7 @@ export const isHomePreviewSampleId = id => typeof id === "string" && /^sample:ho
 const homePreviewVideoPrefix = id => `${lowerCardEndpoint}?id=${encodeURIComponent(id)}&preview-video=`;
 export const homePreviewVideoUrl = (id, key) => `${homePreviewVideoPrefix(id)}${key}`;
 export const isHomePreviewVideoUrl = (id, url) => isHomePreviewSampleId(id) && typeof url === "string" && url.startsWith(homePreviewVideoPrefix(id)) && isHomeSampleVideoKey(url.slice(homePreviewVideoPrefix(id).length));
+export const studioSampleVideoUrl = (id, key) => `${lowerCardEndpoint}?id=${encodeURIComponent(id)}&studio-video=${key}`;
 export const isLipsyncExampleId = id => typeof id === "string" && /^sample:ai-lipsync:example-(?:1[01]|[1-9])$/.test(id);
 export const isLipsyncCardId = id => typeof id === "string" && (/^sample:ai-lipsync:(?:1[0-8]|[1-9])$/.test(id) || isLipsyncExampleId(id));
 export const isSampleMediaId = id => isAddedImageToVideoThumbnailId(id) || isHomePreviewSampleId(id) || isLipsyncCardId(id) || typeof id === "string" && /^sample:(?:home:main|(?:image-to-video|reference-to-video|text-to-video|ai-image|image-editor|video-editor|ai-avatar|ai-music|text-to-speech|ai-ads):(?:main|[1-5]))$/.test(id);

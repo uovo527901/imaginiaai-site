@@ -73,6 +73,10 @@ const categories = [
   ["lipsync", "AI Lipsync", "M3 12s4-5 7-4l2 1 2-1c3-1 7 4 7 4s-4 5-9 5-9-5-9-5Zm0 0h18"],
   ["model", "3D 모델", "M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"],
 ];
+const categoryTools = {
+  image: "ai-image", video: "image-to-video", audio: "text-to-speech", music: "ai-music",
+  avatar: "ai-avatar", lipsync: "ai-lipsync", model: "3d-previs",
+};
 const nanoBananaModel = "nano-banana-3";
 const happyWanModel = "happywan-prime";
 const videoChoices = [
@@ -221,7 +225,8 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     }, [isMagi, imageStudio.admin]);
 
     function navigateCategories(event) {
-      const index = categories.findIndex(([type]) => type === (event.target.id === "home-create-tab-lipsync" ? "lipsync" : category));
+      const index = categories.findIndex(([type]) => event.target.id === `home-create-tab-${type}`);
+      if (index < 0) return;
       const last = categories.length - 1;
       const previous = (index + last) % (last + 1);
       const following = (index + 1) % (last + 1);
@@ -229,7 +234,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
       if (nextIndex === undefined) return;
       event.preventDefault();
       const [next] = categories[nextIndex];
-      if (next !== "lipsync") setCategory(next);
+      if (!studioLayout && next !== "lipsync") setCategory(next);
       event.currentTarget.querySelector(`#home-create-tab-${next}`).focus();
     }
 
@@ -289,10 +294,11 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
       children: choices.map(([id, name]) => jsx("button", { type: "button", lang: "en", "aria-pressed": selected === id, disabled: busy,
         onClick: () => onSelect(id), children: name }, id)),
     });
-    const categoryTabs = jsx("div", { ref: tabs, className: "home-create-tabs", role: "tablist", "aria-label": text("생성 유형"),
-      "aria-orientation": studioLayout ? "vertical" : undefined, onKeyDown: navigateCategories,
-      children: categories.map(([type, label, path]) => type === "lipsync" ? jsxs("button", {
-        id: "home-create-tab-lipsync", type: "button", onClick: () => location.assign(hrefFor(studioPath("ai-lipsync"))), children: [icon(path), label],
+    const categoryTabs = jsx("div", { ref: tabs, className: "home-create-tabs", role: studioLayout ? "navigation" : "tablist", "aria-label": text("생성 유형"),
+      onKeyDown: navigateCategories,
+      children: categories.map(([type, label, path]) => studioLayout || type === "lipsync" ? jsxs("button", {
+        id: `home-create-tab-${type}`, type: "button", onClick: () => location.assign((sidebar?.toolLink ?? hrefFor)(studioPath(categoryTools[type]))),
+        children: [icon(path), type === "lipsync" ? label : text(label)],
       }, type) : jsxs("button", { id: `home-create-tab-${type}`, type: "button", role: "tab", tabIndex: category === type ? 0 : -1,
         "aria-selected": category === type, "aria-controls": `home-create-panel-${type}`,
         onClick: () => { setCategory(type); sidebar?.onPick(); }, children: [icon(path), text(label)],
@@ -429,10 +435,22 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const cardFeedback = cardMedia.feedbackFor(id => isHomeToolCardId(id) || (studioLayout && isHomePreviewSampleId(id)));
     const previews = studioLayout ? getHomeSamplePreviews(cardMedia, language, translated, false, true)
       .filter(preview => preview.video || preview.photo || preview.preloading || preview.editor) : [];
+    const initialSamplePoster = previews.find(preview => preview.preloading)?.poster;
     const editedSample = previews.find(preview => preview.id === editSampleId && preview.editor);
     const mainSample = studioLayout ? cardMedia.homeMainSample() : {};
     const sequence = useSampleSequence({ scope: "home", cards: previews, main: mainSample, enabled: studioLayout, cycle: true, hold: sampleHover,
       moving: sampleMoving, blocked: busy || Boolean(fillComposer && result?.videoUrl) || cardMedia.sampleSaving || Boolean(editedSample) });
+
+    React.useLayoutEffect(() => {
+      if (!studioLayout || sidebar?.inline || location.hash || window.scrollY ||
+        performance.getEntriesByType("navigation")[0]?.type === "back_forward") return;
+      const sample = workspace.current?.querySelector(".home-create-sample");
+      const navbar = document.querySelector(".home-navbar-shell");
+      const top = sample?.getBoundingClientRect().top;
+      if (top !== undefined && top > window.innerHeight / 2 && navbar) {
+        window.scrollTo({ top: top - navbar.getBoundingClientRect().bottom, behavior: "instant" });
+      }
+    }, []);
 
     React.useLayoutEffect(() => {
       if (!studioLayout || !sidebar?.inline) return;
@@ -471,7 +489,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
             "aria-label": text("생성 결과 미리보기"), "data-loading": previewLoading || undefined, children: videoFeedback }),
         ] }),
         cardMedia.presentMainSample(({ photo: mainPhoto, video: mainClip, editor, onReady, onError }) => {
-          const photo = onReady ? mainPhoto : sequence.active?.photo;
+          const photo = onReady ? mainPhoto : sequence.active ? sequence.active.photo : initialSamplePoster;
           const clip = onReady ? mainClip : sequence.active?.video;
           const thumbnail = (preview, copy) => jsx(HomePreviewThumbnail, { preview, soundLabel: text("미리보기 소리"), copy,
             selected: !onReady && sequence.active?.id === preview.id,
@@ -499,7 +517,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
               onPointerLeave: event => { if (event.pointerType === "mouse") setSampleHover(false); },
               children: jsx(HomePreviewCarousel, {
               label: text("샘플 동영상"), previous: text("이전 샘플"), next: text("다음 샘플"),
-              slideScope: previews.length > (sidebar?.inline ? 3 : 2) ? "home" : undefined,
+              slideScope: previews.length > 3 ? "home" : undefined,
               selectedIndex: previews.findIndex(preview => !onReady && preview.id === sequence.active?.id),
               paused: sequence.stopped || Boolean(onReady),
               onMovingChange: setSampleMoving,

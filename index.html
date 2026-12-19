@@ -3619,7 +3619,7 @@ const HappyWanCard=createHappyWanCard(Y,t,u);
 const {HomeLanding,HomeCreate,HomeCreateLink,HomeToolLinks,HomeSampleCards,getHomeSamplePreviews}=createHomeScreens(Y,t,u,{SeedreamControls,NanoBananaCard,HappyWanCard});
 const HomePricing=createHomePricing(Y,t,u);
 const VoicePrompt=createVoicePrompt(Y,t,u);
-const StudioWorkspace=createStudioWorkspace(Y,t,u);
+const StudioWorkspace=createStudioWorkspace(Y,t,u,Y5().createPortal);
 function StudioPrevis({text}){
   const [markup,setMarkup]=Y.useState(null);
   const editorPath="/previs/Previs.html";
@@ -3790,7 +3790,7 @@ const useInlineHomeSidebar=homeStudioLayout&&!studioTool&&!mobileDeepL;
 const placeHomeSidebar=panel=>homeStudioLayout&&!studioTool
   ? homeWorkspaceSidebar&&Y5().createPortal(panel,homeWorkspaceSidebar)
   : panel;
-const homeBrand=()=>t("a",{href:homeLanguageUrl("/",homeLanguage,nativeHomeLanguage),className:"home-navbar-brand",translate:"no",children:
+const homeBrand=()=>t("a",{href:homeLanguageUrl("/",homeLanguage,nativeHomeLanguage),className:"home-navbar-brand",translate:"no","aria-current":homeStudioLayout?"page":undefined,children:
   t("img",{src:homeTheme==="light"?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})});
 Y.useEffect(()=>{
   if(!mobileDeepL){setMobileMenuOpen(false);setDeepLOpen(false);return}
@@ -4438,7 +4438,7 @@ translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div"
   homeStudioLayout&&mobileDeepL&&t("aside",{className:"home-sidebar-drawer home-sidebar-rail",ref:setHomeWorkspaceSidebar,lang:pageLanguage,"data-sidebar-open":homeSidebarOpen,children:homeSidebarToggle}),
   t(HomeLanding,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,studioLayout:homeStudioLayout,
     admin:videoAccess?.admin===true,refreshAccess:refreshHomeVideoAccess,composer:t(HomeCreate,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,studioLayout:homeStudioLayout,
-    sidebar:homeStudioLayout?{target:homeToolsTarget,portal:Y5().createPortal,onPick:showHomeCreator,modelLink:homeModelLink,inline:useInlineHomeSidebar,open:homeSidebarOpen,attach:setHomeWorkspaceSidebar,toggle:homeSidebarToggle}:undefined,cardMedia:lowerCards,
+     sidebar:homeStudioLayout?{target:homeToolsTarget,portal:Y5().createPortal,onPick:showHomeCreator,modelLink:homeModelLink,toolLink:href=>homeLanguageUrl(href,homeLanguage,nativeHomeLanguage),inline:useInlineHomeSidebar,open:homeSidebarOpen,attach:setHomeWorkspaceSidebar,toggle:homeSidebarToggle}:undefined,cardMedia:lowerCards,
     onRestyle:openHomeRestyle,
     video:{model:videoModel,setModel:setVideoModel,ratio:videoRatio,setRatio:(ratio)=>{setVideoRatio(ratio);$A(ratio)},
       duration:videoDuration,setDuration:(duration)=>{setVideoDuration(duration);F7(String(duration))},

@@ -462,7 +462,6 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 .home-create-sample:has(> .home-sample-reels) > .home-create-sample-frame > :is(img, video),
 .home-sample-reels .home-preview-thumbnail > [data-home-sample-portrait] { object-fit: contain; }
 .home-sample-reels .home-preview-thumbnail > :is(img, video) { object-position: center; }
-.home-navigation-layout[data-compact="true"] .home-sample-reels { --home-preview-visible: 2; }
 .home-sample-reels .home-preview-strip > li { position: relative; }
 .home-sample-edit-button {
   position: absolute;

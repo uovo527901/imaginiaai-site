@@ -18,7 +18,7 @@ function step(track, direction, smooth = false) {
   }
 }
 
-function startHomeSampleSlide(track, count, visibleCards, slideScope, suspend, onMovingChange) {
+function startHomeSampleSlide(track, count, visibleCards, slideScope, suspend, onMovingChange, autoStep) {
   const storageKey = `toast-sample-slide:${slideScope}`;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
@@ -29,6 +29,7 @@ function startHomeSampleSlide(track, count, visibleCards, slideScope, suspend, o
   let positions;
   let visible;
   let selected;
+  let pinned;
   let selectedByClick = false;
   let target;
   let frame;
@@ -50,6 +51,10 @@ function startHomeSampleSlide(track, count, visibleCards, slideScope, suspend, o
     if (target !== undefined) {
       index = wrap(target);
       target = undefined;
+    }
+    if (pinned != null && pinned >= 0) {
+      const forward = wrap(pinned - index);
+      if (forward >= visible) index = forward - visible + 1 <= count - forward ? wrap(pinned - visible + 1) : pinned;
     }
     paint(positions[index + 1]);
     try { sessionStorage.setItem(storageKey, String(index / count)); } catch {}
@@ -102,6 +107,12 @@ function startHomeSampleSlide(track, count, visibleCards, slideScope, suspend, o
   document.addEventListener("visibilitychange", () => document.hidden ? hide() : drain(), { signal });
   window.addEventListener("pagehide", () => { pageActive = false; hide(); }, { signal });
   window.addEventListener("pageshow", () => { pageActive = true; measure(); drain(); }, { signal });
+  const timer = autoStep && window.setInterval(() => {
+    if (reduced.matches || hovered || target !== undefined || suspend.current || !pageActive || document.hidden ||
+      track.hasAttribute("data-dragging") || (track.contains(document.activeElement) && document.activeElement.matches(":focus-visible"))) return;
+    queue.push(1);
+    drain();
+  }, 3000);
   const resize = new ResizeObserver(() => { measure(); drain(); });
   measure();
   resize.observe(track);
@@ -118,9 +129,14 @@ function startHomeSampleSlide(track, count, visibleCards, slideScope, suspend, o
       selected = next;
       drain();
     },
+    pin(next) {
+      pinned = next;
+      if (next >= 0 && target === undefined) finish();
+    },
     sync() { if (suspend.current) queue.length = 0; else drain(); },
     stop() {
       events.abort();
+      if (timer) window.clearInterval(timer);
       resize.disconnect();
       hide();
       track.style.removeProperty("--home-sample-offset");
@@ -135,7 +151,7 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
   visibleCards = 0,
   verticalWheel = true,
 } = {}) {
-  return function HomeToolCarousel({ cards, label, previous, next, renderArrow, slideScope, copies, paused = false, selectedIndex, onMovingChange }) {
+  return function HomeToolCarousel({ cards, label, previous, next, renderArrow, slideScope, copies, paused = false, selectedIndex, onMovingChange, stepped = false, autoStep = false, pinnedIndex = -1 }) {
     const trackRef = React.useRef(null);
     const drag = React.useRef(null);
     const blockClick = React.useRef(false);
@@ -146,7 +162,7 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
     const [atStart, setAtStart] = React.useState(true);
     const [atEnd, setAtEnd] = React.useState(true);
     const sliding = Boolean(slideScope && cards.length && copies?.length === cards.length);
-    const homeSliding = sliding && slideScope === "home";
+    const homeSliding = sliding && (slideScope === "home" || stepped);
     const hasMoreCards = sliding || cards.length > visibleCards;
     const repeats = sliding ? Math.ceil((visibleCards + 2) / cards.length) : 0;
 
@@ -161,7 +177,7 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
       if (!sliding) return;
       const track = trackRef.current;
       if (homeSliding) {
-        const controller = startHomeSampleSlide(track, cards.length, visibleCards, slideScope, suspend, onMovingChange);
+        const controller = startHomeSampleSlide(track, cards.length, visibleCards, slideScope, suspend, onMovingChange, autoStep);
         homeSlide.current = controller;
         slide.current = controller.step;
         reveal.current = controller.reveal;
@@ -260,7 +276,11 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
         slide.current = null;
         reveal.current = null;
       };
-    }, [sliding, cards.length, slideScope, homeSliding, onMovingChange]);
+    }, [sliding, cards.length, slideScope, homeSliding, onMovingChange, autoStep]);
+
+    React.useLayoutEffect(() => {
+      if (stepped) homeSlide.current?.pin(pinnedIndex);
+    }, [stepped, pinnedIndex, cards.length]);
 
     React.useLayoutEffect(() => {
       if (selectedIndex >= 0) reveal.current?.(selectedIndex);
@@ -363,7 +383,7 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
         } : undefined,
         onPointerDown: event => {
           blockClick.current = false;
-          if (!hasMoreCards || (event.pointerType !== "mouse" && !(homeSliding && event.pointerType === "touch")) || event.button !== 0 || event.target.closest("form")) return;
+          if (!hasMoreCards || (event.pointerType !== "mouse" && !(homeSliding && event.pointerType === "touch")) || event.button !== 0 || event.target.closest("form") || (stepped && (paused || event.target.closest(".studio-sample-edit-button")))) return;
           const track = event.currentTarget;
           drag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startLeft: track.scrollLeft, moved: false };
         },
