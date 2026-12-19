@@ -3470,6 +3470,10 @@ a{
   <link rel="stylesheet" href="/compact-type.css">
   <script>
     document.documentElement.dataset.homeTheme = /(?:^|;\s*)toast_home_theme=light(?:;|$)/.test(document.cookie) ? "light" : "dark";
+    if (/^\/previs\/?$/.test(location.pathname)) {
+      document.title = "3D Previs · TOAST AI";
+      if (location.hash === "#rgb-mocap") location.replace("/kling/previs/" + location.search + location.hash);
+    }
     if (/^\/studio\/ai-lipsync\/?$/.test(location.pathname)) {
       document.documentElement.dataset.lipsyncPage = "";
       document.title = "AI Lipsync | TOAST AI";
@@ -3479,7 +3483,7 @@ a{
       style.setAttribute("blocking", "render");
       document.head.append(style);
     }
-    if (location.pathname === "/") {
+    if (location.pathname === "/" || /^\/(?:studio(?:\/|$)|previs\/?$)/.test(location.pathname)) {
       document.documentElement.setAttribute("data-home-page", "");
       const homeStyles = document.createElement("link");
       homeStyles.rel = "stylesheet";
@@ -3574,7 +3578,7 @@ import { adminGenerationMessage, announceAdminLogout, onAdminLogout, requireGene
 import { createHomeLowerCardEditor } from "/home-lower-card-editor.mjs";
 import { pricingText } from "/pricing-config.mjs";
 import { createHomeMediaTools } from "/home-media-tools.mjs";
-import { createStudioWorkspace, studioCopy, studioIcon, studioLegacyMode, studioPath, studioToolFromPath, studioUpload, studioVideoTabs } from "/studio-workspace.mjs";
+import { createStudioWorkspace, readStudioModel, saveStudioModel, studioCopy, studioHasOwnExamples, studioIcon, studioLegacyMode, studioPath, studioToolFromPath, studioUpload, studioUsesSplitWorkspace, studioVideoTabs } from "/studio-workspace.mjs";
 
 const initialStudioTool = studioToolFromPath(location.pathname);
 const homeStudioLayout = location.pathname === "/";
@@ -3612,10 +3616,30 @@ const useHomeLowerCards=createHomeLowerCardEditor(Y,t,u);
 const homeGalleryCardId=work=>`gallery:${work.id}`;
 const NanoBananaCard=createNanoBananaCard(Y,t,u);
 const HappyWanCard=createHappyWanCard(Y,t,u);
-const {HomeLanding,HomeCreate,HomeToolLinks,HomeSampleCards}=createHomeScreens(Y,t,u,{SeedreamControls,NanoBananaCard,HappyWanCard});
+const {HomeLanding,HomeCreate,HomeCreateLink,HomeToolLinks,HomeSampleCards,getHomeSamplePreviews}=createHomeScreens(Y,t,u,{SeedreamControls,NanoBananaCard,HappyWanCard});
 const HomePricing=createHomePricing(Y,t,u);
 const VoicePrompt=createVoicePrompt(Y,t,u);
 const StudioWorkspace=createStudioWorkspace(Y,t,u);
+function StudioPrevis({text}){
+  const [markup,setMarkup]=Y.useState(null);
+  const editorPath="/previs/Previs.html";
+  Y.useEffect(()=>{
+    const controller=new AbortController();
+    fetch(editorPath,{mode:"same-origin",signal:controller.signal}).then(async response=>{
+      if(!response.ok||!response.headers.get("content-type")?.startsWith("text/html"))throw new Error();
+      const html=await response.text();
+      if(!controller.signal.aborted)setMarkup(html.replace("<head>",'<head><base href="/previs/">'));
+    }).catch(()=>{
+      if(!controller.signal.aborted)setMarkup(false);
+    });
+    return()=>controller.abort();
+  },[editorPath]);
+  return u(WA,{children:[
+    typeof markup==="string"?t("iframe",{className:"studio-previs-frame",title:"3D Previs",srcDoc:markup,allowFullScreen:true}):
+      t("p",{role:markup===false?"alert":"status",lang:"en",children:markup===false?"Could not open 3D Previs here. Try opening it full screen.":"Loading 3D Previs…"}),
+    t("a",{className:"home-create-secondary studio-previs-open",href:editorPath+location.search+location.hash,target:"_blank",rel:"noopener","data-home-previs-launch":"",children:text("전체 화면에서 열기")}),
+  ]});
+}
 const Lipsync=initialStudioTool==="ai-lipsync"?(await import("/lipsync.mjs")).createLipsync(Y,t,u):null;
 const {MediaPanel:StudioMediaPanel}=createHomeMediaTools(Y,t,u);
 const seedreamMode="이미지 만들기";
@@ -3636,6 +3660,9 @@ function homeNavIcon(name){
 
 function V9(){
 const [studioTool,setStudioTool]=Y.useState(initialStudioTool);
+const studioOwnExamples=studioHasOwnExamples(studioTool);
+const [studioSubmitTarget,setStudioSubmitTarget]=Y.useState(null);
+const [studioResultTarget,setStudioResultTarget]=Y.useState(null);
 const readNavbarQuota=()=>window.ImaginiaAuth?.remainingToday()??null;
 const [navbarQuota,setNavbarQuota]=Y.useState(readNavbarQuota);
 const [homeLanguage,setHomeLanguage]=Y.useState(readHomeLanguage);
@@ -3756,7 +3783,7 @@ const [homeWorkspaceSidebar,setHomeWorkspaceSidebar]=Y.useState(null);
 const navbarLoginRef=Y.useRef(null);
 const homeSidebarOpen=mobileDeepL?mobileMenuOpen:!homeSidebarCollapsed;
 const homeSidebarLabel=studioCopy(navbarLanguage,homeSidebarOpen?"사이드바 접기":"사이드바 펼치기");
-const homeSidebarToggle=!studioTool&&t("button",{ref:mobileMenuToggleRef,type:"button",className:"home-navbar-toggle sidebar-toggle","aria-label":homeSidebarLabel,title:homeSidebarLabel,"aria-controls":"home-navbar-panel","aria-expanded":homeSidebarOpen,onClick:()=>{
+const homeSidebarToggle=t("button",{ref:mobileMenuToggleRef,type:"button",className:"home-navbar-toggle sidebar-toggle","aria-label":homeSidebarLabel,title:homeSidebarLabel,"aria-controls":"home-navbar-panel","aria-expanded":homeSidebarOpen,onClick:()=>{
   if(mobileDeepL){setDeepLOpen(false);setMobileMenuOpen(open=>!open)}else setHomeSidebarCollapsed(collapsed=>!collapsed);
 },children:studioIcon(t,homeSidebarOpen?"back":"next",18)});
 const useInlineHomeSidebar=homeStudioLayout&&!studioTool&&!mobileDeepL;
@@ -3764,7 +3791,7 @@ const placeHomeSidebar=panel=>homeStudioLayout&&!studioTool
   ? homeWorkspaceSidebar&&Y5().createPortal(panel,homeWorkspaceSidebar)
   : panel;
 const homeBrand=()=>t("a",{href:homeLanguageUrl("/",homeLanguage,nativeHomeLanguage),className:"home-navbar-brand",translate:"no",children:
-  t("img",{src:homeTheme==="light"&&(!studioTool||studioTool==="ai-lipsync")?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})});
+  t("img",{src:homeTheme==="light"?"/toast-ai-home-logo-light.svg":"/toast-ai-home-logo.svg?v=5",width:108,height:28,alt:"TOAST AI",className:"home-navbar-brand-icon"})});
 Y.useEffect(()=>{
   if(!mobileDeepL){setMobileMenuOpen(false);setDeepLOpen(false);return}
   if(mobileMenuOpen)mobileMenuPanelRef.current?.querySelector("a")?.focus({preventScroll:true});
@@ -3808,9 +3835,16 @@ const [homeLabels,modeLabels,galleryLabels,galleryAdminLabels,exhibitLabels,admi
   ()=>[C5,CX,EX,RX,wX,HX].map((copy)=>homeCopy(pageLanguage,copy,deepLCopy)),[pageLanguage,deepLCopy]
 );
 const translateVideo=(message,values)=>deepLCopy?translate(message,values):videoText(pageLanguage,message,values);
-const [videoModel,setVideoModel]=Y.useState(videoModels[0].id);
+const [videoModel,setVideoModel]=Y.useState(()=>{
+  const saved=initialStudioTool==="image-to-video"?readStudioModel(initialStudioTool):null;
+  return videoModels.find(model=>model.id===saved)?.id??videoModels[0].id;
+});
 const [workspacePrompt,setWorkspacePrompt]=Y.useState("");
-const [workspaceImageModel,setWorkspaceImageModel]=Y.useState("seedream");
+const [workspaceImageModel,setWorkspaceImageModel]=Y.useState(()=>initialStudioTool==="ai-image"&&readStudioModel(initialStudioTool)==="nano-banana"?"nano-banana":"seedream");
+Y.useEffect(()=>{
+  if(studioTool==="image-to-video")saveStudioModel(studioTool,videoModel);
+  if(studioTool==="ai-image")saveStudioModel(studioTool,workspaceImageModel);
+},[studioTool,videoModel,workspaceImageModel]);
 const [videoDuration,setVideoDuration]=Y.useState(defaultVideoDuration);
 const [storyDuration,setStoryDuration]=Y.useState(defaultVideoDuration);
 const [restyleDuration,setRestyleDuration]=Y.useState(defaultVideoDuration);
@@ -4181,11 +4215,19 @@ async function Dc(file){
 }
 
 function renderWorkspace(){
-  const text=label=>studioCopy(pageLanguage,label);
+  const text=(label,values)=>studioCopy(pageLanguage,label,values);
   const linkFor=href=>homeLanguageUrl(href,homeLanguage,nativeHomeLanguage);
-  const studioFields={prompt:workspacePrompt,setPrompt:setWorkspacePrompt};
-  const select=(label,value,choose,options,disabled=false)=>u("label",{className:"tool-studio-select",children:[t("span",{children:label}),
-    t("select",{value,disabled,onChange:event=>choose(event.target.value),children:options.map(([key,name])=>t("option",{value:key,children:name},key))})]});
+  const split=studioUsesSplitWorkspace(studioTool);
+  const hasPanes=split||studioTool==="ai-avatar";
+  const formId=hasPanes?"tool-studio-generate":undefined;
+  const placeSubmit=node=>hasPanes?studioSubmitTarget&&Y5().createPortal(node,studioSubmitTarget):node;
+  const placeResult=node=>studioResultTarget&&Y5().createPortal(node,studioResultTarget);
+  const studioFields={prompt:workspacePrompt,setPrompt:setWorkspacePrompt,...(split?{formId,placeSubmit,placeResult}:{})};
+  const select=(label,value,choose,options,disabled=false,compact=false)=>{
+    const field=t("select",{"aria-label":compact?label:undefined,value,disabled,
+      onChange:event=>choose(event.target.value),children:options.map(([key,name])=>t("option",{value:key,children:name},key))});
+    return compact?field:u("label",{className:"tool-studio-select",children:[t("span",{children:label}),field]});
+  };
   const moveToImageVideo=()=>{
     setStudioTool("image-to-video");
     window.history.replaceState(window.history.state,"",linkFor(studioPath()));
@@ -4197,26 +4239,43 @@ function renderWorkspace(){
     return ready;
   };
   const mediaType={"ai-avatar":"avatar","ai-music":"music","text-to-speech":"audio"}[studioTool];
+  const imageModels=[["seedream","Seedream 5.5"],["nano-banana","Nano Banana 3"]];
+  const modelName=studioTool==="image-to-video"?(videoModel==="kling-4"?"Kling Studio · Kling 4":videoModels.find(model=>model.id===videoModel)?.name):
+    studioTool==="ai-image"?imageModels.find(([id])=>id===workspaceImageModel)?.[1]:undefined;
+  const selectModel=studioTool==="image-to-video"||studioTool==="ai-image"?id=>{
+    if(studioTool==="image-to-video"&&videoModels.some(model=>model.id===id)){
+      if(!lA)setVideoModel(id);
+      return true;
+    }
+    if(studioTool==="ai-image"&&id==="nano-banana-3"){
+      setWorkspaceImageModel("nano-banana");
+      return true;
+    }
+    return false;
+  }:undefined;
   let controls;
   let feedback;
+  let result;
 
-  if(studioTool==="ai-lipsync"){
-    controls=t(Lipsync,{cardMedia:lowerCards});
+  if(studioTool==="3d-previs"){
+    controls=t(StudioPrevis,{text});
   }else if(mediaType){
-    controls=t(StudioMediaPanel,{type:mediaType,open:true,language:pageLanguage,studio:mediaType==="avatar"?{}:studioFields});
+    controls=t(StudioMediaPanel,{type:mediaType,open:true,language:pageLanguage,studio:mediaType==="avatar"?{formId,placeSubmit,placeResult}:studioFields});
   }else if(studioTool==="ai-image"||studioTool==="image-editor"){
     const editing=studioTool==="image-editor";
     const modelField=select(text("이미지 모델"),editing?"nano-banana":workspaceImageModel,setWorkspaceImageModel,
-      editing?[["nano-banana","Nano Banana 3"]]:[["seedream","Seedream 5.5"],["nano-banana","Nano Banana 3"]],editing);
+      editing?[["nano-banana","Nano Banana 3"]]:imageModels,editing);
     controls=u(WA,{children:[
-      !editing&&modelField,
+      !editing&&!split&&modelField,
       editing||workspaceImageModel==="nano-banana"?t(NanoBananaCard,{embedded:true,language:pageLanguage,admin:D,canAnimate:!lA&&!pl,
         onAnimate:workspaceNanoAnimate,studio:{...studioFields,mode:editing?"edit":"text",modelField:editing?modelField:undefined}}):
         t(SeedreamControls,{open:true,language:pageLanguage,admin:D,canAnimate:!lA&&canGenerateVideo(videoAccess),idPrefix:"workspace-seedream",
           focusOnOpen:false,studio:studioFields,onAnimate:image=>{moveToImageVideo();void wl(false,image)}}),
-      happyWanImage&&t(HappyWanCard,{embedded:true,language:pageLanguage,admin:D,nanoBananaImage:happyWanImage}),
+      split&&t("div",{className:"mt-3",children:modelField}),
+      happyWanImage&&t(HappyWanCard,{embedded:true,language:pageLanguage,admin:D,nanoBananaImage:happyWanImage,placeResult:split?placeResult:undefined,
+        modelBadge:studioTool==="ai-image"?t("span",{className:"studio-model-badge",children:text("모델: {model}",{model:"HappyWan Prime"})}):undefined}),
     ]});
-  }else{
+  }else if(studioTool!=="ai-lipsync"){
     const fromText=studioTool==="text-to-video";
     const reference=studioTool==="reference-to-video";
     const restyle=studioTool==="video-editor";
@@ -4244,14 +4303,13 @@ function renderWorkspace(){
       }}),{video:restyle,filename:source?.name,disabled:lA||pl});
     const options=u("div",{className:"tool-studio-form-options",children:[
         u("div",{className:"tool-studio-settings",children:[
-          !restyle&&select(translateVideo("모델 선택"),videoModel,setVideoModel,videoModels.map(model=>{
-            const preset=studioVideoModels.find(option=>option.id===model.id);
-            return [model.id,`${model.name} · ${preset.settings.resolution}`];
-          }),lA),
-          u("div",{className:"tool-studio-grid",children:[
-            select(translateVideo("영상 길이"),String(currentDuration),changeDuration,durations.map(duration=>[String(duration),`${duration}s`]),lA),
+          !restyle&&select(translateVideo("모델 선택"),videoModel,setVideoModel,videoModels.map(model=>[model.id,model.name]),lA),
+          u("div",{className:"home-create-settings tool-studio-format",children:[
             select(translateVideo("영상 비율"),videoRatio,ratio=>{setVideoRatio(ratio);if(fromText||restyle)$A(ratio)},
-              Object.entries(studioVideoSizes).map(([ratio,label])=>[ratio,translateVideo(label)]),lA),
+              Object.keys(studioVideoSizes).map(ratio=>[ratio,ratio]),lA,true),
+            !restyle&&selectedModel&&t("span",{className:"studio-resolution",title:translate("해상도"),children:selectedModel.settings.resolution.toUpperCase()}),
+            select(translateVideo("영상 길이"),String(currentDuration),changeDuration,durations.map(duration=>[String(duration),`${duration}s`]),lA,true),
+            imageSource&&t("span",{className:"creator-options-summary",children:text("1 출력")}),
           ]}),
           !restyle&&currentDuration===extendedHomeDuration&&selectedModel&&t("output",{className:"tool-studio-subtext",
             children:translateVideo("{count} 크레딧",{count:selectedModel.credits*homeVideoParts.length})}),
@@ -4264,12 +4322,11 @@ function renderWorkspace(){
             select(translate("포즈 · Pose"),U5,value=>{Q5(value);const pose=el.find(option=>option.v===value)?.l??value;_5(pose);m(pose);},
               el.map(option=>[option.v,translate(option.l)]),lA)]}),
         ]}),
-        imageSource&&selectedModel&&t("p",{className:"creator-options-summary",children:`${selectedModel.settings.resolution.toUpperCase()} | ${currentDuration}s | ${text("1 출력")}`}),
     ]});
     controls=u(WA,{children:[
       (studioTool==="image-to-video"||reference)&&studioVideoTabs(t,pageLanguage,linkFor,reference),
-      u("form",{className:"tool-studio-form",ref:uf,onSubmit:event=>{event.preventDefault();if(accessNeedsLogin(videoAccess)){An(adminGenerationMessage);return}void generate()},"aria-busy":lA,children:[
-        u("div",{className:"tool-studio-form-fields",children:[
+      u("form",{id:formId,className:"tool-studio-form home-create-composer",ref:uf,onSubmit:event=>{event.preventDefault();if(accessNeedsLogin(videoAccess)){An(adminGenerationMessage);return}void generate()},"aria-busy":lA,children:[
+        u("div",{className:"tool-studio-form-fields home-create-composer-fields",children:[
           imageSource?u("div",{className:"creator-upload-panel",children:[uploadField,
             t("a",{className:"home-create-secondary creator-image-link",href:linkFor(studioPath("ai-image")),children:text("이미지 생성")})]}):uploadField,
           source&&!fromText&&u("div",{children:[t(restyle?"video":"img",{className:"tool-studio-input-preview",src:source.url,
@@ -4280,7 +4337,7 @@ function renderWorkspace(){
               else Ll();
             },children:v.deleteBtn})]}),
           uploadError&&t("p",{role:"alert",className:"tool-studio-subtext",children:translateMessage(uploadError)}),
-          u("div",{className:"tool-studio-field tool-studio-prompt",children:[t("label",{htmlFor:promptId,children:v.promptLabel}),
+          u("div",{className:"tool-studio-field tool-studio-prompt",children:[t("label",{className:"sr-only",htmlFor:promptId,children:v.promptLabel}),
             t(VoicePrompt,{id:promptId,value:sharedPrompt,...voicePromptProps(setSharedPrompt),rows:4,disabled:lA,placeholder:fromText?P.textPlaceholder:imageSource?text("이 이미지에서 생성된 동영상 콘텐츠를 설명하세요."):undefined,
               "aria-describedby":imageSource?`${promptId}-count`:undefined}),
             imageSource&&t("span",{id:`${promptId}-count`,className:"creator-prompt-count",children:sharedPrompt?.length??0})]}),
@@ -4288,37 +4345,48 @@ function renderWorkspace(){
           !pinOptions&&options,
         ]}),
         pinOptions&&options,
-        t("button",{type:"submit",disabled:lA||pl||!(canGenerateVideo(videoAccess)||accessNeedsLogin(videoAccess))||(!fromText&&!source),children:text(lA?"생성 중...":"생성")}),
+        placeSubmit(t("div",{className:"home-create-submit",children:u("button",{className:"home-create-primary",type:"submit",form:formId,disabled:lA||pl||!(canGenerateVideo(videoAccess)||accessNeedsLogin(videoAccess))||(!fromText&&!source),children:[text(lA?"생성 중...":"생성")+(modelName?` · ${modelName}`:""),t("span",{"aria-hidden":true,children:"↑"})]})})),
       ]}),
+    ]});
+    result=G?.videoUrl&&G.mode===studioLegacyMode(studioTool)&&u("div",{className:"home-media-result",children:[
+      t("video",{className:"tool-studio-input-preview",src:G.videoUrl,controls:true,playsInline:true,"aria-label":text("생성한 동영상")}),
+      t("button",{type:"button",className:"home-create-secondary",onClick:uv,children:v.videoDownload}),
     ]});
     feedback=u(WA,{children:[
       modeGenerateFeedback(),
       !lA&&t("p",{className:"tool-studio-subtext mt-2",children:translateVideo(accessMessage(videoAccess),{count:videoAccess?.remaining})}),
       !fromText&&!reference&&!restyle&&canRetryVideo&&t("button",{type:"button",className:"home-create-secondary mt-2",disabled:lA,
         onClick:()=>void wl(true),children:translateVideo("상태 다시 확인")}),
-      G?.videoUrl&&G.mode===studioLegacyMode(studioTool)&&u("div",{className:"home-media-result",children:[
-        t("video",{className:"tool-studio-input-preview",src:G.videoUrl,controls:true,playsInline:true,"aria-label":text("생성한 동영상")}),
-        t("button",{type:"button",className:"home-create-secondary",onClick:uv,children:v.videoDownload}),
-      ]}),
+      !split&&result,
       studioTool==="ai-ads"&&t("a",{className:"tool-studio-guide",href:linkFor("/academy/guide/?topic=ad-video"),children:text("광고 영상 가이드")}),
     ]});
   }
 
   const activeModel=studioTool==="image-editor"||studioTool==="ai-image"&&workspaceImageModel==="nano-banana"?"nano-banana-3":
-    ["image-to-video","reference-to-video","text-to-video"].includes(studioTool)?videoModel:null;
-  return t(StudioWorkspace,{tool:studioTool,language:pageLanguage,linkFor,children:controls,feedback,cardMedia:lowerCards,activeModel,sections:{label:navbarLabels.menu,links:[
-    [translate("스튜디오"),studioPath()],[navbarLabels.gallery,"/#gallery"],[navbarLabels.academy,"/academy/"],[pricingText(pageLanguage,"Pricing"),"/#pricing"]
-  ]}},studioTool);
+    ["image-to-video","reference-to-video","text-to-video","ai-ads"].includes(studioTool)?videoModel:null;
+  const workspace=children=>t(HomeLanding,{language:pageLanguage,translated:deepLCopy,studioLayout:true,createInNavbar:studioTool==="ai-lipsync"||studioOwnExamples,
+    composer:t(StudioWorkspace,{tool:studioTool,language:pageLanguage,linkFor,children,feedback,activeModel,modelName,selectModel,
+      ...(hasPanes?{result,submitRef:setStudioSubmitTarget,resultRef:setStudioResultTarget}:{}),
+      exampleMedia:studioOwnExamples?lowerCards:undefined,
+      samples:studioOwnExamples||studioTool==="3d-previs"||studioTool==="ai-lipsync"?null:{main:lowerCards.homeMainSample(),cards:getHomeSamplePreviews(lowerCards,pageLanguage,deepLCopy,true)},
+      sidebar:{inline:!mobileDeepL,open:homeSidebarOpen,attach:setHomeWorkspaceSidebar,toggle:homeSidebarToggle,
+        drawer:homeWorkspaceSidebar,portal:Y5().createPortal,panelRef:mobileMenuPanelRef,close:closeMobileMenu,
+        sectionsLabel:navbarLabels.menu,sections:[
+          ["studio",translate("스튜디오"),studioPath()],[null,translate("모드"),"/#mode-nav"],
+          ["gallery",navbarLabels.gallery,"/#gallery"],[null,translate("사용법"),"/#how"],
+          ["academy",navbarLabels.academy,"/academy/"],["pricing",pricingText(pageLanguage,"Pricing"),"/#pricing"],
+        ].map(([icon,label,href])=>[icon&&homeNavIcon(icon),label,href])}},studioTool)});
+  return studioTool==="ai-lipsync"?t(Lipsync,{cardMedia:lowerCards,workspace}):workspace(controls);
 }
 async function Uc(r){try{await un("records.delete",{collection:"imaginia_generations",id:r}),await U7(),$(C5.deletedMsg)}catch(d){$(`${C5.deleteFailedPrefix}${d instanceof Error?d.message:String(d)}`)}}function Qc(r){Pf(r.value.prompt),z(r.value.mode),zv(r.value.style);let d=String(r.value.duration||"").match(/(\d+)/);F7(d?.[1]==="10"?"10":"5"),setVideoDuration(d?.[1]==="10"?10:5),E3(null),$(r.value.fileName?C5.reuseNeedUpload:C5.reuseNeedUpload),uf.current?.scrollIntoView({behavior:"smooth",block:"start"})}return u("div",{"data-safe-area-inset-root":!0,"data-compact":mobileDeepL,style:{boxSizing:"border-box",paddingTop:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,minHeight:"100vh",background:"var(--bg)"},className:"home-navigation-layout m-0 overflow-x-clip p-0 text-[#F2F7FF]",onKeyDown:homeStudioLayout?onHomeSidebarKeyDown:undefined,children:[
-  t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"home-navbar-shell sticky z-50 m-0 border-b border-white/10 p-0",children:u("div",{className:"home-navbar","data-compact":mobileDeepL,"data-sidebar-open":homeSidebarOpen,lang:pageLanguage,onKeyDown:homeStudioLayout?undefined:onHomeSidebarKeyDown,onBlur:(event)=>{
-    const focusInHomeSidebar=homeStudioLayout&&homeWorkspaceSidebar?.contains(event.relatedTarget);
+  t("header",{"data-safe-area-sticky-top":!0,style:{top:"var(--safe-area-inset-top)",marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0},className:"home-navbar-shell sticky z-50 m-0 border-b border-white/10 p-0",children:u("div",{className:"home-navbar","data-compact":mobileDeepL,"data-sidebar-open":homeSidebarOpen,"data-studio-examples":studioOwnExamples?"":undefined,lang:pageLanguage,onKeyDown:homeStudioLayout?undefined:onHomeSidebarKeyDown,onBlur:(event)=>{
+    const focusInHomeSidebar=(homeStudioLayout||studioTool)&&homeWorkspaceSidebar?.contains(event.relatedTarget);
     if(mobileMenuOpen&&event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget)&&!focusInHomeSidebar)setMobileMenuOpen(false);
   },children:[
-    !homeStudioLayout&&homeSidebarToggle,
+    !homeStudioLayout&&!studioTool&&homeSidebarToggle,
     !studioTool&&!homeStudioLayout&&mobileDeepL&&mobileMenuOpen&&t("div",{className:"home-navbar-backdrop","aria-hidden":"true",onClick:closeMobileMenu}),
     homeBrand(),
-    placeHomeSidebar(u("div",{id:"home-navbar-panel",ref:mobileMenuPanelRef,className:"home-navbar-panel","data-menu-open":mobileMenuOpen,inert:!studioTool&&!homeSidebarOpen?"":undefined,onClick:(event)=>{if(event.target.closest("a[href]"))closeMobileMenu()},children:[
+    !studioTool&&placeHomeSidebar(u("div",{id:"home-navbar-panel",ref:mobileMenuPanelRef,className:"home-navbar-panel","data-menu-open":mobileMenuOpen,inert:!studioTool&&!homeSidebarOpen?"":undefined,onClick:(event)=>{if(event.target.closest("a[href]"))closeMobileMenu()},children:[
     homeStudioLayout&&!studioTool&&t("div",{ref:setHomeToolsTarget}),
     u("nav",{className:"home-navbar-menu text-[#9AAFC8]","aria-label":navbarLabels.menu,children:[
       u("a",{href:homeLanguageUrl(studioPath(),homeLanguage,nativeHomeLanguage),children:[homeNavIcon("studio"),t("span",{children:translate("스튜디오")})]}),
@@ -4336,7 +4404,7 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
     ]})),
     u("div",{className:"home-navbar-actions",children:[
       mobileDeepL?u("div",{ref:deepLControl,className:"home-mobile-deepl",translate:"no",children:[
-        t("button",{ref:deepLToggle,type:"button",className:"home-navbar-control rounded-full","aria-label":`DeepL · ${navbarLabels.language}`,"aria-controls":"home-deepl-options","aria-expanded":deepLOpen,"aria-busy":!!deepLLoading,onClick:()=>{closeMobileMenu();setDeepLOpen(open=>!open)},children:studioTool?studioIcon(t,"globe"):t("span",{"aria-hidden":"true",children:"🌐"})}),
+        t("button",{ref:deepLToggle,type:"button",className:"home-navbar-control rounded-full","aria-label":`DeepL · ${navbarLabels.language}`,"aria-controls":"home-deepl-options","aria-expanded":deepLOpen,"aria-busy":!!deepLLoading,onClick:()=>{closeMobileMenu();setDeepLOpen(open=>!open)},children:t("span",{"aria-hidden":"true",children:"🌐"})}),
         u("div",{id:"home-deepl-options",className:"home-deepl-options",hidden:!deepLOpen,children:[
           deepLLoading&&t("p",{role:"status",children:deepLStatus("번역 중…","Translating…")}),
           deepLError&&u(WA,{children:[t("p",{role:"status",children:deepLStatus("번역을 불러오지 못했습니다.","Translation unavailable.")}),
@@ -4344,23 +4412,28 @@ async function Uc(r){try{await un("records.delete",{collection:"imaginia_generat
           ...Object.entries(mobileDeepLLanguages).map(([code,[label]])=>t("button",{type:"button",lang:code,"aria-current":code===(deepLSelection??navbarLanguage),onClick:()=>chooseDeepLLanguage(code),children:label},code)),
         ]}),
       ]}):u("label",{className:"home-navbar-language home-navbar-control rounded-full text-[#9AAFC8] hover:text-white",children:[
-        studioTool?studioIcon(t,"globe"):t("span",{"aria-hidden":"true",children:"🌐"}),
+        t("span",{"aria-hidden":"true",children:"🌐"}),
         t("select",{"aria-label":navbarLabels.language,value:homeLanguage,onChange:changeLanguage,children:[
           ...Object.entries(galleryLanguages).map(([code,label])=>t("option",{lang:code,value:code,children:label},code)),
           !nativeHomeLanguage&&t("option",{lang:homeLanguage,value:homeLanguage,children:mobileDeepLLanguages[homeLanguage][0]},homeLanguage)
         ]})
       ]}),
-      homeStudioLayout&&!studioTool&&t(HomeToolLinks,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,cardMedia:lowerCards,onRestyle:openHomeRestyle}),
+      (homeStudioLayout||studioTool)&&t(HomeToolLinks,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,cardMedia:lowerCards,onRestyle:openHomeRestyle,
+        restyleHref:studioTool?homeLanguageUrl(studioPath("video-editor"),homeLanguage,nativeHomeLanguage):undefined}),
       t("div",{className:"home-navbar-theme home-navbar-control",role:"group","aria-label":themeLabel,title:themeStatus==="error"?themeSaveError:undefined,translate:"no",children:["dark","light"].map(theme=>
         t("button",{type:"button",lang:"en","aria-pressed":homeTheme===theme,"aria-disabled":themeStatus==="saving",onClick:()=>changeHomeTheme(theme),children:theme==="dark"?"Dark":"Light"},theme))}),
       themeStatus==="error"&&t("span",{className:"sr-only",role:"status",children:themeSaveError}),
       t("button",{ref:navbarLoginRef,type:"button",onClick:k7?Cc:openNavbarLogin,title:k7?`${sc} · ${translate("로그인됨")}`:navbarQuota!==null?translate("오늘 {count}번 남음",{count:navbarQuota}):undefined,className:"home-navbar-control rounded-full border border-white/20 bg-white/[0.03]",children:k7||navbarQuota!==null?navbarLabels.logout:navbarLabels.login}),
-      studioTool&&t("button",{type:"button",className:"tool-studio-start",onClick:k7||navbarQuota!==null?()=>document.getElementById("tool-studio-title")?.scrollIntoView():Ml,children:studioCopy(pageLanguage,"무료로 시작하기")}),
-      k7?t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("스튜디오로 이동")}):t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("toastai 체험하기")})
+      (studioTool==="ai-lipsync"||studioOwnExamples)?t("div",{className:"home-landing-actions",children:t(HomeCreateLink,{language:pageLanguage,translated:deepLCopy})}):
+        k7?t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("스튜디오로 이동")}):t("button",{hidden:true,onClick:ft,className:"home-navbar-control rounded-full bg-white font-bold text-black",children:translate("toastai 체험하기")})
     ]})
   ]})}),
 translateMessage(h9)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#C9D7EA]",children:[t("strong",{className:"text-white",children:translateMessage(h9)}),D?u(WA,{children:[" · ",t("a",{href:"#gallery",className:"font-bold text-[#54E0FF] underline",children:v.navGallery})]}):null]}),u("button",{onClick:()=>w7(null),className:"flex shrink-0 items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),translateMessage(ml)&&t("div",{className:"m-0 bg-[#060B12] p-0",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-nowrap items-center justify-between gap-1 px-3 py-1 text-xs sm:px-6 sm:text-sm",children:[u("span",{className:"text-[#9AAFC8]",children:[t("strong",{className:"text-white",children:translateMessage(ml)}),k7?u(WA,{children:[" · ",k7]}):null]}),u("button",{onClick:()=>Uz(null),className:"flex items-center gap-1 text-[#9AAFC8]",children:[t($n,{className:"h-4 w-4"}),v.navClose]})]})}),u("main",{id:"top",children:[
-  studioTool?renderWorkspace():u(WA,{children:[
+  studioTool?u(WA,{children:[
+    mobileDeepL&&mobileMenuOpen&&t("div",{className:"home-landing-sidebar-backdrop","aria-hidden":"true",onClick:closeMobileMenu}),
+    mobileDeepL&&t("aside",{className:"home-sidebar-drawer home-sidebar-rail",ref:setHomeWorkspaceSidebar,lang:pageLanguage,"data-sidebar-open":homeSidebarOpen,onKeyDown:onHomeSidebarKeyDown,children:homeSidebarToggle}),
+    renderWorkspace(),
+  ]}):u(WA,{children:[
   homeStudioLayout&&mobileDeepL&&mobileMenuOpen&&t("div",{className:"home-landing-sidebar-backdrop","aria-hidden":"true",onClick:closeMobileMenu}),
   homeStudioLayout&&mobileDeepL&&t("aside",{className:"home-sidebar-drawer home-sidebar-rail",ref:setHomeWorkspaceSidebar,lang:pageLanguage,"data-sidebar-open":homeSidebarOpen,children:homeSidebarToggle}),
   t(HomeLanding,{language:pageLanguage,linkLanguage:navbarLanguage,translated:deepLCopy,studioLayout:homeStudioLayout,
@@ -4403,7 +4476,7 @@ D&&Rz&&t("div",{className:"fixed inset-0 z-[90] overflow-y-auto bg-black/80 pt-[
   ]}),
   lowerCards.feedback]}),
   ]}),
-  Vc&&t("div",{className:"fixed inset-0 z-[80] overflow-y-auto bg-black/75 pt-[max(1rem,var(--safe-area-inset-top))] pb-6 backdrop-blur-sm",onClick:Vl,children:t("div",{className:"flex min-h-full items-center justify-center px-4",children:u("div",{role:"dialog","aria-modal":"true","aria-labelledby":"login-title",className:"relative w-full max-w-[420px] rounded-[24px] border border-white/10 bg-[#0B1420] p-6 shadow-[0_32px_90px_rgba(0,0,0,0.65)] sm:p-8",onClick:(r)=>r.stopPropagation(),children:[t("button",{onClick:Vl,disabled:Pv,"aria-label":v.loginClose,className:"absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-50",children:t($n,{className:"h-4 w-4"})}),u("div",{className:"flex flex-col items-center text-center",children:[t("span",{className:"grid h-11 w-11 place-items-center rounded-xl bg-[#FF4D2E] text-xl font-black",children:"◆"}),t("h2",{id:"login-title",className:"mt-4 text-[clamp(1.5rem,6vw,2rem)] font-bold leading-tight",children:v.loginWelcome}),t("p",{className:"mt-2 text-sm leading-relaxed text-[#9AAFC8]",children:v.loginSubtitle})]}),Pv?u("div",{className:"mt-7 grid place-items-center rounded-2xl border border-white/10 bg-black/20 px-4 py-8 text-center",children:[t(x3,{className:"h-8 w-8 animate-spin text-[#54E0FF]"}),u("p",{className:"mt-3 font-bold",children:[translate(Ic)," ",v.loginLoggingIn]}),t("p",{className:"mt-1 text-sm text-[#9AAFC8]",children:v.loginWait})]}):xc?u("div",{className:"mt-6",children:[u("button",{onClick:()=>{Dz(!1),Tn(null)},className:"flex items-center gap-1 text-sm font-bold text-[#54E0FF]",children:[t(X7,{className:"h-4 w-4"}),v.loginBack]}),u("div",{className:"mt-4 space-y-3",children:[u("div",{children:[t("label",{className:"text-xs text-[#9AAFC8]",htmlFor:"login-email",children:v.loginEmailLabel}),t("input",{id:"login-email",type:"email",value:S7,onChange:(r)=>{Xl(r.target.value),Tn(null)},placeholder:v.loginEmailPlaceholder,autoComplete:"email",className:"mt-1 w-full rounded-xl border border-white/15 bg-[#060B12] px-4 py-3 text-sm outline-none focus:border-[#54E0FF] [overflow-wrap:anywhere]"})]}),u("div",{children:[t("label",{className:"text-xs text-[#9AAFC8]",htmlFor:"login-password",children:v.loginPasswordLabel}),t("input",{id:"login-password",type:"password",value:Zl,onChange:(r)=>{jl(r.target.value),Tn(null)},placeholder:v.loginPasswordPlaceholder,autoComplete:"current-password",className:"mt-1 w-full rounded-xl border border-white/15 bg-[#060B12] px-4 py-3 text-sm outline-none focus:border-[#54E0FF]"})]}),translateMessage(q7)&&t("p",{role:"alert",className:"rounded-xl bg-[#FFC24B]/10 px-3 py-2 text-sm text-[#FFC24B]",children:translateMessage(q7)}),u("button",{onClick:Fc,className:"flex w-full items-center justify-center gap-2 rounded-full bg-[#FF4D2E] px-5 py-3.5 font-bold hover:bg-[#ff6247]",children:[t(I3,{className:"h-4 w-4"}),v.loginSubmit]}),t("p",{className:"text-center text-xs text-[#667C97]",children:v.loginNote})]})]}):u("div",{className:"mt-6 space-y-3",children:[u("button",{onClick:()=>Il("Google"),className:"flex w-full items-center justify-center gap-3 rounded-full bg-white px-5 py-3.5 font-bold text-black hover:bg-[#EAF0F7]",children:[t("span",{"aria-hidden":"true",className:"grid h-6 w-6 place-items-center rounded-full bg-white text-lg font-black leading-none",children:t("span",{className:"text-[#4285F4]",children:"G"})}),v.loginGoogle]}),u("button",{onClick:()=>Il("Naver"),className:"flex w-full items-center justify-center gap-3 rounded-full bg-[#03C75A] px-5 py-3.5 font-bold text-white hover:bg-[#02b451]",children:[t("span",{"aria-hidden":"true",className:"grid h-6 w-6 place-items-center text-xl font-black leading-none",children:"N"}),v.loginNaver]}),u("div",{className:"flex items-center gap-3 py-1 text-xs text-[#667C97]",children:[t("span",{className:"h-px flex-1 bg-white/15"}),t("span",{children:v.loginOr}),t("span",{className:"h-px flex-1 bg-white/15"})]}),u("button",{onClick:()=>{Dz(!0),Tn(null)},className:"flex w-full items-center justify-center gap-3 rounded-full bg-white px-5 py-3.5 font-bold text-black hover:bg-[#EAF0F7]",children:[t(a7,{className:"h-5 w-5"}),v.loginEmailBtn]}),translateMessage(q7)&&t("p",{role:"alert",className:"rounded-xl bg-[#FFC24B]/10 px-3 py-2 text-center text-sm text-[#FFC24B]",children:translateMessage(q7)})]}),u("p",{className:"mt-6 text-center text-xs leading-relaxed text-[#667C97]",children:[v.loginTermsPrefix,t("span",{className:"text-[#C9D7EA] underline",children:v.loginTerms}),v.loginAnd,t("span",{className:"text-[#C9D7EA] underline",children:v.loginPrivacy})]})]})})}),oA&&!D&&t("div",{className:"fixed inset-0 z-[95] overflow-y-auto bg-black/80 pt-[max(1rem,var(--safe-area-inset-top))] pb-6 backdrop-blur-sm",onClick:()=>{if(!J3)f3(null),v3(),nv(!1)},children:t("div",{className:"flex min-h-full items-center justify-center px-4",children:u("div",{role:"dialog","aria-modal":"true","aria-labelledby":"admin-lock-title",className:"w-full max-w-[420px] rounded-[24px] border border-white/10 bg-[#0B1420] p-6 shadow-[0_32px_90px_rgba(0,0,0,0.65)]",onClick:(r)=>r.stopPropagation(),children:[u("div",{className:"flex items-start justify-between gap-3",children:[u("div",{children:[t("div",{className:"grid h-11 w-11 place-items-center rounded-xl bg-[#FF4D2E]",children:t(I3,{className:"h-5 w-5 text-white"})}),t("h2",{id:"admin-lock-title",className:"mt-3 text-xl font-bold leading-tight",children:S.loginTitle}),t("p",{className:"mt-1 text-sm leading-relaxed text-[#9AAFC8]",children:S.loginDesc})]}),t("button",{onClick:()=>{if(!J3)f3(null),v3(),nv(!1)},"aria-label":S.cancelBtn,className:"grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-50",disabled:J3,children:t($n,{className:"h-4 w-4"})})]}),u("div",{className:"mt-5 space-y-3",children:[u("div",{children:[t("label",{className:"text-xs text-[#9AAFC8]",htmlFor:"admin-pw-single",children:S.passwordLabel}),t("input",{id:"admin-pw-single",type:"password",autoComplete:"current-password",value:Nz,onChange:(r)=>{S9(r.target.value),pA(null)},onKeyDown:(r)=>{if(r.key==="Enter")$9()},className:"mt-1 w-full rounded-xl border border-white/15 bg-[#060B12] px-4 py-3 text-sm outline-none focus:border-[#54E0FF]"})]}),translateMessage(q9)&&t("p",{role:"alert",className:"rounded-xl bg-[#FFC24B]/10 px-3 py-2 text-sm font-bold text-[#FFC24B]",children:translateMessage(q9)}),t("button",{onClick:$9,disabled:J3,className:"flex w-full items-center justify-center gap-2 rounded-full bg-[#FF4D2E] px-5 py-3.5 font-bold hover:bg-[#ff6247] disabled:opacity-50",children:J3?S.savingBtn:S.loginBtn}),t("button",{onClick:()=>{if(!J3)f3(null),v3(),nv(!1)},disabled:J3,className:"w-full rounded-full border border-white/20 px-5 py-3 text-sm font-bold disabled:opacity-50",children:S.cancelBtn}),t("p",{className:"text-center text-xs leading-relaxed text-[#667C97]",children:S.unlockHint})]})]})})}),t("footer",{className:"border-t border-white/10 px-4 py-8",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 text-sm text-[#667C97]",children:[t("span",{className:"font-bold text-white",children:"toastai"}),t("span",{children:v.footerTag}),u("div",{className:"home-footer-links flex shrink-0 items-center gap-3 whitespace-nowrap text-[#9AAFC8]",children:[t("a",{href:"/admin/",className:"underline",lang:studioTool?pageLanguage:"en",children:studioTool?videoText(pageLanguage,"관리자 로그인"):"Admin"}),t("a",{href:"#top",className:"underline",children:v.backToTop})]})]})})]})}S5.createRoot(document.getElementById("root")).render(t(k5.default.StrictMode,{children:t(V9,{})}));
+  Vc&&t("div",{className:"fixed inset-0 z-[80] overflow-y-auto bg-black/75 pt-[max(1rem,var(--safe-area-inset-top))] pb-6 backdrop-blur-sm",onClick:Vl,children:t("div",{className:"flex min-h-full items-center justify-center px-4",children:u("div",{role:"dialog","aria-modal":"true","aria-labelledby":"login-title",className:"relative w-full max-w-[420px] rounded-[24px] border border-white/10 bg-[#0B1420] p-6 shadow-[0_32px_90px_rgba(0,0,0,0.65)] sm:p-8",onClick:(r)=>r.stopPropagation(),children:[t("button",{onClick:Vl,disabled:Pv,"aria-label":v.loginClose,className:"absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-50",children:t($n,{className:"h-4 w-4"})}),u("div",{className:"flex flex-col items-center text-center",children:[t("span",{className:"grid h-11 w-11 place-items-center rounded-xl bg-[#FF4D2E] text-xl font-black",children:"◆"}),t("h2",{id:"login-title",className:"mt-4 text-[clamp(1.5rem,6vw,2rem)] font-bold leading-tight",children:v.loginWelcome}),t("p",{className:"mt-2 text-sm leading-relaxed text-[#9AAFC8]",children:v.loginSubtitle})]}),Pv?u("div",{className:"mt-7 grid place-items-center rounded-2xl border border-white/10 bg-black/20 px-4 py-8 text-center",children:[t(x3,{className:"h-8 w-8 animate-spin text-[#54E0FF]"}),u("p",{className:"mt-3 font-bold",children:[translate(Ic)," ",v.loginLoggingIn]}),t("p",{className:"mt-1 text-sm text-[#9AAFC8]",children:v.loginWait})]}):xc?u("div",{className:"mt-6",children:[u("button",{onClick:()=>{Dz(!1),Tn(null)},className:"flex items-center gap-1 text-sm font-bold text-[#54E0FF]",children:[t(X7,{className:"h-4 w-4"}),v.loginBack]}),u("div",{className:"mt-4 space-y-3",children:[u("div",{children:[t("label",{className:"text-xs text-[#9AAFC8]",htmlFor:"login-email",children:v.loginEmailLabel}),t("input",{id:"login-email",type:"email",value:S7,onChange:(r)=>{Xl(r.target.value),Tn(null)},placeholder:v.loginEmailPlaceholder,autoComplete:"email",className:"mt-1 w-full rounded-xl border border-white/15 bg-[#060B12] px-4 py-3 text-sm outline-none focus:border-[#54E0FF] [overflow-wrap:anywhere]"})]}),u("div",{children:[t("label",{className:"text-xs text-[#9AAFC8]",htmlFor:"login-password",children:v.loginPasswordLabel}),t("input",{id:"login-password",type:"password",value:Zl,onChange:(r)=>{jl(r.target.value),Tn(null)},placeholder:v.loginPasswordPlaceholder,autoComplete:"current-password",className:"mt-1 w-full rounded-xl border border-white/15 bg-[#060B12] px-4 py-3 text-sm outline-none focus:border-[#54E0FF]"})]}),translateMessage(q7)&&t("p",{role:"alert",className:"rounded-xl bg-[#FFC24B]/10 px-3 py-2 text-sm text-[#FFC24B]",children:translateMessage(q7)}),u("button",{onClick:Fc,className:"flex w-full items-center justify-center gap-2 rounded-full bg-[#FF4D2E] px-5 py-3.5 font-bold hover:bg-[#ff6247]",children:[t(I3,{className:"h-4 w-4"}),v.loginSubmit]}),t("p",{className:"text-center text-xs text-[#667C97]",children:v.loginNote})]})]}):u("div",{className:"mt-6 space-y-3",children:[u("button",{onClick:()=>Il("Google"),className:"flex w-full items-center justify-center gap-3 rounded-full bg-white px-5 py-3.5 font-bold text-black hover:bg-[#EAF0F7]",children:[t("span",{"aria-hidden":"true",className:"grid h-6 w-6 place-items-center rounded-full bg-white text-lg font-black leading-none",children:t("span",{className:"text-[#4285F4]",children:"G"})}),v.loginGoogle]}),u("button",{onClick:()=>Il("Naver"),className:"flex w-full items-center justify-center gap-3 rounded-full bg-[#03C75A] px-5 py-3.5 font-bold text-white hover:bg-[#02b451]",children:[t("span",{"aria-hidden":"true",className:"grid h-6 w-6 place-items-center text-xl font-black leading-none",children:"N"}),v.loginNaver]}),u("div",{className:"flex items-center gap-3 py-1 text-xs text-[#667C97]",children:[t("span",{className:"h-px flex-1 bg-white/15"}),t("span",{children:v.loginOr}),t("span",{className:"h-px flex-1 bg-white/15"})]}),u("button",{onClick:()=>{Dz(!0),Tn(null)},className:"flex w-full items-center justify-center gap-3 rounded-full bg-white px-5 py-3.5 font-bold text-black hover:bg-[#EAF0F7]",children:[t(a7,{className:"h-5 w-5"}),v.loginEmailBtn]}),translateMessage(q7)&&t("p",{role:"alert",className:"rounded-xl bg-[#FFC24B]/10 px-3 py-2 text-center text-sm text-[#FFC24B]",children:translateMessage(q7)})]}),u("p",{className:"mt-6 text-center text-xs leading-relaxed text-[#667C97]",children:[v.loginTermsPrefix,t("span",{className:"text-[#C9D7EA] underline",children:v.loginTerms}),v.loginAnd,t("span",{className:"text-[#C9D7EA] underline",children:v.loginPrivacy})]})]})})}),oA&&!D&&t("div",{className:"fixed inset-0 z-[95] overflow-y-auto bg-black/80 pt-[max(1rem,var(--safe-area-inset-top))] pb-6 backdrop-blur-sm",onClick:()=>{if(!J3)f3(null),v3(),nv(!1)},children:t("div",{className:"flex min-h-full items-center justify-center px-4",children:u("div",{role:"dialog","aria-modal":"true","aria-labelledby":"admin-lock-title",className:"w-full max-w-[420px] rounded-[24px] border border-white/10 bg-[#0B1420] p-6 shadow-[0_32px_90px_rgba(0,0,0,0.65)]",onClick:(r)=>r.stopPropagation(),children:[u("div",{className:"flex items-start justify-between gap-3",children:[u("div",{children:[t("div",{className:"grid h-11 w-11 place-items-center rounded-xl bg-[#FF4D2E]",children:t(I3,{className:"h-5 w-5 text-white"})}),t("h2",{id:"admin-lock-title",className:"mt-3 text-xl font-bold leading-tight",children:S.loginTitle}),t("p",{className:"mt-1 text-sm leading-relaxed text-[#9AAFC8]",children:S.loginDesc})]}),t("button",{onClick:()=>{if(!J3)f3(null),v3(),nv(!1)},"aria-label":S.cancelBtn,className:"grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-50",disabled:J3,children:t($n,{className:"h-4 w-4"})})]}),u("div",{className:"mt-5 space-y-3",children:[u("div",{children:[t("label",{className:"text-xs text-[#9AAFC8]",htmlFor:"admin-pw-single",children:S.passwordLabel}),t("input",{id:"admin-pw-single",type:"password",autoComplete:"current-password",value:Nz,onChange:(r)=>{S9(r.target.value),pA(null)},onKeyDown:(r)=>{if(r.key==="Enter")$9()},className:"mt-1 w-full rounded-xl border border-white/15 bg-[#060B12] px-4 py-3 text-sm outline-none focus:border-[#54E0FF]"})]}),translateMessage(q9)&&t("p",{role:"alert",className:"rounded-xl bg-[#FFC24B]/10 px-3 py-2 text-sm font-bold text-[#FFC24B]",children:translateMessage(q9)}),t("button",{onClick:$9,disabled:J3,className:"flex w-full items-center justify-center gap-2 rounded-full bg-[#FF4D2E] px-5 py-3.5 font-bold hover:bg-[#ff6247] disabled:opacity-50",children:J3?S.savingBtn:S.loginBtn}),t("button",{onClick:()=>{if(!J3)f3(null),v3(),nv(!1)},disabled:J3,className:"w-full rounded-full border border-white/20 px-5 py-3 text-sm font-bold disabled:opacity-50",children:S.cancelBtn}),t("p",{className:"text-center text-xs leading-relaxed text-[#667C97]",children:S.unlockHint})]})]})})}),t("footer",{className:"border-t border-white/10 px-4 py-8",children:u("div",{className:"mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 text-sm text-[#667C97]",children:[t("span",{className:"font-bold text-white",children:"toastai"}),t("span",{children:v.footerTag}),u("div",{className:"home-footer-links flex shrink-0 items-center gap-3 whitespace-nowrap text-[#9AAFC8]",children:[t("a",{href:"/admin/",className:"underline",lang:"en","aria-label":studioTool?videoText(pageLanguage,"관리자 로그인"):undefined,children:"Admin"}),t("a",{href:"#top",className:"underline",children:v.backToTop})]})]})})]})}S5.createRoot(document.getElementById("root")).render(t(k5.default.StrictMode,{children:t(V9,{})}));
 </script>
   <script>(function(){function m(a){var h=a.getAttribute("href");if(!h)return;try{var u=new URL(h,document.baseURI);if(((u.protocol==="http:"||u.protocol==="https:")&&u.host!==location.host)||u.protocol==="mailto:"||u.protocol==="tel:"||u.protocol==="sms:"){a.target="_blank";a.rel="noopener noreferrer";}}catch(e){}}function s(){document.querySelectorAll("a[href]").forEach(m);}if(document.readyState!=="loading"){s();}else{document.addEventListener("DOMContentLoaded",s);}document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){m(a);}},true);})();</script>
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>

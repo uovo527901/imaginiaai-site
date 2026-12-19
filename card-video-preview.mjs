@@ -7,7 +7,7 @@ const previewText = copyCatalog(`
 
 let stopActivePreview;
 
-export function bindCardVideoPreview(card, frame, source, language, { homeCard = false, inlineVideo, backgroundPlayback = false } = {}) {
+export function bindCardVideoPreview(card, frame, source, language, { homeCard = false, inlineVideo, backgroundPlayback = false, sequence = false } = {}) {
   if (!frame || !source) return;
 
   const shell = card.parentElement;
@@ -27,6 +27,7 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
   const sound = document.createElement('button');
   sound.className = 'card-preview-sound';
   sound.type = 'button';
+  if (sequence && card.tabIndex < 0) sound.tabIndex = -1;
   const soundLabel = previewText(language, '미리보기 소리');
   const playSoundLabel = previewText(language, '소리와 함께 재생');
   setMuted(Boolean(inlineVideo));
@@ -55,6 +56,7 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
     observer.disconnect();
     playback = undefined;
     if (!backgroundPlayback) video.pause();
+    if (sequence && video.currentTime !== 0) video.currentTime = 0;
     if (inlineVideo) {
       shell.removeAttribute('data-home-preview-playing');
     } else {
@@ -110,7 +112,7 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
   shell.addEventListener('pointerenter', event => { hoverPointer = event.pointerType; }, { signal });
   shell.addEventListener('mouseenter', event => {
     if (!isMouseHover(event) || (homeCard && card.disabled)) return;
-    start(!inlineVideo);
+    start(sequence || !inlineVideo);
   }, { signal });
   shell.addEventListener('mouseleave', event => {
     if (isMouseHover(event)) stop();
@@ -122,6 +124,7 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
   sound.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
+    if (sequence && card.disabled) return;
     if (stopActivePreview === stop && !video.paused) {
       if (homeCard && video.muted) play(true);
       else setMuted(!video.muted);
@@ -130,6 +133,7 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
   }, { signal });
   card.addEventListener('pointerdown', event => { pointerType = event.pointerType; }, { signal });
   card.addEventListener('click', event => {
+    if (sequence) return;
     const input = event.pointerType || pointerType;
     pointerType = undefined;
     if (event.detail === 0 || (input !== 'touch' && input !== 'pen')) {
@@ -141,6 +145,7 @@ export function bindCardVideoPreview(card, frame, source, language, { homeCard =
     if (stopActivePreview === stop) stop();
     else start(homeCard && !inlineVideo);
   }, { capture: true, signal });
+  if (sequence) card.addEventListener('sample-sequence-pause', stop, { signal });
 
   if (!inlineVideo) video.src = source;
   if (backgroundPlayback) {

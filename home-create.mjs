@@ -2,7 +2,8 @@ import { defaultVideoDuration, defaultVideoRatio, extendedHomeDuration, homeVide
 import { createHomeMediaTools } from "./home-media-tools.mjs";
 import { createHomeSampleCards } from "./home-sample-cards.mjs";
 import { createHomeToolCarousel } from "./home-tool-carousel.mjs";
-import { bindCardVideoPreview } from "./card-video-preview.mjs";
+import { createSampleThumbnailPlayback } from "./sample-thumbnail-playback.mjs";
+import { createSampleSequence } from "./sample-sequence.mjs";
 import { homeToolCardIds, isHomePreviewSampleId, isHomeToolCardId, sampleMediaId } from "./home-lower-card-config.mjs";
 import { landscapeSample } from "./landscape-sample.mjs";
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
@@ -12,12 +13,12 @@ import { adminGenerationMessage, requireGenerationAdmin } from "./admin-session.
 
 const [, landscapeVideo, landscapeTitle] = landscapeSample;
 const homePreviewSamples = [
-  [landscapeVideo, landscapeTitle],
-  ["/hero-media/robot-battle.mp4", "Robot showdown"],
-  ["/hero-media/highway-earthquake.mp4", "Highway earthquake"],
-  ["/hero-media/busan-tsunami.mp4", "Busan tsunami"],
-  ["/hero-media/helicopter-explosion.mp4", "Helicopter explosion"],
-].map(([source, title], index) => ({ id: sampleMediaId("home", index + 1), source, title }));
+  [landscapeVideo, landscapeTitle, landscapeSample[0]],
+  ["/hero-media/robot-battle.mp4", "Robot showdown", "/hero-media/robot-battle.webp"],
+  ["/hero-media/highway-earthquake.mp4", "Highway earthquake", "/hero-media/highway-earthquake-sample.webp"],
+  ["/hero-media/busan-tsunami.mp4", "Busan tsunami", "/hero-media/busan-tsunami-sample.webp"],
+  ["/hero-media/helicopter-explosion.mp4", "Helicopter explosion", "/hero-media/helicopter-explosion-sample.webp"],
+].map(([source, title, poster], index) => ({ id: sampleMediaId("home", index + 1), source, title, poster }));
 const defaultPreviewIds = new Set(homePreviewSamples.map(sample => sample.id));
 
 const copy = copyCatalog(`
@@ -44,6 +45,9 @@ AI 아바타|AI Avatar|AIアバター|AI 虚拟形象|Avatar IA
 이전 샘플|Previous sample|前のサンプル|上一个示例|Exemple précédent
 다음 샘플|Next sample|次のサンプル|下一个示例|Exemple suivant
 미리보기 소리|Preview sound|プレビューの音声|预览声音|Son de l’aperçu
+샘플 편집|Edit sample|サンプルを編集|编辑示例|Modifier l’exemple
+샘플 관리|Manage samples|サンプルの管理|管理示例|Gérer les exemples
+닫기|Close|閉じる|关闭|Fermer
 생성한 동영상|Generated video|生成した動画|生成的视频|Vidéo générée
 생성 결과 미리보기|Generation preview|生成結果のプレビュー|生成结果预览|Aperçu du résultat
 생성된 영상이 여기에 표시됩니다|Your generated video will appear here|生成された動画がここに表示されます|生成的视频将显示在这里|La vidéo générée s’affichera ici
@@ -88,9 +92,17 @@ const toolLink = (href, linkLanguage, onRestyle) => href === "#mode-nav"
   ? { href, onClick: onRestyle }
   : { href: siteLanguageUrl(href, linkLanguage) };
 
+function fitHomeSampleThumbnail({ target }) {
+  const width = target.videoWidth ?? target.naturalWidth;
+  const height = target.videoHeight ?? target.naturalHeight;
+  target.toggleAttribute("data-home-sample-portrait", width > 0 && height > width);
+}
+
 export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBananaCard, HappyWanCard }) {
+  const useSampleSequence = createSampleSequence(React);
+  const PlayingSampleThumbnail = createSampleThumbnailPlayback(React, jsx, jsxs);
   const HomePreviewCarousel = createHomeToolCarousel(React, jsx, jsxs, {
-    className: "home-preview-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", visibleCards: 4, verticalWheel: false,
+    className: "home-preview-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", visibleCards: 3, verticalWheel: false,
   });
   const HomeSampleCards = createHomeSampleCards(React, jsx, jsxs);
   const { MediaPanel } = createHomeMediaTools(React, jsx, jsxs);
@@ -101,20 +113,42 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
 
   const getText = (language, translated) => (label, values) => translated?.[label] ?? copy(language, label, values);
 
-  function HomeToolLinks({ language, linkLanguage, translated, cardMedia, onRestyle }) {
+  function getHomeSamplePreviews(cardMedia, language, translated, readOnly = false, withSlots = false) {
+    const text = getText(language, translated);
+    const slots = Array.from({ length: 8 }, (_, index) => sampleMediaId("home", index + 1));
+    const extraIds = cardMedia.previewSampleIds.filter(id => !defaultPreviewIds.has(id) && (!withSlots || !slots.includes(id)));
+    const previewSamples = [...homePreviewSamples, ...extraIds
+      .map((id, index) => ({ id, title: `${text("샘플 동영상")} ${homePreviewSamples.length + index + 1}` }))];
+    const previews = previewSamples.map(({ id, source, title, poster }) => ({ ...cardMedia.homePreview(id, title, source, readOnly), poster }));
+    if (!withSlots) return previews;
+    const extras = previews.slice(homePreviewSamples.length).filter(preview => preview.photo || preview.video);
+    const emptyExtras = previews.slice(homePreviewSamples.length).filter(preview => !preview.photo && !preview.video && preview.editor);
+    const numbered = slots.slice(homePreviewSamples.length).map((id, index) => {
+      const slot = cardMedia.homePreview(id, `${text("샘플 동영상")} ${homePreviewSamples.length + index + 1}`, undefined, readOnly);
+      return slot.photo || slot.video ? slot : extras.shift() ?? slot;
+    });
+    return [...previews.slice(0, homePreviewSamples.length), ...numbered, ...extras, ...emptyExtras];
+  }
+
+  function HomeToolLinks({ language, linkLanguage, translated, cardMedia, onRestyle, restyleHref }) {
     const text = getText(language, translated);
     const links = navbarTools.map(([id, label, description, href]) =>
       cardMedia.present(id, { title: text(label), description: text(description) }, ({ title }) =>
-        jsx("a", { ...toolLink(href, linkLanguage, onRestyle), children: title }, id))).filter(Boolean);
+        jsx("a", { ...(restyleHref && href === "#mode-nav" ? { href: restyleHref } : toolLink(href, linkLanguage, onRestyle)), children: title }, id))).filter(Boolean);
     return links.length ? jsx("nav", { className: "home-navbar-tool-links", "aria-label": text("제작 기능"), children: links }) : null;
   }
 
-  function HomeLanding({ sectionRef, language, linkLanguage, translated, admin, refreshAccess, composer, studioLayout }) {
+  function HomeCreateLink({ language, translated }) {
+    const text = getText(language, translated);
+    return jsxs("a", { className: "home-create-primary", href: "#create", children: [text("지금 만들기"), icon("M5 12h14m-6-6 6 6-6 6")] });
+  }
+
+  function HomeLanding({ sectionRef, language, linkLanguage, translated, admin, refreshAccess, composer, studioLayout, createInNavbar }) {
     const text = getText(language, translated);
     return jsxs("section", { className: studioLayout ? "home-landing home-landing-studio" : "home-landing", ref: sectionRef, "aria-label": text("제작 기능"), children: [
       jsxs("div", { className: "home-landing-intro", children: [
-        jsxs("div", { className: "home-landing-actions", children: [
-          jsxs("a", { className: "home-create-primary", href: "#create", children: [text("지금 만들기"), icon("M5 12h14m-6-6 6 6-6 6")] }),
+        !createInNavbar && jsxs("div", { className: "home-landing-actions", children: [
+          jsx(HomeCreateLink, { language, translated }),
           !studioLayout && jsxs("a", { className: "home-create-secondary", href: "#create", children: [icon(categories[1][2]), text("AI 동영상")] }),
         ] }),
       ] }),
@@ -123,19 +157,11 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     ] });
   }
 
-  function HomePreviewThumbnail({ preview, language, selected, disabled, onSelect }) {
-    const thumbnail = React.useRef(null);
-    React.useEffect(() => {
-      const card = thumbnail.current;
-      return bindCardVideoPreview(card, card, preview.video, language, { homeCard: true, inlineVideo: card.querySelector("video"), backgroundPlayback: true });
-    }, [preview.video, language]);
-    return jsx("div", { className: "card-preview-shell", children: jsx("button", {
-      ref: thumbnail, className: "home-preview-thumbnail", type: "button", "aria-label": preview.title,
-      "aria-pressed": selected, disabled, onClick: onSelect,
-      children: preview.video ? jsx("video", { src: preview.video, autoPlay: true, muted: true, loop: true, playsInline: true, preload: "auto", fetchpriority: "high",
-        style: preview.preloading ? { visibility: "hidden" } : undefined, "aria-hidden": true }, preview.video)
-        : preview.photo ? jsx("img", { src: preview.photo, alt: "", loading: "lazy" }) : null,
-    }) });
+  function HomePreviewThumbnail({ preview, soundLabel, selected, disabled, copy, onSelect }) {
+    if (!preview.video && !preview.photo) return jsx("div", { className: "home-preview-thumbnail home-preview-empty", "aria-label": preview.title, children: "Sample" });
+    return jsx(PlayingSampleThumbnail, { id: preview.id, source: !preview.preloading && preview.video,
+      poster: preview.poster, photo: preview.photo ?? (preview.preloading ? preview.poster : undefined),
+      label: preview.title, soundLabel, selected, disabled, copy, onSelect });
   }
 
   function HomeCreate({ language, linkLanguage, translated, video, imageStudio, onAnimateNano, onRestyle, studioLayout, sidebar, cardMedia }) {
@@ -152,13 +178,13 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const [magiStatus, setMagiStatus] = React.useState("");
     const [magiResult, setMagiResult] = React.useState(null);
     const [selectedResolution, setSelectedResolution] = React.useState(null);
-    const [sampleMuted, setSampleMuted] = React.useState(true);
-    const [selectedPreview, setSelectedPreview] = React.useState(null);
     const [audioGalleryTarget, setAudioGalleryTarget] = React.useState(null);
+    const [sampleHover, setSampleHover] = React.useState(false);
+    const [editSampleId, setEditSampleId] = React.useState(null);
+    const workspace = React.useRef(null);
+    const sampleEditor = React.useRef(null);
     const tabs = React.useRef(null);
     const fileInput = React.useRef(null);
-    const sampleFrameRef = React.useRef(null);
-    const sampleVideoRef = React.useRef(null);
     const selectedModel = extraModel ?? video.model;
     const isMagi = selectedModel === magiModel;
     const isHappyWan = selectedModel === happyWanModel;
@@ -400,10 +426,34 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
       if (item) (studioLayout ? navbarToolEditors : cards).push(item);
     }
     const cardFeedback = cardMedia.feedbackFor(id => isHomeToolCardId(id) || (studioLayout && isHomePreviewSampleId(id)));
-    const previewSamples = studioLayout ? [...homePreviewSamples, ...cardMedia.previewSampleIds
-      .filter(id => !defaultPreviewIds.has(id))
-      .map((id, index) => ({ id, title: `${text("샘플 동영상")} ${homePreviewSamples.length + index + 1}` }))] : [];
-    const previews = previewSamples.map(({ id, source, title }) => cardMedia.homePreview(id, title, source));
+    const previews = studioLayout ? getHomeSamplePreviews(cardMedia, language, translated, false, true)
+      .filter(preview => preview.video || preview.photo || preview.preloading || preview.editor) : [];
+    const editedSample = previews.find(preview => preview.id === editSampleId && preview.editor);
+    const mainSample = studioLayout ? cardMedia.homeMainSample() : {};
+    const sequence = useSampleSequence({ scope: "home", cards: previews, main: mainSample, enabled: studioLayout, cycle: true, hold: sampleHover,
+      blocked: busy || Boolean(fillComposer && result?.videoUrl) || cardMedia.sampleSaving || Boolean(editedSample) });
+
+    React.useLayoutEffect(() => {
+      if (!studioLayout || !sidebar?.inline) return;
+      const layout = workspace.current;
+      const navbar = document.querySelector(".home-navbar-shell");
+      const intro = layout.closest(".home-landing-studio")?.querySelector(".home-landing-intro");
+      const fit = () => layout.style.setProperty("--home-workspace-available", `${Math.max(0, window.innerHeight - layout.getBoundingClientRect().top - window.scrollY)}px`);
+      const observer = new ResizeObserver(fit);
+      if (navbar) observer.observe(navbar);
+      if (intro) observer.observe(intro);
+      window.addEventListener("resize", fit);
+      fit();
+      return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", fit);
+        layout.style.removeProperty("--home-workspace-available");
+      };
+    }, [studioLayout, sidebar?.inline]);
+
+    React.useLayoutEffect(() => {
+      if (editedSample && !sampleEditor.current.open) sampleEditor.current.showModal();
+    }, [editedSample?.id]);
 
     return jsxs("section", { id: "create", className: "home-create-screen", tabIndex: -1, "data-inline-sidebar": sidebar?.inline || undefined, "aria-labelledby": "home-create-title", children: [
       studioLayout && sidebar?.target && sidebar.portal(jsxs("div", { className: "creator-sidebar-controls", children: [
@@ -412,7 +462,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
         jsx("p", { className: "creator-sidebar-heading", children: text("제작 기능") }),
         categoryTabs,
       ] }), sidebar.target),
-      ...(studioLayout ? [jsxs("div", { className: "home-create-layout", children: [
+      ...(studioLayout ? [jsxs("div", { className: "home-create-layout", ref: workspace, children: [
         sidebar?.inline && jsx("aside", { className: "home-create-sidebar home-sidebar-rail", ref: sidebar.attach, "data-sidebar-open": sidebar.open, children: sidebar.toggle }),
         jsxs("div", { className: "home-create-controls", "data-fill-composer": fillComposer || undefined, children: [
           ...controls,
@@ -420,43 +470,54 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
             "aria-label": text("생성 결과 미리보기"), "data-loading": previewLoading || undefined, children: videoFeedback }),
         ] }),
         cardMedia.presentMainSample(({ photo: mainPhoto, video: mainClip, editor, onReady, onError }) => {
-          const baseSource = mainPhoto ?? mainClip;
-          const activePreview = !onReady && selectedPreview && selectedPreview.baseSource === baseSource && previews.find(preview => preview.id === selectedPreview.id);
-          const photo = activePreview ? activePreview.photo : mainPhoto;
-          const clip = activePreview ? activePreview.video : mainClip;
-          return jsxs("section", { className: "home-create-sample", "aria-labelledby": "home-create-sample-title", children: [
-            jsxs("div", { ref: sampleFrameRef, className: "home-create-sample-frame matched-workspace-frame", "data-custom-sample": Boolean(photo || clip) || undefined, children: [
-              photo ? jsx("img", { src: photo, alt: text("샘플 동영상"), onLoad: onReady, onError }, photo) : clip && jsx("video", {
-                ref: sampleVideoRef, src: clip, muted: sampleMuted,
-                autoPlay: true, loop: true, playsInline: true, preload: "auto", fetchpriority: "high",
-                "aria-labelledby": "home-create-sample-title", onLoadedMetadata: onReady, onError,
-              }, clip),
-              clip && jsx("button", { className: "card-preview-sound", type: "button",
-                "aria-label": text("미리보기 소리"), "aria-pressed": !sampleMuted, children: sampleMuted ? "🔇" : "🔊", onClick: () => {
-                  const media = sampleVideoRef.current;
-                  const muted = !sampleMuted;
-                  media.muted = muted;
-                  setSampleMuted(muted);
-                  if (media.paused) void media.play().catch(() => {});
-                },
+          const photo = onReady ? mainPhoto : sequence.active?.photo;
+          const clip = onReady ? mainClip : sequence.active?.video;
+          const thumbnail = (preview, copy) => jsx(HomePreviewThumbnail, { preview, soundLabel: text("미리보기 소리"), copy,
+            selected: !onReady && sequence.active?.id === preview.id,
+            disabled: sequence.stopped || Boolean(onReady) || preview.preloading || !(preview.photo || preview.video),
+            onSelect: () => sequence.select(preview) });
+          return jsxs("section", { ...sequence.props, className: "home-create-sample", "aria-labelledby": "home-create-sample-title", children: [
+            jsxs("div", { className: "home-create-sample-frame matched-workspace-frame", "data-custom-sample": Boolean(photo || clip) || undefined, children: [
+              clip ? jsx("video", {
+                ...(onReady ? { muted: true, playsInline: true, preload: "metadata" } : sequence.video), src: clip,
+                poster: onReady ? undefined : sequence.active?.poster,
+                "aria-labelledby": "home-create-sample-title", onLoadedMetadata: onReady, ...(onReady && { onError }),
+              }, onReady ? "sample-draft" : sequence.active.id) : photo && jsx("img", { src: photo, alt: text("샘플 동영상"), onLoad: onReady, onError }, photo),
+              clip && !onReady && jsx("button", { className: "card-preview-sound", type: "button",
+                "aria-label": text("미리보기 소리"), "aria-pressed": !sequence.muted, children: sequence.muted ? "🔇" : "🔊", onClick: sequence.toggleSound,
               }),
               jsx("h2", { className: "matched-workspace-label", id: "home-create-sample-title", hidden: !(photo || clip), children: text("샘플 동영상") }),
             ] }),
-            previews.length > 0 && jsx(HomePreviewCarousel, {
+            jsx("div", { className: "home-sample-reels",
+              onLoadCapture: fitHomeSampleThumbnail, onLoadedMetadataCapture: fitHomeSampleThumbnail,
+              onPointerEnter: event => { if (event.pointerType === "mouse") setSampleHover(true); },
+              onPointerLeave: event => { if (event.pointerType === "mouse") setSampleHover(false); },
+              children: jsx(HomePreviewCarousel, {
               label: text("샘플 동영상"), previous: text("이전 샘플"), next: text("다음 샘플"),
+              slideScope: previews.length > (sidebar?.inline ? 3 : 2) ? "home" : undefined,
+              selectedIndex: previews.findIndex(preview => !onReady && preview.id === sequence.active?.id),
+              paused: sequence.stopped || Boolean(onReady),
               renderArrow: direction => icon(direction < 0 ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6", 16),
-              cards: previews.map(preview => jsxs("li", { children: [
-                jsx(HomePreviewThumbnail, { preview, language, selected: activePreview?.id === preview.id, disabled: Boolean(onReady) || preview.preloading || !(preview.photo || preview.video || activePreview?.id === preview.id), onSelect: () => {
-                    setSelectedPreview(activePreview?.id === preview.id ? null : { id: preview.id, baseSource });
-                    sampleFrameRef.current?.scrollIntoView({ block: "nearest" });
-                  },
-                }),
-                preview.editor,
-              ] }, preview.id)),
+              cards: previews.map(preview => jsxs("li", { children: [thumbnail(preview, false), preview.editor && jsx("button", {
+                className: "home-sample-edit-button", type: "button", "aria-label": `${text("샘플 편집")}: ${preview.title}`,
+                onClick: () => setEditSampleId(preview.id), children: text("샘플 편집"),
+              })] }, preview.id)),
+              copies: previews.map(preview => jsx("li", { children: thumbnail(preview, true) }, preview.id)),
+            }) }),
+            editedSample && jsxs("dialog", { ref: sampleEditor, className: "home-sample-editor", "aria-label": editedSample.title,
+              onClose: () => setEditSampleId(null), children: [
+                editedSample.editor,
+                jsx("form", { method: "dialog", children: jsx("button", { type: "submit", children: text("닫기") }) }),
+              ] }),
+            (cardMedia.addPreviewSample || editor || navbarToolEditors.length > 0 || cardFeedback) && jsxs("details", {
+              className: "home-sample-tools", children: [
+                jsx("summary", { children: text("샘플 관리") }),
+                jsxs("div", { className: "matched-workspace-extras", children: [
+                  cardMedia.addPreviewSample && jsx("div", { className: "home-preview-add", children: cardMedia.addPreviewSample }),
+                  editor, ...navbarToolEditors, cardFeedback,
+                ] }),
+              ],
             }),
-            cardMedia.addPreviewSample && jsx("div", { className: "home-preview-add", children: cardMedia.addPreviewSample }),
-            (editor || navbarToolEditors.length > 0) && jsxs("div", { className: "matched-workspace-extras", children: [editor, ...navbarToolEditors] }),
-            cardFeedback,
           ] });
         }),
         sidebar?.inline && category === "audio" && jsx("div", { className: "toast-audio-wide", ref: setAudioGalleryTarget }),
@@ -464,5 +525,5 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     ] });
   }
 
-  return { HomeLanding, HomeCreate, HomeToolLinks, HomeSampleCards };
+  return { HomeLanding, HomeCreate, HomeCreateLink, HomeToolLinks, HomeSampleCards, getHomeSamplePreviews };
 }

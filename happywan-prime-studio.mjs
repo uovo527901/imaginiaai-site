@@ -93,7 +93,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
     return jsx("img", { src: url, alt: file.name, className: "h-16 w-16 rounded-lg border border-white/15 object-cover" });
   }
 
-  return function HappyWanCard({ language, admin, nanoBananaImage, embedded = false, promptPlaceholder }) {
+  return function HappyWanCard({ language, admin, nanoBananaImage, embedded = false, promptPlaceholder, placeResult = node => node, modelBadge }) {
     const text = source => copy(language, source);
     const [mode, setMode] = React.useState("text-to-video");
     const [settings, setSettings] = React.useState(happyWanDefaults);
@@ -203,6 +203,7 @@ export function createHappyWanCard(React, jsx, jsxs) {
       jsxs(embedded ? "div" : "summary", { className: embedded ? undefined : "cursor-pointer text-[#C9D7EA]", children: [
         jsx("span", { className: "text-lg font-bold text-white", lang: "en", children: "HappyWan Prime" }),
         jsx("span", { className: "home-navbar-new", lang: "en", children: "NEW" }),
+        modelBadge,
         jsx("span", { className: "mt-1 block text-sm", children: text("텍스트, 사진, 레퍼런스로 영상 만들기 · 영상 편집 및 연장") }),
       ] }),
       jsxs("form", { className: "mt-4", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
@@ -286,10 +287,10 @@ export function createHappyWanCard(React, jsx, jsxs) {
       status && jsx("p", { role: "status", className: "mt-2 text-sm text-[#9AAFC8]", children: text(status) }),
       error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text((embedded && error === "access" ? null : messages[error]) || messages.generate) }),
       retryJob && jsx("button", { type: "button", disabled: !admin || busy, className: `${actionClass} mt-2`, onClick: () => void generate(retryJob), children: text("상태 다시 확인") }),
-      result && jsxs("div", { className: "mt-4 max-w-[640px]", children: [
+      result && placeResult(jsxs("div", { className: "mt-4 max-w-[640px]", children: [
         jsx("video", { src: result, controls: true, playsInline: true, preload: "metadata", className: "w-full rounded-2xl bg-black" }),
         jsx("a", { href: result, target: "_blank", rel: "noopener noreferrer", className: "mt-2 inline-block text-sm text-[#C9D7EA] underline", children: text("결과 영상 열기") }),
-      ] }),
+      ] })),
     ] });
   };
 }

@@ -242,7 +242,7 @@ export function createSeedreamControls(React, jsx, jsxs) {
     return jsxs("section", { id: `${idPrefix}-studio-panel`, hidden: !open, "aria-labelledby": titleId, "data-studio-embedded": !!studio || undefined,
         className: "mt-4 rounded-2xl border border-white/15 bg-[#060B12] p-4", children: [
           jsx("h3", { id: titleId, className: studio ? "sr-only" : "font-bold", lang: "en", children: "Seedream 5.5" }),
-          jsxs("form", { className: "mt-3 space-y-3", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
+          jsxs("form", { id: studio?.formId, className: "mt-3 space-y-3", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
             jsxs("fieldset", { disabled: busy, className: "space-y-3", children: [
               studio && studioUpload(jsx, jsxs, language, uploadInput, { filename: references[0]?.name, disabled: busy }),
               jsxs("div", { className: "text-sm text-[#C9D7EA]", children: [jsx("label", { htmlFor: promptId, className: "block", children: text("이미지 프롬프트") }), jsx(VoicePrompt, {
@@ -265,19 +265,19 @@ export function createSeedreamControls(React, jsx, jsxs) {
                 }, value)) }),
               ] }),
             ] }),
-            jsx("button", { type: "submit", disabled: busy, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text("이미지 만들기") }),
+            (studio?.placeSubmit ?? (node => node))(jsx("button", { type: "submit", form: studio?.formId, disabled: busy, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text("이미지 만들기") })),
           ] }),
           !admin && error !== "access" && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages.access) }),
           jsx("p", { role: "status", className: "mt-2 text-sm text-[#C9D7EA]", children: text(status) }),
           error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages[error] || errorMessages.generate) }),
           canRetry && jsx("button", { type: "button", disabled: busy || !admin, onClick: () => void generate(true), className: `${actionClass} mt-2`, children: text("상태 다시 확인") }),
-          result && jsxs("div", { className: "mt-3", children: [
+          result && (studio?.placeResult ?? (node => node))(jsxs("div", { className: "mt-3", children: [
             jsx("img", { src: result, alt: text("Seedream으로 만든 이미지"), className: "mx-auto rounded-xl object-contain", style: { maxWidth: "100%", maxHeight: "32rem" } }),
             jsxs("div", { className: "mt-3 flex flex-wrap gap-2", children: [
               jsx("button", { type: "button", disabled: downloading, onClick: () => void download(), className: actionClass, children: text("다운로드") }),
               jsx("button", { type: "button", disabled: !canAnimate, onClick: () => onAnimate(result), className: actionClass, children: text("이 이미지로 영상 만들기") }),
             ] }),
-          ] }),
+          ] })),
         ],
     });
   };

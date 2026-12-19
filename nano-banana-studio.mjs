@@ -194,7 +194,7 @@ export function createNanoBananaCard(React, jsx, jsxs) {
         jsx("span", { className: "home-navbar-new", lang: "en", children: "NEW" }),
         jsx("span", { className: "mt-1 block text-sm", children: text("이미지 만들기 / 이미지 고치기, 얼굴과 상품 일관성 유지") }),
       ] }),
-      jsxs("form", { className: studio ? undefined : "mt-4", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
+      jsxs("form", { id: studio?.formId, className: studio ? undefined : "mt-4", onSubmit: event => { event.preventDefault(); void generate(); }, children: [
         jsxs("fieldset", { disabled: busy || handingOff, className: studio ? "tool-studio-form" : "space-y-3", children: [
           !studio && jsx("div", { className: "flex flex-wrap gap-2", children: Object.entries(modes).map(([value, label]) => jsx("button", {
             type: "button", "aria-pressed": mode === value, className: `${actionClass} aria-pressed:border-[#FF4D2E] aria-pressed:bg-[#FF4D2E]/15`,
@@ -209,14 +209,14 @@ export function createNanoBananaCard(React, jsx, jsxs) {
             className: "mt-1 block w-full rounded-xl border border-white/15 bg-black/30 p-3 text-white",
           })] }),
           studio ? jsxs("div", { className: "tool-studio-settings tool-studio-image-settings", children: [studio.modelField, resolutionField] }) : resolutionField,
-          jsx("button", { type: "submit", disabled: busy || handingOff, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text(mode === "edit" ? "이미지 고치기" : "이미지 만들기") }),
+          (studio?.placeSubmit ?? (node => node))(jsx("button", { type: "submit", form: studio?.formId, disabled: busy || handingOff, className: `${actionClass} bg-[#FF4D2E] text-white`, children: text(mode === "edit" ? "이미지 고치기" : "이미지 만들기") })),
         ] }),
       ] }),
       !admin && error !== "access" && jsx("p", { className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages.access) }),
       jsx("p", { role: "status", className: "mt-2 text-sm text-[#C9D7EA]", children: text(handingOff ? "이미지를 보내는 중…" : status) }),
       error && jsx("p", { role: "alert", className: "mt-2 text-sm text-[#FFC24B]", children: text(errorMessages[error] || errorMessages.generate) }),
       retryJob && jsx("button", { type: "button", disabled: busy || !admin, onClick: () => void generate(retryJob), className: `${actionClass} mt-2`, children: text("상태 다시 확인") }),
-      result && jsxs("div", { className: "mt-3", children: [
+      result && (studio?.placeResult ?? (node => node))(jsxs("div", { className: "mt-3", children: [
         jsx("img", { src: result, alt: text("Nano Banana 3 결과 이미지"), className: "mx-auto max-h-[32rem] max-w-full rounded-xl object-contain" }),
         jsx("div", { role: "group", "aria-label": text("영상 만들기"), className: "mt-3 flex flex-wrap gap-2", children:
           Object.entries(videoTargets).map(([model, label]) => jsx("button", {
@@ -224,7 +224,7 @@ export function createNanoBananaCard(React, jsx, jsxs) {
             className: actionClass, children: text(label),
           }, model)),
         }),
-      ] }),
+      ] })),
     ] });
   };
 }
