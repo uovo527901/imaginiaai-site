@@ -2,6 +2,7 @@ import { homeSampleVideoLimit, isLipsyncCardId, isLipsyncExampleId, sampleMediaI
 import { lipsyncExamples, lipsyncIdeas, lipsyncSamples, lipsyncTools } from "./lipsync-catalog.mjs";
 import { prepareLipsyncAudio, requestLipsyncSpeech, requestLipsyncVoices, submitLipsync, uploadLipsyncMedia, waitForLipsync } from "./lipsync-client.mjs";
 import { createLipsyncVoiceClone } from "./lipsync-voice-clone.mjs";
+import { createLipsyncCharacters, fetchCharacterFile } from "./lipsync-characters.mjs";
 import { requireGenerationAdmin } from "./admin-session.mjs";
 import { lipsyncModelLabel, lipsyncResolutions, maxLipsyncAudioSeconds, planLipsync } from "./lipsync-models.mjs";
 
@@ -50,6 +51,7 @@ export function createLipsync({ Fragment, useEffect, useRef, useState }, jsx, js
   }
 
   const VoiceClone = createLipsyncVoiceClone({ useEffect, useRef, useState }, jsx, jsxs, useFileUrl);
+  const Characters = createLipsyncCharacters({ useEffect, useRef, useState }, jsx, jsxs, useFileUrl);
 
   function UploadArea({ input, type, fileName, url, media, duration, disabled, onFile, onRemove, onDuration, onError }) {
     const audio = type === "audio";
@@ -118,7 +120,7 @@ export function createLipsync({ Fragment, useEffect, useRef, useState }, jsx, js
       ] });
   }
 
-  return function Lipsync({ cardMedia, workspace }) {
+  return function Lipsync({ cardMedia, workspace, onCharacterMemberChange }) {
     const [tool, setTool] = useState("lipsync");
     const [tab, setTab] = useState("upload");
     const [source, setSource] = useState(null);
@@ -169,10 +171,12 @@ export function createLipsync({ Fragment, useEffect, useRef, useState }, jsx, js
     const recordUrl = useFileUrl(recorded);
     const speechUrl = useFileUrl(speechPreview?.blob);
     const [toolLabel, sourceTitle, sourceHint, audioTitle, audioHint] = lipsyncTools[tool];
-    const selection = source?.slot && !cardMedia.hidden(sampleId(source.slot)) ? cardMedia.content(sampleId(source.slot), {}) : null;
-    const sourceUrl = selection ? selection.video || selection.photo || sampleImage(source.slot) : localSourceUrl;
-    const sourceName = selection ? lipsyncSamples[source.slot - 1] : source?.file?.name;
-    const sourceKind = selection ? (selection.video ? "video" : "image") : source?.file?.type.startsWith("video/") ? "video" : "image";
+    const selection = source?.slot && !cardMedia.hidden(sampleId(source.slot))
+      ? cardMedia.content(sampleId(source.slot), { title: lipsyncSamples[source.slot - 1] }) : null;
+    const character = source?.character;
+    const sourceUrl = selection ? selection.video || selection.photo || sampleImage(source.slot) : character?.url ?? localSourceUrl;
+    const sourceName = selection ? selection.title : character?.name ?? source?.file?.name;
+    const sourceKind = selection ? (selection.video ? "video" : "image") : (character?.type ?? source?.file?.type)?.startsWith("video/") ? "video" : "image";
     const audioSelection = tab === "upload" ? audio : tab === "record" ? recorded : tab === "clone" ? cloneClip : voice && speech.trim() && JSON.stringify([speech.trim(), voice]);
     const prepared = audioSelection && preparedAudio?.input === audioSelection ? preparedAudio : null;
     const duration = prepared?.seconds ?? (tab === "upload" ? audioDuration : tab === "record" ? recordedDuration ?? recordedSeconds : tab === "clone" ? cloneDuration : speechDuration);
@@ -357,7 +361,9 @@ export function createLipsync({ Fragment, useEffect, useRef, useState }, jsx, js
         const plan = planLipsync(sourceKind, sound.seconds, settings.resolution);
         setJob({ model: plan.label, status: "UPLOADING" });
         const [sourceId, audioId] = await Promise.all([
-          uploadLipsyncMedia(source.file, sourceKind, signal, selection ? sourceUrl : undefined), uploadLipsyncMedia(sound.blob, "audio", signal),
+          (character ? fetchCharacterFile(character, signal) : Promise.resolve(source.file))
+            .then(file => uploadLipsyncMedia(file, sourceKind, signal, selection ? sourceUrl : undefined)),
+          uploadLipsyncMedia(sound.blob, "audio", signal),
         ]);
         const queued = await submitLipsync({ sourceId, audioId, sourceKind, resolution: settings.resolution, mode: settings.mode,
           ratio: settings.ratio, speaker: settings.speaker, intensity: settings.intensity, motionPrompt: settings.motionPrompt, public: publish }, signal);
@@ -421,13 +427,20 @@ export function createLipsync({ Fragment, useEffect, useRef, useState }, jsx, js
             jsx("p", { className: "ls-sample-heading", children: "👇 아래 샘플 사진이나 동영상을 사용해 보세요" }),
             jsx("div", { className: "ls-samples", children: lipsyncSamples.map((label, index) => {
               const slot = index + 1;
-              return cardMedia.present(sampleId(slot), { title: label }, ({ photo, video, editor }) => jsxs("div", { className: "ls-sample-slot", children: [
+              const selected = source?.slot === slot;
+              const select = () => { setSource({ slot }); setSourceInvalid(false); setSourceError(""); };
+              return cardMedia.present(sampleId(slot), { title: label }, ({ title, photo, video, editor }) => jsxs("div", { className: "ls-sample-slot", children: [
                 button(video ? jsx("video", { src: `${video}#t=0.1`, muted: true, playsInline: true, preload: "metadata", "aria-hidden": true })
-                  : jsx("img", { src: photo || sampleImage(slot), alt: "", loading: "lazy", width: 384, height: 384 }), { className: "ls-sample", "aria-label": label, title: label,
-                    "aria-pressed": source?.slot === slot, disabled: busy, onClick: () => { setSource({ slot }); setSourceInvalid(false); setSourceError(""); } }), editor,
-              ] }, slot));
+                  : jsx("img", { src: photo || sampleImage(slot), alt: "", loading: "lazy", width: 384, height: 384 }), { className: "ls-sample", "aria-label": title, title,
+                    "aria-pressed": selected, disabled: busy, onClick: select }),
+                editor || button(title, { className: "ls-sample-name", title, "aria-pressed": selected, disabled: busy, onClick: select }),
+              ] }, slot), { selected, busy, select });
             }) }),
             cardMedia.feedbackFor(id => isLipsyncCardId(id) && !isLipsyncExampleId(id)),
+            jsx(Characters, { selected: character?.id, disabled: busy, onMemberChange: onCharacterMemberChange,
+              onSelect: card => { setSource({ character: card }); setSourceInvalid(false); setSourceError(""); },
+              onChange: (id, card) => setSource(current => current?.character && (!id || current.character.id === id) ? (card ? { character: card } : null) : current),
+            }),
           ] }),
           jsxs("section", { className: "ls-panel ls-audio-panel", ref: audioPanel, tabIndex: -1, "aria-labelledby": "ls-audio-title", "data-invalid": audioInvalid || undefined, children: [
             jsxs("h2", { id: "ls-audio-title", children: [jsx("span", { "aria-hidden": true, children: "*" }), ` 2. ${audioTitle}`] }),

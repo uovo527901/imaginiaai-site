@@ -3,7 +3,7 @@ import { getDatabase } from "@netlify/database";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/netlify-db";
 import { homeCardOverrides } from "../../db/schema";
-import { homeMainSampleId, homeMainVideoUrl, homePreviewVideoUrl, homeSampleVideoLimit, homeSampleVideoPartBytes, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLowerCardId, isStudioSampleThumbnailId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
+import { homeMainSampleId, homeMainVideoUrl, homePreviewVideoUrl, homeSampleVideoLimit, homeSampleVideoPartBytes, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomePreviewSampleId, isHomeSampleVideoKey, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLipsyncGallerySampleId, isLowerCardId, isStudioSampleThumbnailId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardPhotoLimit, lowerCardTitleLimit } from "../../home-lower-card-config.mjs";
 import { cardVideoLimit, readCardMedia, uploadCardMedia } from "../lib/card-media.mjs";
 import { homeSampleVideoManifest, homeSampleVideoPart, homeSampleVideoStore, writeHomeSampleVideo } from "../lib/home-sample-video.mjs";
 import { hasAdminSession } from "./gallery.mjs";
@@ -87,12 +87,23 @@ export default async function homeLowerCards(request: Request) {
       const previewSample = isHomePreviewSampleId(id);
       const studioThumbnail = isImageToVideoThumbnailId(id);
       if (!mainSample && !studioThumbnail && !previewSample && !isLipsyncCardId(id)) return json({ error: "Invalid card" }, 400);
+      let title: string | undefined;
+      const finishType = request.headers.get("content-type");
+      if (isLipsyncGallerySampleId(id) && url.searchParams.get("sample-video") === "finish" && finishType) {
+        if (!/^multipart\/form-data\s*;/i.test(finishType) || Number(request.headers.get("content-length")) > 8192) return json({ error: "Invalid title" }, 400);
+        const body = await request.arrayBuffer();
+        if (body.byteLength > 8192) return json({ error: "Invalid title" }, 400);
+        const form = await new Response(body, { headers: { "Content-Type": finishType } }).formData().catch(() => null);
+        const name = form?.get("title");
+        if (typeof name !== "string" || !name.trim() || name.length > lowerCardTitleLimit) return json({ error: "Invalid title" }, 400);
+        title = name.trim();
+      }
       return await writeHomeSampleVideo(request, url.searchParams, json, async (photo: string) => {
         if (mainSample) {
           const probe = await readMainVideo(new Request(request.url, { headers: { Range: "bytes=0-0" } }), photo);
           if (probe.status !== 206) return json({ error: "Main sample video is unreadable" }, 409);
         }
-        const fields = mainSample ? { photo: homeMainVideoUrl(photo), hidden: false } : { photo, hidden: false, label: null };
+        const fields = mainSample ? { photo: homeMainVideoUrl(photo), hidden: false } : { photo, hidden: false, label: null, ...(title ? { title } : {}) };
         if (previewSample) {
           const probe = await readMainVideo(new Request(request.url, { headers: { Range: "bytes=0-0" } }), photo, id);
           if (probe.status !== 206) return json({ error: "Preview sample video is unreadable" }, 409);

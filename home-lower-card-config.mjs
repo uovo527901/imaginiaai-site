@@ -38,7 +38,8 @@ export const homePreviewVideoUrl = (id, key) => `${homePreviewVideoPrefix(id)}${
 export const isHomePreviewVideoUrl = (id, url) => isHomePreviewSampleId(id) && typeof url === "string" && url.startsWith(homePreviewVideoPrefix(id)) && isHomeSampleVideoKey(url.slice(homePreviewVideoPrefix(id).length));
 export const studioSampleVideoUrl = (id, key) => `${lowerCardEndpoint}?id=${encodeURIComponent(id)}&studio-video=${key}`;
 export const isLipsyncExampleId = id => typeof id === "string" && /^sample:ai-lipsync:example-(?:1[01]|[1-9])$/.test(id);
-export const isLipsyncCardId = id => typeof id === "string" && (/^sample:ai-lipsync:(?:1[0-8]|[1-9])$/.test(id) || isLipsyncExampleId(id));
+export const isLipsyncGallerySampleId = id => typeof id === "string" && /^sample:ai-lipsync:(?:1[0-8]|[1-9])$/.test(id);
+export const isLipsyncCardId = id => isLipsyncGallerySampleId(id) || isLipsyncExampleId(id);
 export const isSampleMediaId = id => isAddedImageToVideoThumbnailId(id) || isHomePreviewSampleId(id) || isLipsyncCardId(id) || typeof id === "string" && /^sample:(?:home:main|(?:image-to-video|reference-to-video|text-to-video|ai-image|image-editor|video-editor|ai-avatar|ai-music|text-to-speech|ai-ads):(?:main|[1-5]))$/.test(id);
 export const lowerCardAllowsVideo = id => isHomeToolCardId(id) || isSampleMediaId(id) || (typeof id === "string" && /^gallery:/i.test(id));
 

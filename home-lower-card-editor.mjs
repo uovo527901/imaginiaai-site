@@ -1,5 +1,5 @@
 import { showcaseSessionEvent } from "./home-academy-config.mjs";
-import { homeMainSampleId, homeSampleVideoLimit, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomeMainVideoUrl, isHomePreviewSampleId, isHomePreviewVideoUrl, isHomeSampleVideoKey, isHomeToolCardId, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isSampleMediaId, isStudioSampleThumbnailId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit, sampleMediaId, studioSampleVideoUrl } from "./home-lower-card-config.mjs";
+import { homeMainSampleId, homeSampleVideoLimit, homeSampleVideoPath, imageToVideoMainSampleId, isAddedImageToVideoThumbnailId, isHomeMainVideoUrl, isHomePreviewSampleId, isHomePreviewVideoUrl, isHomeSampleVideoKey, isHomeToolCardId, isImageToVideoThumbnailId, isLipsyncCardId, isLipsyncExampleId, isLipsyncGallerySampleId, isSampleMediaId, isStudioSampleThumbnailId, lowerCardAllowsVideo, lowerCardDescriptionLimit, lowerCardEndpoint, lowerCardPhotoLimit, lowerCardTitleLimit, sampleMediaId, studioSampleVideoUrl } from "./home-lower-card-config.mjs";
 import { isHomeCardMedia, saveHomeSampleVideo } from "./home-sample-video-upload.mjs";
 import { copyCatalog } from "./site-language.mjs";
 import { imageTypes, isPhotoUpload, watchVideoAccess } from "./video-studio.mjs";
@@ -28,7 +28,7 @@ const copy = copyCatalog(`
 4MB 이하의 16:9 MP4 또는 WebM을 선택해 주세요.|Choose a 16:9 MP4 or WebM up to 4 MB.|4 MB 以下の 16:9 の MP4 または WebM を選んでください。|请选择不超过 4 MB 的 16:9 MP4 或 WebM。|Choisissez un fichier MP4 ou WebM 16:9 de 4 Mo maximum.
 `, "ko");
 
-export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, jsxs) {
+export function createHomeLowerCardEditor({ Fragment, useEffect, useRef, useState }, jsx, jsxs) {
   function MainSampleEditor({ id = homeMainSampleId, media, render, text, language, canChoose, enabled, change }) {
     const videoOnly = id === imageToVideoMainSampleId;
     const fileInput = useRef(null);
@@ -127,7 +127,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     }) });
   }
 
-  function CardEditor({ id, title, description, text, language, enabled, change, addSample = false }) {
+  function CardEditor({ id, title, description, text, language, enabled, change, addSample = false, sampleName }) {
     const mediaOnly = addSample || isSampleMediaId(id);
     const allowsVideo = addSample || lowerCardAllowsVideo(id);
     const homePreview = addSample || isHomePreviewSampleId(id);
@@ -144,7 +144,9 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     const [notice, setNotice] = useState("");
     const fileInput = useRef(null);
     const titleInput = useRef(null);
+    const nameButton = useRef(null);
     const addedVideoId = useRef(null);
+    const formId = sampleName ? `edit-${id}` : undefined;
 
     useEffect(() => {
       if (!photo) return setPreview(null);
@@ -173,7 +175,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       const targetId = addSample ? addedVideoId.current ?? sampleMediaId("home", `${Date.now()}-${crypto.randomUUID()}`) : id;
       if (addSample && video) addedVideoId.current = targetId;
       const result = await change("save", targetId, async form => {
-        if (titleChanged) form.set("title", newTitle);
+        if (titleChanged || (sampleName && photo)) form.set("title", newTitle ?? title);
         if (descriptionChanged) form.set("description", newDescription);
         if (!photo || video) return true;
         if (mediaOnly && id?.endsWith(":main") && !await isLandscapeSample(photo)) {
@@ -195,7 +197,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       setNotice("저장했습니다.");
     }
 
-    return jsxs("form", { className: "home-academy-edit home-lower-card-edit", "data-sample-draft": photo || editing ? "" : undefined, "aria-label": addSample ? text("샘플 추가") : text("{title} 편집", { title }), onSubmit: save, children: [
+    const form = jsxs("form", { id: formId, className: "home-academy-edit home-lower-card-edit", "data-sample-draft": photo || editing ? "" : undefined, "aria-label": addSample ? text("샘플 추가") : text("{title} 편집", { title }), onSubmit: save, children: [
       !mediaOnly && editing && jsxs("label", { children: [text("제목"), jsx("input", {
         ref: titleInput, required: true, maxLength: lowerCardTitleLimit, value: titleDraft ?? title,
         onChange: event => setTitleDraft(event.target.value), disabled: !enabled,
@@ -246,6 +248,21 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       error && jsx("p", { role: "alert", lang: homePreview || studioThumbnail ? "ko" : undefined, children: homePreview || studioThumbnail ? error : cardMediaText(language, text(error)) }),
       notice && jsx("span", { role: "status", children: text(notice) }),
     ] });
+    if (!sampleName) return form;
+    const nameplate = editing ? jsx("input", {
+      className: "ls-sample-name", ref: titleInput, form: formId, "aria-label": "샘플 이름", required: true, maxLength: lowerCardTitleLimit,
+      value: titleDraft ?? title, disabled: !enabled || sampleName.busy, onChange: event => setTitleDraft(event.currentTarget.value),
+      onKeyDown: event => {
+        if (event.key !== "Escape") return;
+        setTitleDraft(null); setEditing(false);
+        requestAnimationFrame(() => nameButton.current?.focus());
+      },
+    }) : jsx("button", {
+      type: "button", className: "ls-sample-name", ref: nameButton, title, "aria-label": `${title} · 이름 수정`,
+      "aria-pressed": sampleName.selected, disabled: sampleName.busy,
+      onClick: () => { sampleName.select(); if (enabled) setEditing(true); }, children: title,
+    });
+    return jsxs(Fragment, { children: [nameplate, form] });
   }
 
   function CardPhoto({ photo }) {
@@ -325,7 +342,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         form.set("id", id);
         if (await fill?.(form) === false || !verified.current) return "cancelled";
         const previewVideo = video && isHomePreviewSampleId(id);
-        const response = video ? await saveHomeSampleVideo(lowerCardEndpoint, video, { id })
+        const response = video ? await saveHomeSampleVideo(lowerCardEndpoint, video, { id, form: isLipsyncGallerySampleId(id) && form.has("title") ? form : undefined })
           : await fetch(lowerCardEndpoint, { method: "PUT", body: form });
         if (response.status === 401 && !(id === homeMainSampleId && video) && !previewVideo) {
           requestNumber.current++;
@@ -393,10 +410,10 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       return { title, description, photo: video ? undefined : media, video };
     }
 
-    function present(id, defaults, render) {
+    function present(id, defaults, render, sampleName) {
       if (overrides.get(id)?.hidden) return null;
       const { title, description, photo, video } = content(id, defaults);
-      const editor = admin && jsx(CardEditor, { id, title, description, text, language, enabled, change }, id);
+      const editor = admin && jsx(CardEditor, { id, title, description, text, language, enabled, change, sampleName }, id);
       return render({ title, description, photo, video, editor, image: photo && jsx(CardPhoto, { photo }, photo) });
     }
 
