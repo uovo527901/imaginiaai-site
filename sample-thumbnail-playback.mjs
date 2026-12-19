@@ -3,6 +3,7 @@ let stopAudio;
 
 function createPlayback(strip) {
   const panel = strip.closest(".home-create-sample, .tool-studio-examples");
+  const homeSliding = Boolean(strip.closest(".home-sample-reels"));
   const entries = new Map();
   const times = new Map();
   const locked = new Set();
@@ -64,7 +65,8 @@ function createPlayback(strip) {
 
   function update(entry) {
     const { video } = entry;
-    if (!entry.near || !pageActive || document.hidden || entry.failed) {
+    const near = entry.near || (homeSliding && [...entries.values()].some(item => item.id === entry.id && item.near));
+    if (!near || !pageActive || document.hidden || entry.failed) {
       if (audible === entry) muteCard();
       video.autoplay = false;
       if (!video.paused) {
@@ -82,16 +84,30 @@ function createPlayback(strip) {
     }
   }
 
+  const sync = () => entries.forEach(update);
   const observer = new IntersectionObserver(changes => {
     for (const change of changes) {
       const entry = entries.get(change.target);
-      if (entry) { entry.near = change.isIntersecting; update(entry); }
+      if (entry) { entry.near = change.isIntersecting; if (!homeSliding) update(entry); }
     }
-  }, { root: strip, rootMargin: "0px 25%" });
-  const sync = () => entries.forEach(update);
+    if (homeSliding) sync();
+  }, { root: strip, rootMargin: homeSliding ? "0px 55%" : "0px 25%" });
   document.addEventListener("visibilitychange", sync, { signal });
   window.addEventListener("pagehide", () => { pageActive = false; sync(); }, { signal });
   window.addEventListener("pageshow", () => { pageActive = true; sync(); }, { signal });
+  if (homeSliding) {
+    let pointer;
+    for (const name of ["pointerenter", "pointermove"]) strip.addEventListener(name, event => {
+      if (event.pointerType === "mouse") pointer = { x: event.clientX, y: event.clientY };
+    }, { signal });
+    strip.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") pointer = undefined; }, { signal });
+    strip.addEventListener("home-sample-settled", () => {
+      const hit = pointer && document.elementFromPoint(pointer.x, pointer.y)?.closest("li");
+      const entry = hit && [...entries.values()].find(item => item.video.closest("li") === hit);
+      if (entry) unmuteCard(entry);
+      else muteCard();
+    }, { signal });
+  }
 
   return function attach({ shell, video, sound, source, id }) {
     const entry = { video, sound, source, id, near: false, failed: false };
@@ -115,7 +131,7 @@ function createPlayback(strip) {
       update(entry);
     }, options);
     shell.addEventListener("pointerenter", event => {
-      if (event.pointerType === "mouse") unmuteCard(entry);
+      if (event.pointerType === "mouse" && !strip.hasAttribute("data-home-sample-moving")) unmuteCard(entry);
     }, options);
     shell.addEventListener("pointerleave", event => {
       if (event.pointerType === "mouse" && audible === entry) muteCard();
