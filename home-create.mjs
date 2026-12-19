@@ -180,6 +180,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const [selectedResolution, setSelectedResolution] = React.useState(null);
     const [audioGalleryTarget, setAudioGalleryTarget] = React.useState(null);
     const [sampleHover, setSampleHover] = React.useState(false);
+    const [sampleMoving, setSampleMoving] = React.useState(false);
     const [editSampleId, setEditSampleId] = React.useState(null);
     const workspace = React.useRef(null);
     const sampleEditor = React.useRef(null);
@@ -431,7 +432,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const editedSample = previews.find(preview => preview.id === editSampleId && preview.editor);
     const mainSample = studioLayout ? cardMedia.homeMainSample() : {};
     const sequence = useSampleSequence({ scope: "home", cards: previews, main: mainSample, enabled: studioLayout, cycle: true, hold: sampleHover,
-      blocked: busy || Boolean(fillComposer && result?.videoUrl) || cardMedia.sampleSaving || Boolean(editedSample) });
+      moving: sampleMoving, blocked: busy || Boolean(fillComposer && result?.videoUrl) || cardMedia.sampleSaving || Boolean(editedSample) });
 
     React.useLayoutEffect(() => {
       if (!studioLayout || !sidebar?.inline) return;
@@ -476,6 +477,10 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
             selected: !onReady && sequence.active?.id === preview.id,
             disabled: sequence.stopped || Boolean(onReady) || preview.preloading || !(preview.photo || preview.video),
             onSelect: () => sequence.select(preview) });
+          const reel = (preview, copy) => jsxs("li", { "data-sample-id": preview.id, children: [thumbnail(preview, copy), preview.editor && jsx("button", {
+            className: "home-sample-edit-button", type: "button", "aria-label": `${text("샘플 편집")}: ${preview.title}`, tabIndex: copy ? -1 : undefined,
+            onClick: () => setEditSampleId(preview.id), children: text("샘플 편집"),
+          })] }, preview.id);
           return jsxs("section", { ...sequence.props, className: "home-create-sample", "aria-labelledby": "home-create-sample-title", children: [
             jsxs("div", { className: "home-create-sample-frame matched-workspace-frame", "data-custom-sample": Boolean(photo || clip) || undefined, children: [
               clip ? jsx("video", {
@@ -497,12 +502,10 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
               slideScope: previews.length > (sidebar?.inline ? 3 : 2) ? "home" : undefined,
               selectedIndex: previews.findIndex(preview => !onReady && preview.id === sequence.active?.id),
               paused: sequence.stopped || Boolean(onReady),
+              onMovingChange: setSampleMoving,
               renderArrow: direction => icon(direction < 0 ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6", 16),
-              cards: previews.map(preview => jsxs("li", { children: [thumbnail(preview, false), preview.editor && jsx("button", {
-                className: "home-sample-edit-button", type: "button", "aria-label": `${text("샘플 편집")}: ${preview.title}`,
-                onClick: () => setEditSampleId(preview.id), children: text("샘플 편집"),
-              })] }, preview.id)),
-              copies: previews.map(preview => jsx("li", { children: thumbnail(preview, true) }, preview.id)),
+              cards: previews.map(preview => reel(preview, false)),
+              copies: previews.map(preview => reel(preview, true)),
             }) }),
             editedSample && jsxs("dialog", { ref: sampleEditor, className: "home-sample-editor", "aria-label": editedSample.title,
               onClose: () => setEditSampleId(null), children: [

@@ -1,7 +1,7 @@
 const introduction = "sample-introduction";
 
 export function createSampleSequence(React) {
-  return function useSampleSequence({ scope, cards, main, enabled, blocked = false, watchResult = false, cycle = false, hold = false }) {
+  return function useSampleSequence({ scope, cards, main, enabled, blocked = false, watchResult = false, cycle = false, hold = false, moving = false }) {
     const [selection, setSelection] = React.useState(null);
     const [visible, setVisible] = React.useState(() => !document.hidden);
     const [editing, setEditing] = React.useState(false);
@@ -22,7 +22,7 @@ export function createSampleSequence(React) {
     const next = cycle && available.length > 1 && available[(available.findIndex(card => card.id === active?.id) + 1) % available.length];
 
     function advance() {
-      if (!next || suspended || document.hidden) return;
+      if (!next || suspended || moving || document.hidden) return;
       setSelection(previous => previous?.scope === scope && previous.id !== active?.id && available.some(card => card.id === previous.id)
         ? previous : { scope, id: next.id });
     }
@@ -108,7 +108,7 @@ export function createSampleSequence(React) {
         });
       }
       return () => { cancelled = true; };
-    }, [enabled, scope, active?.id, active?.photo, active?.video, suspended, next?.id]);
+    }, [enabled, scope, active?.id, active?.photo, active?.video, suspended, next?.id, moving]);
 
     React.useEffect(() => {
       if (!next || stopped || !next.video || next.video === active?.video) return;
@@ -120,10 +120,10 @@ export function createSampleSequence(React) {
     }, [next?.video, active?.video, stopped]);
 
     React.useEffect(() => {
-      if (!next || suspended || (active?.video && active.video !== failedVideo)) return;
+      if (!next || suspended || moving || (active?.video && active.video !== failedVideo)) return;
       const timer = setTimeout(advance, active?.video ? 1200 : 4500);
       return () => clearTimeout(timer);
-    }, [scope, active?.id, active?.video, next?.id, suspended, failedVideo]);
+    }, [scope, active?.id, active?.video, next?.id, suspended, failedVideo, moving]);
 
     function select(card) {
       if (editing || blocked || hasResult || !available.some(item => item.id === card?.id)) return;

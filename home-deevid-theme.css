@@ -527,6 +527,8 @@ html[data-home-page] .home-navigation-layout[data-compact="false"]:has(.home-cre
 }
 .home-preview-strip[data-dragging] { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; }
 .home-preview-strip[data-sample-slide] { scroll-snap-type: none; scroll-behavior: auto; }
+.home-preview-strip[data-home-sample-slide] { overflow: clip; touch-action: pan-y pinch-zoom; }
+.home-preview-strip[data-home-sample-slide] > li { translate: var(--home-sample-offset, 0px); }
 .home-preview-strip [data-card-preview-frame], .home-preview-strip img { user-select: none; }
 .home-preview-strip > li { min-width: 0; scroll-snap-align: start; }
 .home-preview-arrow {
