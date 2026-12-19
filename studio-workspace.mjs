@@ -1,10 +1,14 @@
 import { copyCatalog } from "./site-language.mjs";
+import { createHomeToolCarousel } from "./home-tool-carousel.mjs";
 import { landscapeSample } from "./landscape-sample.mjs";
 import { sampleMediaId } from "./home-lower-card-config.mjs";
+import { createSampleSequence } from "./sample-sequence.mjs";
+import { createSampleThumbnailPlayback } from "./sample-thumbnail-playback.mjs";
 
 const copy = copyCatalog(`
 닫기|Close|閉じる|关闭|Fermer
 모델 선택|Model selection|モデル選択|选择模型|Choix du modèle
+모델: {model}|Model: {model}|モデル: {model}|模型：{model}|Modèle : {model}
 이미지를 동영상으로|Image to Video|画像から動画|图像转视频|Image en vidéo
 시작 이미지|Start image|開始画像|起始图像|Image de départ
 참조 이미지|Reference image|参照画像|参考图像|Image de référence
@@ -29,11 +33,15 @@ Agent로 만들기|Create with Agent|Agentで作成|用 Agent 创作|Créer avec
 제작 도구|Creation tools|制作ツール|创作工具|Outils de création
 사이드바 접기|Collapse sidebar|サイドバーを閉じる|收起侧边栏|Replier la barre latérale
 사이드바 펼치기|Expand sidebar|サイドバーを開く|展开侧边栏|Déplier la barre latérale
-무료로 시작하기|Get started for free|無料で始める|免费开始|Commencer gratuitement
-신규|New|新着|新增|Nouveau
-샘플 동영상|Sample videos|サンプル動画|示例视频|Vidéos exemples
+모델 고르기|Choose a model|モデルを選ぶ|选择模型|Choisir un modèle
+제작 기능|Creative tools|制作ツール|创作工具|Outils de création
+전체 화면에서 열기|Open full screen|全画面で開く|全屏打开|Ouvrir en plein écran
+샘플 동영상|Sample video|サンプル動画|示例视频|Vidéo d’exemple
 미리보기 소리|Preview sound|プレビューの音声|预览声音|Son de l’aperçu
 샘플 미리보기|Sample preview|サンプルプレビュー|示例预览|Aperçu d’exemple
+나만의 AI 아바타 만들기|Create your own AI avatar|自分だけのAIアバターを作成|创建专属 AI 虚拟形象|Créez votre propre avatar IA
+지금 생성|Create now|今すぐ作成|立即创建|Créer maintenant
+쇼케이스|Showcase|ショーケース|作品展示|Vitrine
 샘플 {count}|Sample {count}|サンプル {count}|示例 {count}|Exemple {count}
 이전 샘플|Previous sample|前のサンプル|上一个示例|Exemple précédent
 다음 샘플|Next sample|次のサンプル|下一个示例|Exemple suivant
@@ -59,6 +67,7 @@ const tools = {
   "ai-music": ["AI 음악", "music"],
   "text-to-speech": ["텍스트 음성 변환", "speech"],
   "ai-ads": ["AI 광고", "ads", "Image to Video"],
+  "3d-previs": ["3D Previs", "model"],
 };
 
 const icons = {
@@ -79,17 +88,11 @@ const icons = {
   upload: "M14 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5M3 16l5-5 4 4 3-3 3 3m-2 4h6m-3-3v6M8 8h.01",
   back: "m15 18-6-6 6-6",
   next: "m9 18 6-6-6-6",
+  check: "m5 12 4 4L19 6",
   play: "m9 5 12 7-12 7z",
   globe: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2a16 16 0 0 1 0 20 16 16 0 0 1 0-20Z",
 };
 
-const videoSamples = [
-  ["/hero-media/robot-battle.webp", "/hero-media/robot-battle.mp4", "Robot showdown"],
-  ["/hero-media/highway-earthquake-sample.webp", "/hero-media/highway-earthquake.mp4", "Highway earthquake"],
-  ["/hero-media/busan-tsunami-sample.webp", "/hero-media/busan-tsunami.mp4", "Busan tsunami"],
-  ["/hero-media/helicopter-explosion-sample.webp", "/hero-media/helicopter-explosion.mp4", "Helicopter explosion"],
-  ["/academy/media/coast.webp", null, "Coastal landscape"],
-];
 const modelLinks = [
   ["seedance-2.5", "Seedance 2.5", "/seedance/"],
   ["kling-4", "Kling Studio", "/kling/"],
@@ -98,28 +101,67 @@ const modelLinks = [
   ["nano-banana-3", "Nano Banana 3", "/#nano-banana-3"],
 ];
 const categoryLinks = [
-  ["AI 동영상", "imageVideo", "/#create"],
-  ["AI 오디오", "speech", "/studio/text-to-speech/"],
-  ["3D Previs", "model", "/previs/"],
+  ["ai-image", "AI 이미지", "image"],
+  ["ai-video", "AI 동영상", "imageVideo"],
+  ["text-to-speech", "AI 오디오", "speech"],
+  ["ai-music", "AI 음악", "music"],
+  ["ai-avatar", "AI 아바타", "avatar"],
+  ["ai-lipsync", "AI Lipsync", "lipsync"],
+  ["3d-previs", "3D Previs", "model"],
 ];
-const imageSamples = {
+
+const videoExamples = [
+  ["/hero-media/robot-battle.webp", "/hero-media/robot-battle.mp4", "Robot showdown"],
+  ["/hero-media/highway-earthquake-sample.webp", "/hero-media/highway-earthquake.mp4", "Highway earthquake"],
+  ["/hero-media/busan-tsunami-sample.webp", "/hero-media/busan-tsunami.mp4", "Busan tsunami"],
+  ["/hero-media/helicopter-explosion-sample.webp", "/hero-media/helicopter-explosion.mp4", "Helicopter explosion"],
+  ["/academy/media/coast.webp", null, "Coastal landscape"],
+];
+const imageExamples = {
   "ai-image": ["forest", "coast", "room", "coffee", "city"],
-  "image-editor": ["sneaker", "bottle", "coffee", "room", "portrait"],
-  "ai-avatar": ["portrait", "room", "coast", "forest", "city"],
-  "ai-music": ["coffee", "room", "city", "coast", "forest"],
   "text-to-speech": ["room", "portrait", "coffee", "city", "forest"],
-  "ai-ads": ["bottle", "sneaker", "camera", "coffee", "room"],
+  "ai-music": ["coffee", "room", "city", "coast", "forest"],
+  "ai-avatar": ["portrait", "room", "coast", "forest", "city"],
 };
 
+export const studioHasOwnExamples = tool => tool === "image-to-video" || Object.hasOwn(imageExamples, tool);
+export const studioUsesSplitWorkspace = tool => tool === "ai-image" || tool === "image-to-video" || tool === "text-to-speech" || tool === "ai-music";
+
+function studioExamples(tool, language, cardMedia) {
+  const defaults = imageExamples[tool]?.map(name => [`/academy/media/${name}.webp`]) ?? videoExamples;
+  const media = (id, [poster, clip, label] = [], fallbackTitle) => {
+    if (cardMedia.hidden(id)) return null;
+    const { title, photo, video } = cardMedia.content(id, {});
+    return { id, title: (tool === "ai-avatar" ? title : undefined) ?? label ?? fallbackTitle, photo: photo ?? (video ? undefined : poster), video: video ?? (photo ? undefined : clip), poster };
+  };
+  const cards = defaults.map((example, index) => media(sampleMediaId(tool, index + 1), example,
+    copy(language, "샘플 {count}", { count: index + 1 })));
+  if (tool === "image-to-video") cards.push(...cardMedia.imageToVideoThumbnailIds.map((id, index) => media(id, undefined,
+    copy(language, "샘플 {count}", { count: defaults.length + index + 1 }))));
+  const main = media(sampleMediaId(tool, "main"), tool === "ai-avatar" ? undefined : landscapeSample);
+  return { main: (tool === "ai-avatar" && !main?.photo && !main?.video ? null : main) ?? cards.find(card => card?.photo && !card.video) ?? {},
+    cards: cards.filter(Boolean) };
+}
+
 export function studioToolFromPath(path) {
+  if (/^\/previs\/?$/.test(path)) return "3d-previs";
   const match = /^\/studio(?:\/([^/]+))?\/?$/.exec(path);
   if (!match) return null;
+  if (match[1] === "ai-audio") return "text-to-speech";
   return Object.hasOwn(tools, match[1]) ? match[1] : "image-to-video";
 }
 
-export const studioPath = (tool = "image-to-video") => `/studio/${tool}/`;
+export const studioPath = (tool = "image-to-video") => tool === "3d-previs" ? "/previs/" : `/studio/${tool}/`;
 export const studioLegacyMode = tool => tools[tool]?.[2] ?? "Image to Video";
-export const studioCopy = (language, label) => copy(language, label);
+export const studioCopy = (language, label, values) => copy(language, label, values);
+
+export function readStudioModel(tool) {
+  try { return sessionStorage.getItem(`toast-studio-model:${tool}`); } catch { return null; }
+}
+
+export function saveStudioModel(tool, model) {
+  try { sessionStorage.setItem(`toast-studio-model:${tool}`, model); } catch {}
+}
 
 export function studioVideoTabs(jsx, language, linkFor, isReference, startHref = studioPath()) {
   return jsx("nav", { className: "creator-input-tabs", "aria-label": copy(language, "이미지 입력 방식"),
@@ -133,7 +175,7 @@ export function studioIcon(jsx, name, size = 19) {
     strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, children: jsx("path", { d: icons[name] }) });
 }
 
-export function studioUpload(jsx, jsxs, language, input, { video = false, filename, disabled } = {}) {
+export function studioUpload(jsx, jsxs, language, input, { video = false, filename, disabled, preview } = {}) {
   const hint = copy(language, video ? "클릭하거나 파일을 끌어다 업로드하세요" : "클릭하거나 이미지를 끌어다 업로드하세요");
   return jsxs("label", { className: "tool-studio-upload", "data-disabled": !!disabled,
     onDragOver: event => {
@@ -151,196 +193,271 @@ export function studioUpload(jsx, jsxs, language, input, { video = false, filena
       for (const file of field.multiple ? files : files.slice(0, 1)) transfer.items.add(file);
       field.files = transfer.files;
       field.dispatchEvent(new Event("change", { bubbles: true }));
-    }, children: [input, jsx("span", { className: "tool-studio-upload-icon", children: studioIcon(jsx, "upload", 22) }),
+    }, children: [input, preview ? jsx("img", { className: "studio-avatar-upload-preview", src: preview, alt: "" }) :
+      jsx("span", { className: "tool-studio-upload-icon", children: studioIcon(jsx, "upload", 22) }),
       jsx("span", { children: filename || hint }), jsx("small", { children: video ? "MP4 · MOV · WebM" : "JPG · PNG · WebP" })],
   });
 }
 
 export function createStudioWorkspace(React, jsx, jsxs) {
-  function ImageToVideoSample({ photo, video, onReady, onError, label, title, soundLabel }) {
+  const useSampleSequence = createSampleSequence(React);
+  const PlayingSampleThumbnail = createSampleThumbnailPlayback(React, jsx, jsxs);
+  const SampleCarousel = createHomeToolCarousel(React, jsx, jsxs, {
+    className: "home-preview-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", visibleCards: 4, verticalWheel: false,
+  });
+  const AvatarCarousel = createHomeToolCarousel(React, jsx, jsxs, {
+    className: "home-preview-carousel studio-avatar-carousel", trackClassName: "home-preview-strip", arrowClassName: "home-preview-arrow", verticalWheel: false,
+  });
+  let audibleSample;
+
+  function muteSample(media) {
+    if (!media) return;
+    media.muted = true;
+    if (audibleSample === media) audibleSample = undefined;
+  }
+
+  function useSamplePlayback(source, soundLabel, thumbnail = false, sequence) {
     const player = React.useRef(null);
     const playback = React.useRef(null);
-    const [playing, setPlaying] = React.useState(false);
-    const [manual, setManual] = React.useState(false);
-    const [muted, setMuted] = React.useState(false);
+    const pointerType = React.useRef(null);
+    const [muted, setMuted] = React.useState(true);
 
     function play(quiet) {
       const media = player.current;
-      if (!media) return;
-      media.muted = quiet;
-      setMuted(quiet);
+      if (!media || sequence?.stopped) return;
+      if (quiet) muteSample(media);
+      else {
+        if (audibleSample !== media) muteSample(audibleSample);
+        audibleSample = media;
+        media.muted = false;
+      }
       const attempt = media.play();
       playback.current = attempt;
-      void attempt.catch(error => {
-        if (playback.current === attempt && !quiet && error.name === "NotAllowedError") play(true);
+      void attempt.catch(() => {
+        if (playback.current !== attempt || player.current !== media) return;
+        muteSample(media);
+        void media.play().catch(() => {});
       });
     }
 
-    return jsxs("div", { className: "tool-studio-feature matched-workspace-frame card-preview-shell", "data-video-sample": !!video,
-      onPointerEnter: event => { if (event.pointerType === "mouse" && !manual) play(muted); },
-      onPointerLeave: event => {
-        if (event.pointerType !== "mouse" || manual) return;
+    React.useLayoutEffect(() => {
+      const media = player.current;
+      if (!source || !media || sequence) return;
+      muteSample(media);
+      setMuted(true);
+      const observer = thumbnail && new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          if (media.paused) play(audibleSample !== media);
+        } else {
+          playback.current = null;
+          muteSample(media);
+          media.pause();
+        }
+      });
+      if (observer) observer.observe(media);
+      else play(true);
+      return () => {
         playback.current = null;
-        player.current?.pause();
-      }, children: [
-      video ? jsx("video", { ref: player, src: video, poster: photo, muted, playsInline: true, preload: "metadata", controls: manual,
-        "aria-label": label, onLoadedMetadata: onReady, onError, onPlaying: () => setPlaying(true), onPause: () => setPlaying(false),
-        onEnded: () => setPlaying(false), onVolumeChange: event => setMuted(event.currentTarget.muted),
-      }) : photo && jsx("img", { src: photo, alt: label }),
-      video && !playing && !manual && jsx("button", { className: "tool-studio-play", type: "button", "aria-label": label, onClick: () => {
-        setManual(true);
-        play(false);
-      }, children: studioIcon(jsx, "play", 26) }),
-      video && !manual && jsx("button", { className: "card-preview-sound", type: "button", "aria-label": soundLabel, "aria-pressed": !muted,
-        onClick: () => play(!muted), children: muted ? "🔇" : "🔊",
+        if (observer) observer.disconnect();
+        muteSample(media);
+      };
+    }, [source, thumbnail, Boolean(sequence)]);
+
+    React.useEffect(() => {
+      if (!sequence) return;
+      const media = player.current;
+      return () => { if (media) { playback.current = null; media.pause(); muteSample(media); } };
+    }, [source, Boolean(sequence), sequence?.stopped]);
+
+    function toggleSound() {
+      if (player.current) play(!player.current.muted);
+    }
+
+    function toggleOnTouch(event) {
+      const pointer = event.nativeEvent.pointerType || pointerType.current;
+      pointerType.current = null;
+      if (!source || !event.detail || (pointer !== "touch" && pointer !== "pen")) return false;
+      toggleSound();
+      return true;
+    }
+
+    return {
+      frame: {
+        onPointerEnter: event => {
+          if (event.pointerType !== "mouse") return;
+          event.currentTarget.setAttribute("data-sample-hover", "");
+          play(false);
+        },
+        onPointerLeave: event => {
+          if (event.pointerType !== "mouse") return;
+          event.currentTarget.removeAttribute("data-sample-hover");
+          muteSample(player.current);
+          if (sequence && player.current) { playback.current = null; player.current.pause(); player.current.currentTime = 0; }
+        },
+        onPointerDown: event => { pointerType.current = event.pointerType; },
+      },
+      video: { ref: player, src: source, autoPlay: !thumbnail, muted, loop: true, playsInline: true, preload: thumbnail ? "metadata" : "auto",
+        onVolumeChange: event => setMuted(event.currentTarget.muted) },
+      sound: source && jsx("button", { className: "card-preview-sound", type: "button", "aria-label": soundLabel, tabIndex: sequence?.copy ? -1 : undefined,
+        "aria-pressed": !muted, onClick: event => { event.stopPropagation(); toggleSound(); }, children: muted ? "🔇" : "🔊" }),
+      toggleOnTouch,
+    };
+  }
+
+  function SampleThumbnail({ photo, video, videoPoster, preloading, soundLabel, label, selected, disabled, onSelect, sequence }) {
+    const source = !preloading && video;
+    const playback = useSamplePlayback(source, soundLabel, true, sequence);
+    return jsxs("div", { className: "card-preview-shell", ...playback.frame, children: [
+      jsx("button", { className: "home-preview-thumbnail", type: "button", "aria-label": label, "aria-pressed": selected, disabled,
+        tabIndex: sequence?.copy ? -1 : undefined,
+        onClick: event => { if (sequence || !playback.toggleOnTouch(event)) onSelect(); },
+        children: photo ? jsx("img", { src: photo, alt: "" }) : source && jsx("video", { ...playback.video, poster: videoPoster, "aria-hidden": true }),
       }),
+      playback.sound,
+    ] });
+  }
+
+  function ImageToVideoSample({ photo, video, label, title, soundLabel, sequence }) {
+    const playback = useSamplePlayback(sequence ? undefined : video, soundLabel);
+    return jsxs("div", { className: "home-create-sample-frame tool-studio-feature matched-workspace-frame card-preview-shell", "data-video-sample": !!video,
+      ...(sequence ? { onPointerEnter: event => event.currentTarget.setAttribute("data-sample-hover", ""),
+        onPointerLeave: event => { if (event.pointerType === "mouse") event.currentTarget.removeAttribute("data-sample-hover"); } }
+        : { ...playback.frame, onClick: playback.toggleOnTouch }), children: [
+      video ? jsx("video", { ...(sequence ? { ...sequence.video, src: video } : playback.video), poster: photo, "aria-label": label }, sequence?.active?.id) : photo && jsx("img", { src: photo, alt: label }),
+      sequence && video ? jsx("button", { className: "card-preview-sound", type: "button", "aria-label": soundLabel,
+        "aria-pressed": !sequence.muted, onClick: sequence.toggleSound, children: sequence.muted ? "🔇" : "🔊" }) : playback.sound,
       jsx("h2", { id: "tool-studio-sample-title", className: "matched-workspace-label", children: title }),
     ] });
   }
 
-  return function StudioWorkspace({ tool, language, linkFor, sections, children, feedback, cardMedia, activeModel }) {
-    const lipsync = tool === "ai-lipsync";
-    const imageToVideo = tool === "image-to-video";
-    const text = (label, values) => copy(language, label, values);
+  return function StudioWorkspace({ tool, language, linkFor, sidebar, children, feedback, activeModel, modelName, selectModel, samples, exampleMedia, result, submitRef, resultRef }) {
+    const text = label => copy(language, label);
     const [title] = tools[tool];
-    const samples = imageSamples[tool]?.map(name => [`/academy/media/${name}.webp`, null, ""]) ?? videoSamples;
-    const mainId = sampleMediaId(tool, "main");
-    const sampleIds = [mainId, ...samples.map((_, index) => sampleMediaId(tool, index + 1))]
-      .filter(id => (imageToVideo && id === mainId) || !cardMedia.hidden(id));
-    const addedThumbnailIds = imageToVideo ? cardMedia.imageToVideoThumbnailIds : [];
-    const draftThumbnailId = imageToVideo ? cardMedia.imageToVideoDraftId : null;
-    sampleIds.push(...addedThumbnailIds);
-    const thumbnailIds = sampleIds.filter(id => id !== mainId);
-    if (draftThumbnailId) thumbnailIds.push(draftThumbnailId);
-    const extendedThumbnails = imageToVideo && thumbnailIds.length > samples.length;
-    const thumbnailTrack = React.useRef(null);
-    const [selectedId, setSelectedId] = React.useState(mainId);
-    const [playing, setPlaying] = React.useState(false);
+    const split = studioUsesSplitWorkspace(tool);
+    const avatar = tool === "ai-avatar";
+    const hasPanes = split || avatar;
+    const [selectedId, setSelectedId] = React.useState(null);
     const [openClip, setOpenClip] = React.useState(null);
     const clipDialog = React.useRef(null);
-    const [sidebarOpen, setSidebarOpen] = React.useState(() => !matchMedia("(max-width: 590px)").matches);
-    const sidebarId = React.useId();
-    const sidebarLabel = text(sidebarOpen ? "사이드바 접기" : "사이드바 펼치기");
-    const sampleId = sampleIds.includes(selectedId) ? selectedId : sampleIds[0];
-    const sampleNumber = id => id === draftThumbnailId ? samples.length + addedThumbnailIds.length + 1
-      : addedThumbnailIds.includes(id) ? samples.length + addedThumbnailIds.indexOf(id) + 1 : Number(id.split(":").at(-1));
-    const sampleAt = id => id === mainId ? landscapeSample : samples[sampleNumber(id) - 1] ?? [];
-    const sampleLabel = id => sampleAt(id)[2] || text("샘플 {count}", { count: sampleNumber(id) });
-    const mediaFor = id => {
-      const [defaultPhoto, defaultVideo] = sampleAt(id);
-      const { photo, video } = cardMedia.content(id, {});
-      return { poster: photo ?? (video ? undefined : defaultPhoto), video: video ?? (photo ? undefined : defaultVideo), uploadedVideo: video };
-    };
-    const featureId = sampleId && (sampleId === mainId || !mediaFor(sampleId).video) ? sampleId : sampleIds.find(id => id === mainId || !mediaFor(id).video);
-    const { poster, video } = featureId ? mediaFor(featureId) : {};
-    const previewTitle = imageSamples[tool] ? text("샘플 미리보기") : text("샘플 동영상");
+    const preview = exampleMedia ? studioExamples(tool, language, exampleMedia) : samples;
+    const rotates = Boolean(exampleMedia && !avatar && preview.cards.some(card => card.video));
+    const slides = rotates || Boolean(exampleMedia && !avatar && preview.main?.video);
+    const sequence = useSampleSequence({ scope: tool, cards: preview?.cards ?? [], main: preview?.main, enabled: rotates,
+      blocked: Boolean(result) || exampleMedia?.sampleSaving, watchResult: hasPanes });
+    const selectedSample = preview?.cards.find(sample => sample.id === selectedId);
+    const featured = (rotates && sequence.active) || (selectedSample?.photo && (!exampleMedia || !selectedSample.video) ? selectedSample : preview?.main);
+    const previewTitle = text(exampleMedia && imageExamples[tool] ? "샘플 미리보기" : "샘플 동영상");
 
-    function revealDraft() {
-      const track = thumbnailTrack.current;
-      if (track) track.scrollLeft = track.scrollWidth;
-    }
-
-    React.useLayoutEffect(() => {
-      if (draftThumbnailId) revealDraft();
-    }, [draftThumbnailId]);
-
-    function chooseSample(id) {
-      if (!id) return;
-      setPlaying(false);
-      setSelectedId(id);
-      const { video: clip } = mediaFor(id);
-      if (clip && id !== mainId) {
-        setOpenClip({ clip, label: sampleLabel(id) });
+    function chooseSample({ id, title, video }) {
+      setSelectedId(id === selectedId && !video ? null : id);
+      if (video) {
+        muteSample(audibleSample);
+        setOpenClip({ clip: video, label: title });
         if (!clipDialog.current.open) clipDialog.current.showModal();
       }
     }
 
-    function stepSample(offset) {
-      if (extendedThumbnails) {
-        const track = thumbnailTrack.current;
-        const [first, second] = track.children;
-        track.scrollLeft += offset * (second.getBoundingClientRect().left - first.getBoundingClientRect().left);
-        return;
-      }
-      const index = sampleIds.indexOf(sampleId);
-      chooseSample(sampleIds[(index + offset + sampleIds.length) % sampleIds.length]);
-    }
+    const category = ["image-to-video", "reference-to-video", "text-to-video", "video-editor", "ai-ads"].includes(tool) ? "ai-video"
+      : tool === "image-editor" ? "ai-image" : tool;
+    const toolLink = ([id, label, icon]) => jsxs("a", { href: linkFor(studioPath(id)),
+      "aria-current": id === category ? "page" : undefined,
+      children: [studioIcon(jsx, icon, 16), jsx("span", { children: text(label) })],
+    }, id);
 
-    const renderSample = render => imageToVideo ? cardMedia.presentImageToVideoSample({
-      title: previewTitle, photo: landscapeSample[0], video: landscapeSample[1],
-    }, render, () => chooseSample(mainId)) : render({});
+    const panel = jsxs("div", { id: "home-navbar-panel", className: "home-navbar-panel", ref: sidebar.panelRef, "data-studio-split-nav": split ? "" : undefined,
+      "data-menu-open": sidebar.open, inert: !sidebar.open || undefined, onClick: event => {
+        if (event.target.closest("a[href]")) sidebar.close();
+      }, children: [
+        jsxs("div", { className: "creator-sidebar-controls", children: [
+          jsx("h2", { id: "tool-studio-model-title", className: "creator-sidebar-heading", children: text("모델 고르기") }),
+          jsx("nav", { className: "creator-sidebar-models studio-sidebar-models", "aria-labelledby": "tool-studio-model-title", children: modelLinks.map(([id, name, href]) =>
+            jsxs("a", { href: linkFor(href), lang: "en", "data-active-model": id === activeModel || undefined,
+              "data-model-indicator": modelName && id === activeModel || undefined,
+              "aria-current": modelName && id === activeModel ? "true" : undefined,
+              onClick: selectModel ? event => {
+                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                if (selectModel(id)) event.preventDefault();
+              } : undefined,
+              children: [split ? jsx("span", { children: name }) : name,
+                modelName && id === activeModel && studioIcon(jsx, "check", 14), studioIcon(jsx, "next", 14)] }, id)) }),
+          jsx("h2", { id: "tool-studio-nav-title", className: "creator-sidebar-heading", children: text("제작 기능") }),
+          jsx("nav", { className: "home-create-tabs studio-sidebar-tools", "aria-labelledby": "tool-studio-nav-title", children: categoryLinks.map(toolLink) }),
+        ] }),
+        jsx("nav", { className: "home-navbar-menu text-[#9AAFC8]", "aria-label": sidebar.sectionsLabel,
+          children: sidebar.sections.map(([icon, label, href]) => jsxs("a", { href: linkFor(href), children: [icon, jsx("span", { children: label })] }, href)) }),
+      ] });
 
-    return jsxs("div", { className: "tool-studio", "data-tool": tool, "data-sidebar-open": sidebarOpen, children: [
-      jsx("button", { className: "sidebar-toggle tool-studio-sidebar-toggle", type: "button", "aria-expanded": sidebarOpen,
-        "aria-controls": sidebarId, "aria-label": sidebarLabel, title: sidebarLabel, onClick: () => setSidebarOpen(open => !open),
-        children: studioIcon(jsx, sidebarOpen ? "back" : "next", 18),
-      }),
-      jsx("div", { className: "tool-studio-sidebar-slot", children: jsxs("aside", { className: "tool-studio-sidebar", id: sidebarId,
-        inert: sidebarOpen ? undefined : "", children: [
-        jsx("h2", { id: "tool-studio-nav-title", children: text("제작 도구") }),
-        jsxs("nav", { "aria-labelledby": "tool-studio-nav-title", children: [
-          ...categoryLinks.map(([label, icon, href]) => jsxs("a", { href: linkFor(href), className: "tool-studio-category", children: [studioIcon(jsx, icon),
-            jsx("span", { className: "tool-studio-nav-label", children: text(label) }),
-          ] }, label)),
-          ...Object.entries(tools).filter(([id]) => id !== "ai-lipsync" || lipsync).map(([id, [label, icon]]) => jsxs("a", { href: linkFor(studioPath(id)), "aria-current": id === tool ? "page" : undefined, children: [studioIcon(jsx, icon),
-            jsx("span", { className: "tool-studio-nav-label", children: text(label) }),
-            id === "ai-music" && jsx("small", { children: text("신규") }),
-          ] }, id)),
-        ],
-        }),
-        jsx("nav", { className: "tool-studio-models", "aria-label": text("모델 선택"), children: modelLinks.map(([id, name, href]) =>
-          jsx("a", { href: linkFor(href), lang: "en", "data-active-model": id === activeModel || undefined, children: name }, id)),
-        }),
-        jsx("nav", { className: "tool-studio-sections", "aria-label": sections.label,
-          children: sections.links.map(([label, href]) => jsx("a", { href: linkFor(href), children: label }, href)),
-        }),
-        jsxs("a", { className: "tool-studio-agent", href: linkFor("/#create"), children: [studioIcon(jsx, "spark"), text("Agent로 만들기")] }),
-      ] }) }),
-      jsx("div", { className: "tool-studio-main", children: lipsync ? children : jsxs("div", { className: "matched-workspace", children: [
-      jsxs("section", { className: "tool-studio-controls matched-workspace-controls", "data-docked": feedback ? "" : undefined,
-        "aria-labelledby": "tool-studio-title", children: [
-        jsx("h1", { id: "tool-studio-title", children: text(title) }),
-        children,
-      ] }),
-      feedback && jsx("div", { className: "matched-workspace-feedback", children: feedback }),
-      renderSample(mainSample => jsxs("section", { className: "tool-studio-preview matched-workspace-preview", "aria-labelledby": "tool-studio-sample-title", children: [
-        imageToVideo && (selectedId === mainId || featureId === mainId || !featureId || mainSample.onReady)
-          ? jsx(ImageToVideoSample, { ...mainSample, label: sampleLabel(mainId), title: previewTitle, soundLabel: text("미리보기 소리") }, mainSample.video ?? mainSample.photo ?? mainId)
-          : featureId ? jsxs("div", { className: "tool-studio-feature matched-workspace-frame", "data-video-sample": !!video, children: [
-          playing && video
-            ? jsx("video", { src: video, poster, autoPlay: true, controls: true, playsInline: true, "aria-label": sampleLabel(featureId) }, video)
-            : poster ? jsx("img", { src: poster, alt: sampleLabel(featureId) })
-              : jsx("video", { src: `${video}#t=0.1`, muted: true, playsInline: true, preload: "metadata", "aria-hidden": true }),
-          !playing && video && jsx("button", { className: "tool-studio-play", type: "button", "aria-label": sampleLabel(featureId), onClick: () => setPlaying(true),
-            children: studioIcon(jsx, "play", 26) }),
-          jsx("h2", { id: "tool-studio-sample-title", className: "matched-workspace-label", children: previewTitle }),
-        ] }) : jsx("h2", { id: "tool-studio-sample-title", children: previewTitle }),
-        jsxs("div", { className: "matched-workspace-extras", children: [
-        imageToVideo ? mainSample.editor : cardMedia.present(mainId, { title: text("샘플 동영상") }, ({ editor }) => editor),
-        thumbnailIds.length > 0 && jsxs("div", { className: "tool-studio-carousel", "aria-label": text("샘플 미리보기"), children: [
-          jsx("button", { className: "tool-studio-arrow", type: "button", disabled: sampleIds.length < 2, "aria-label": text("이전 샘플"), onClick: () => stepSample(-1), children: studioIcon(jsx, "back", 18) }),
-          jsx("div", { className: "tool-studio-thumbnails", ref: imageToVideo ? thumbnailTrack : undefined, "data-extended": extendedThumbnails || undefined, "data-admin": cardMedia.admin || undefined, children: thumbnailIds.map(id =>
-            cardMedia.present(id, { title: sampleLabel(id) }, ({ editor }) => {
-              const { poster: image, video: clip, uploadedVideo } = mediaFor(id);
-              const thumbnail = jsxs("button", { type: "button", className: "tool-studio-thumbnail", "aria-label": sampleLabel(id), "aria-pressed": id === sampleId, disabled: id === draftThumbnailId,
-                onClick: () => chooseSample(id), children: [uploadedVideo
-                  ? jsx("video", { src: `${uploadedVideo}#t=0.1`, muted: true, playsInline: true, preload: "metadata", "aria-hidden": true })
-                  : image && jsx("img", { src: image, alt: "" }), clip && studioIcon(jsx, "play", 13)],
-              }, id);
-              return editor ? jsxs("div", { children: [thumbnail, editor] }, id) : thumbnail;
-            })),
+    const avatarThumbnail = (sample, key = sample.id) => jsx("li", { children: jsx(SampleThumbnail, {
+      ...sample, soundLabel: text("미리보기 소리"), label: sample.title ?? previewTitle, selected: sample.id === selectedId,
+      ...(sample.video ? { photo: undefined, videoPoster: sample.photo } : {}),
+      disabled: !(sample.photo || sample.video), onSelect: () => chooseSample(sample),
+    }) }, key);
+    const thumbnail = (sample, copy) => jsx("li", { children: slides && sample.video ? jsx(PlayingSampleThumbnail, {
+      id: sample.id, source: !sample.preloading && sample.video, poster: sample.photo ?? sample.poster,
+      label: sample.title, soundLabel: text("미리보기 소리"), selected: sample.id === sequence.active?.id,
+      disabled: sequence.stopped || sample.preloading, copy, onSelect: () => sequence.select(sample),
+    }) : jsx(SampleThumbnail, {
+      ...sample, soundLabel: text("미리보기 소리"), label: sample.title, selected: sample.id === (rotates ? sequence.active?.id : selectedId),
+      ...(exampleMedia && sample.video ? { photo: undefined, videoPoster: sample.photo } : {}),
+      sequence: rotates || copy ? { stopped: sequence.stopped, copy } : undefined,
+      disabled: (rotates && sequence.stopped) || sample.preloading || !(sample.photo || sample.video),
+      onSelect: () => rotates ? sequence.select(sample) : chooseSample(sample),
+    }) }, sample.id);
+    const samplePanel = preview && jsxs("section", { ...(rotates ? sequence.props : {}), className: exampleMedia ? "tool-studio-examples" : "home-create-sample", "aria-labelledby": "tool-studio-sample-title", children: [
+          avatar ? jsxs(React.Fragment, { children: [
+            jsxs("div", { className: "studio-avatar-hero", children: [
+              jsx("p", { children: text("나만의 AI 아바타 만들기") }),
+              jsx("button", { type: "button", onClick: event => {
+                const upload = event.currentTarget.closest(".studio-split-panes").querySelector(".tool-studio-upload input[type=file]");
+                if (upload && !upload.disabled) { upload.focus(); upload.click(); }
+              }, children: text("지금 생성") }),
+            ] }),
+            jsx("h2", { id: "tool-studio-sample-title", className: "studio-avatar-showcase-title", children: text("쇼케이스") }),
+            jsx(AvatarCarousel, {
+              cards: [...(featured?.id ? [avatarThumbnail(featured, "featured")] : []),
+                ...preview.cards.filter(sample => sample.id !== preview.main?.id).map(sample =>
+                  avatarThumbnail(sample.id === featured?.id && preview.main?.id ? preview.main : sample, sample.id))],
+              label: previewTitle, previous: text("이전 샘플"), next: text("다음 샘플"),
+              renderArrow: direction => studioIcon(jsx, direction < 0 ? "back" : "next", 18),
+            }),
+            preview.cards.length > 0 && jsx("ul", { className: "studio-avatar-grid", "aria-label": previewTitle,
+              children: preview.cards.map(sample => avatarThumbnail(sample)) }),
+          ] }) : jsx(ImageToVideoSample, { photo: featured.photo, video: featured.video, label: exampleMedia ? featured.title ?? previewTitle : selectedSample?.photo ? selectedSample.title : previewTitle,
+            title: previewTitle, soundLabel: text("미리보기 소리"), sequence: rotates ? sequence : undefined }),
+          !avatar && preview.cards.length > 0 && jsx(SampleCarousel, {
+            ...(slides ? { slideScope: tool, paused: sequence.stopped, copies: preview.cards.map(sample => thumbnail(sample, true)) } : {}),
+            cards: preview.cards.map(sample => thumbnail(sample, false)),
+            label: text("샘플 미리보기"), previous: text("이전 샘플"), next: text("다음 샘플"),
+            renderArrow: direction => studioIcon(jsx, direction < 0 ? "back" : "next", 18),
           }),
-          jsx("button", { className: "tool-studio-arrow", type: "button", disabled: sampleIds.length < 2, "aria-label": text("다음 샘플"), onClick: () => stepSample(1), children: studioIcon(jsx, "next", 18) }),
-        ] }),
-        imageToVideo && cardMedia.imageToVideoAddButton(revealDraft),
-        cardMedia.feedbackFor(id => id.startsWith(`sample:${tool}:`)),
-        ] }),
-        jsxs("dialog", { className: "tool-studio-clip", ref: clipDialog, onClose: () => setOpenClip(null), "aria-label": openClip?.label ?? text("샘플 미리보기"), children: [
-          openClip && jsx("video", { src: openClip.clip, autoPlay: true, controls: true, playsInline: true, "aria-label": openClip.label }, openClip.clip),
-          jsx("form", { method: "dialog", children: jsx("button", { type: "submit", children: text("닫기") }) }),
-        ] }),
-      ] })),
-      ] }) }),
+          jsxs("dialog", { className: "tool-studio-clip", ref: clipDialog, onClose: () => setOpenClip(null), "aria-label": openClip?.label ?? text("샘플 미리보기"), children: [
+            openClip && jsx("video", { src: openClip.clip, autoPlay: true, controls: true, playsInline: true, "aria-label": openClip.label }, openClip.clip),
+            jsx("form", { method: "dialog", children: jsx("button", { type: "submit", children: text("닫기") }) }),
+          ] }),
     ] });
+    const heading = modelName ? jsxs("h1", { id: "tool-studio-title", className: "studio-model-heading", children: [
+      jsx("span", { children: text(title) }),
+      jsx("span", { className: "studio-model-badge", children: copy(language, "모델: {model}", { model: modelName }) }),
+    ] }) : jsx("h1", { id: "tool-studio-title", children: text(title) });
+    const controls = jsxs("section", { className: "home-create-controls tool-studio-controls", "aria-labelledby": "tool-studio-title", children: hasPanes ? [
+      heading,
+      jsxs("div", { className: "studio-split-scroll", children: [children, feedback] }),
+      jsx("div", { className: "studio-split-submit", ref: submitRef }),
+    ] : [heading, children, feedback] });
+
+    return jsx("div", { id: "create", className: "home-create-screen", "data-inline-sidebar": sidebar.inline || undefined,
+      children: jsxs("div", { className: "home-create-layout tool-studio", "data-tool": tool, "data-studio-examples": exampleMedia ? "" : undefined,
+        "data-studio-split": hasPanes ? "" : undefined, children: [
+      sidebar.inline ? jsxs("aside", { className: "home-create-sidebar home-sidebar-rail", "data-sidebar-open": sidebar.open,
+        children: [sidebar.toggle, panel] }) : sidebar.drawer ? sidebar.portal(panel, sidebar.drawer) : null,
+      hasPanes ? jsxs("div", { className: "studio-split-panes", children: [
+        controls,
+        jsxs("div", { className: "studio-split-display", children: [
+          jsx("div", { className: "studio-split-output", ref: resultRef, children: result }),
+          samplePanel,
+        ] }),
+      ] }) : controls,
+      !hasPanes && samplePanel,
+    ] }) });
   };
 }

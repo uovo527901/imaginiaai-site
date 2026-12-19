@@ -140,6 +140,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const isSpeechStudio = isAudio && !!studio;
     const isMusic = type === "music";
     const hasAudioResult = isAudio || isMusic;
+    const avatarWorkspace = !hasAudioResult && !!studio?.formId;
     const [localDescription, setLocalDescription] = React.useState("");
     const description = studio?.prompt ?? localDescription;
     const setDescription = studio?.setPrompt ?? setLocalDescription;
@@ -152,6 +153,7 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     const [galleryVoiceStatus, setGalleryVoiceStatus] = React.useState("loading");
     const [galleryVoiceAttempt, setGalleryVoiceAttempt] = React.useState(0);
     const [photo, setPhoto] = React.useState(null);
+    const [photoPreview, setPhotoPreview] = React.useState(null);
     const [style, setStyle] = React.useState(isMusic ? "jazz" : "pixar");
     const [duration, setDuration] = React.useState("30");
     const [busy, setBusy] = React.useState(false);
@@ -175,6 +177,15 @@ export function createHomeMediaTools(React, jsx, jsxs) {
       (!hasGallery || (voice && (usesTypecast || description.trim().length <= 1000)));
 
     React.useEffect(() => () => pending.current?.abort(), []);
+    React.useEffect(() => {
+      if (!avatarWorkspace || !photo) {
+        setPhotoPreview(null);
+        return;
+      }
+      const url = URL.createObjectURL(photo);
+      setPhotoPreview(url);
+      return () => URL.revokeObjectURL(url);
+    }, [avatarWorkspace, photo]);
     React.useEffect(() => {
       if (!hasGallery || !open) return;
       const controller = new AbortController();
@@ -334,13 +345,13 @@ export function createHomeMediaTools(React, jsx, jsxs) {
     return jsxs("div", { id: studio ? undefined : `home-create-panel-${type}`, role: studio ? undefined : "tabpanel",
       "aria-labelledby": studio ? undefined : `home-create-tab-${type}`,
       className: "home-create-native home-media-panel", hidden: !open, children: [
-        jsxs("form", { onSubmit: generate, "aria-busy": busy, children: [
+        jsxs("form", { id: studio?.formId, onSubmit: generate, "aria-busy": busy, children: [
           hasAudioResult ? jsxs("label", { children: [text(isMusic ? "음악 설명" : "읽을 텍스트"), jsx("textarea", { rows: 4, maxLength: usesTypecast ? undefined : 1000, required: true,
             placeholder: isMusic ? text("예: 밝은 카페 재즈, 신나는 K-POP") : undefined,
             "aria-describedby": usesTypecast ? speechCountId : undefined, "aria-invalid": speechTooLong || undefined,
             disabled: busy, value: description, onChange: event => setDescription(event.target.value) }),
             usesTypecast && jsx("small", { id: speechCountId, children: `${speechLength}/${speechTextLimit}` })] }) :
-            studio ? studioUpload(jsx, jsxs, language, uploadInput, { filename: photo?.name, disabled: busy }) :
+            studio ? studioUpload(jsx, jsxs, language, uploadInput, { filename: photo?.name, disabled: busy, preview: photoPreview }) :
               jsxs("label", { children: [text("사진 업로드"), uploadInput] }),
           jsxs("div", { className: "home-media-toolbar", children: [
             isSpeechStudio ? jsx(SpeechVoicePicker, { voice: speechVoice, setVoice: setSpeechVoice, voices: speechVoices, language, busy,
@@ -350,14 +361,26 @@ export function createHomeMediaTools(React, jsx, jsxs) {
                   ...speechVoices.map(({ id, name, category, gender, age }) => [id, `[${category}] ${name} · ${gender} ${age}`, true]),
                   ...audioVoices.map(({ id, ko, en, effect }) => [id, !effect || language === "ko" ? ko : en]),
                   ...personalCards.filter(card => card.type === "voice").map(card => [card.id, card.en, true])]) :
-              select("스타일", style, setStyle, isMusic ? musicStyles : [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]]),
+              avatarWorkspace ? jsxs("fieldset", { className: "studio-avatar-styles", disabled: busy, children: [
+                jsx("legend", { children: text("스타일") }),
+                jsx("div", { children: [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]].map(([id, name]) => jsxs("label", { children: [
+                  jsx("input", { className: "sr-only", type: "radio", name: "studio-avatar-style", value: id, checked: style === id, onChange: () => setStyle(id) }),
+                  jsx("span", { children: text(name) }),
+                ] }, id)) }),
+              ] }) : isMusic && studio?.formId ? jsxs("fieldset", { className: "studio-style-options", disabled: busy, children: [
+                jsx("legend", { children: text("스타일") }),
+                jsx("div", { children: musicStyles.map(([id, name]) => jsxs("label", { children: [
+                  jsx("input", { className: "sr-only", type: "radio", name: "studio-music-style", value: id, checked: style === id, onChange: () => setStyle(id) }),
+                  jsx("span", { children: text(name) }),
+                ] }, id)) }),
+              ] }) : select("스타일", style, setStyle, isMusic ? musicStyles : [["pixar", "Pixar"], ["cinematic", "시네마틱"], ["illustration", "일러스트"]]),
             hasGallery && (usesTypecast || !voice) ? jsxs("div", { className: "home-media-speech-language", children: [
               select("음성 언어", speechLanguage, null, legacySpeechLanguages, { "aria-hidden": true }),
               languageControl,
             ] }) : languageControl,
             isMusic && select("길이", duration, setDuration, [15, 30, 60].map(count => [String(count), text("{count}초", { count })])),
-            jsx("button", { type: "submit", className: "home-create-primary",
-              disabled: busy || !canGenerate, children: text(busy ? "생성 중..." : "생성") }),
+            (studio?.placeSubmit ?? (node => node))(jsx("button", { type: "submit", form: studio?.formId, className: "home-create-primary",
+              disabled: busy || !canGenerate, children: text(busy ? "생성 중..." : "생성") })),
           ] }),
           hasGallery && (usesTypecast || !voice) && jsx("div", { className: "home-media-speech-emotions", role: "group",
             "aria-label": text("감정"), children: typecastEmotions.map(([id, label]) => jsx("button", { type: "button",
@@ -367,14 +390,15 @@ export function createHomeMediaTools(React, jsx, jsxs) {
         jsx("span", { className: "sr-only", role: "status", children: busy ? text("생성 중...") : result ? resultLabel : "" }),
         (speechTooLong || error) && jsx("div", { className: "home-create-status", children: jsx("p", { role: "alert",
           children: speechTooLong ? speechLengthError : isSpeechStudio ? error : typeof error === "string" ? text(Object.hasOwn(errors, error) ? errors[error] : error) : error.message }) }),
-        result && jsxs("div", { className: "home-media-result", children: [
+        result && (studio?.placeResult ?? (node => node))(jsxs("div", { className: "home-media-result", children: [
+          avatarWorkspace && jsx("h2", { className: "studio-avatar-showcase-title", children: resultLabel }),
           hasAudioResult ? jsx("audio", { ref: audio, controls: true, src: result.url, "aria-label": resultLabel,
             onPlay: hasGallery ? () => audition.current?.() : undefined,
             onError: () => setError("결과를 불러오지 못했습니다.") }) :
             jsx("img", { src: result.url, alt: resultLabel, onError: () => setError("결과를 불러오지 못했습니다.") }),
           jsx("button", { type: "button", className: "home-create-secondary", disabled: downloading, onClick: download,
             children: text(downloading ? "다운로드 중..." : "다운로드") }),
-        ] }),
+        ] })),
         gallery && (galleryPortal ? galleryTarget && jsxs(React.Fragment, { children: [
           jsx("a", { className: "toast-audio-gallery-link", href: "#toast-audio-gallery", onClick: event => {
             const destination = galleryTarget.querySelector("#toast-audio-gallery");

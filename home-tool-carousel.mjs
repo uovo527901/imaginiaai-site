@@ -6,13 +6,16 @@ function stops(track) {
   return Array.from(track.children, card => Math.min(card.offsetLeft - origin, limit));
 }
 
-function step(track, direction) {
+function step(track, direction, smooth = false) {
   const left = track.scrollLeft;
   const positions = stops(track);
   const next = direction > 0
     ? positions.find(position => position > left + 1)
     : positions.findLast(position => position < left - 1);
-  if (next !== undefined) track.scrollLeft = next;
+  if (next !== undefined) {
+    if (smooth) track.scrollTo({ left: next, behavior: "smooth" });
+    else track.scrollLeft = next;
+  }
 }
 
 export function createHomeToolCarousel(React, jsx, jsxs, {
@@ -22,18 +25,129 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
   visibleCards = 0,
   verticalWheel = true,
 } = {}) {
-  return function HomeToolCarousel({ cards, label, previous, next, renderArrow }) {
+  return function HomeToolCarousel({ cards, label, previous, next, renderArrow, slideScope, copies, paused = false, selectedIndex }) {
     const trackRef = React.useRef(null);
     const drag = React.useRef(null);
     const blockClick = React.useRef(false);
+    const slide = React.useRef(null);
+    const reveal = React.useRef(null);
+    const suspend = React.useRef(paused);
     const [atStart, setAtStart] = React.useState(true);
     const [atEnd, setAtEnd] = React.useState(true);
-    const hasMoreCards = cards.length > visibleCards;
+    const sliding = Boolean(slideScope && cards.length && copies?.length === cards.length);
+    const hasMoreCards = sliding || cards.length > visibleCards;
+    const repeats = sliding ? Math.ceil((visibleCards + 2) / cards.length) : 0;
+
+    React.useLayoutEffect(() => {
+      suspend.current = paused;
+      const track = trackRef.current;
+      if (sliding && paused) track.scrollTo({ left: track.scrollLeft, behavior: "instant" });
+    }, [paused, sliding]);
+
+    React.useLayoutEffect(() => {
+      if (!sliding) return;
+      const track = trackRef.current;
+      const carousel = track.parentElement;
+      const storageKey = `toast-sample-slide:${slideScope}`;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const events = new AbortController();
+      const { signal } = events;
+      let period = 0;
+      let position = 0;
+      let lastFrame = 0;
+      let manualUntil = 0;
+      let pointer;
+      let touching = false;
+      let hovered = matchMedia("(any-hover: hover)").matches && carousel.matches(":hover");
+      let pageActive = true;
+      let frame;
+      let fraction = 0;
+      try { fraction = Number(sessionStorage.getItem(storageKey)) || 0; } catch {}
+
+      function measure() {
+        if (period) fraction = (track.scrollLeft % period) / period;
+        period = track.children[cards.length].getBoundingClientRect().left - track.firstElementChild.getBoundingClientRect().left;
+        if (period > 0) track.scrollLeft = position = fraction * period;
+      }
+      function animate(now) {
+        const elapsed = Math.min(now - lastFrame, 50);
+        lastFrame = now;
+        if (period && pageActive && !document.hidden && !reduced.matches && !suspend.current &&
+          !touching && !hovered && pointer === undefined && now >= manualUntil &&
+          !(carousel.contains(document.activeElement) && document.activeElement.matches(":focus-visible"))) {
+          if (Math.abs(track.scrollLeft - position) > 1) position = track.scrollLeft;
+          position = (position + elapsed * period / (cards.length * 3000)) % period;
+          track.scrollLeft = position;
+        }
+        frame = requestAnimationFrame(animate);
+      }
+      function postpone() { manualUntil = performance.now() + 900; }
+      function freeze() { track.scrollTo({ left: track.scrollLeft, behavior: "instant" }); }
+      function save() {
+        if (period <= 0) return;
+        try { sessionStorage.setItem(storageKey, String((track.scrollLeft % period) / period)); } catch {}
+      }
+      function release(event) {
+        if (event.pointerId !== pointer) return;
+        pointer = undefined;
+        postpone();
+      }
+      carousel.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") { hovered = true; freeze(); } }, { signal });
+      carousel.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") hovered = false; }, { signal });
+      carousel.addEventListener("pointerdown", event => { pointer = event.pointerId; postpone(); }, { passive: true, signal });
+      track.addEventListener("touchstart", () => { touching = true; }, { passive: true, signal });
+      for (const event of ["touchend", "touchcancel"]) window.addEventListener(event, event => {
+        if (touching && !event.touches.length) { touching = false; postpone(); }
+      }, { passive: true, signal });
+      track.addEventListener("wheel", postpone, { passive: true, signal });
+      window.addEventListener("pointerup", release, { signal });
+      window.addEventListener("pointercancel", release, { signal });
+      window.addEventListener("pagehide", () => { pageActive = false; freeze(); save(); }, { signal });
+      window.addEventListener("pageshow", () => { pageActive = true; }, { signal });
+      slide.current = direction => {
+        postpone();
+        if (direction < 0 && track.scrollLeft <= 1) track.scrollLeft = period;
+        if (direction > 0 && track.scrollLeft >= scrollLimit(track) - 1 && period) track.scrollLeft %= period;
+        step(track, direction, !reduced.matches);
+      };
+      reveal.current = index => {
+        if (index < 0 || index >= cards.length) return;
+        manualUntil = performance.now() + 1200;
+        const left = track.scrollLeft;
+        const origin = track.firstElementChild.offsetLeft;
+        const positions = [];
+        for (let slot = index; slot < track.children.length; slot += cards.length) {
+          const card = track.children[slot];
+          const start = card.offsetLeft - origin;
+          const end = start + card.offsetWidth;
+          positions.push(start < left ? start : Math.max(left, end - track.clientWidth));
+        }
+        const nearest = positions.reduce((best, item) => Math.abs(item - left) < Math.abs(best - left) ? item : best);
+        if (nearest !== left) track.scrollTo({ left: nearest, behavior: reduced.matches ? "instant" : "smooth" });
+      };
+      const resize = new ResizeObserver(measure);
+      measure();
+      resize.observe(track);
+      frame = requestAnimationFrame(animate);
+      return () => {
+        save();
+        events.abort();
+        resize.disconnect();
+        cancelAnimationFrame(frame);
+        slide.current = null;
+        reveal.current = null;
+      };
+    }, [sliding, cards.length, slideScope]);
+
+    React.useLayoutEffect(() => {
+      if (selectedIndex >= 0) reveal.current?.(selectedIndex);
+    }, [selectedIndex, cards.length, sliding]);
 
     React.useLayoutEffect(() => {
       const track = trackRef.current;
       let wheelTime = -Infinity;
       function updateArrows() {
+        if (sliding) return;
         setAtStart(track.scrollLeft <= 1);
         setAtEnd(track.scrollLeft >= scrollLimit(track) - 1);
       }
@@ -70,7 +184,7 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
         drag.current = null;
         if (!current.moved) return;
         const left = track.scrollLeft;
-        const closest = stops(track).reduce((best, position) => Math.abs(position - left) < Math.abs(best - left) ? position : best, 0);
+        const closest = sliding ? left : stops(track).reduce((best, position) => Math.abs(position - left) < Math.abs(best - left) ? position : best, 0);
         delete track.dataset.dragging;
         track.scrollLeft = closest;
       }
@@ -90,10 +204,10 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
         window.removeEventListener("pointerup", finish);
         window.removeEventListener("pointercancel", finish);
       };
-    }, [cards.length, hasMoreCards]);
+    }, [cards.length, hasMoreCards, sliding]);
 
     return jsxs("div", { className, children: [
-      jsx("ul", { className: trackClassName, ref: trackRef, tabIndex: 0, "aria-label": label,
+      jsx("ul", { className: trackClassName, ref: trackRef, tabIndex: 0, "aria-label": label, "data-sample-slide": sliding ? "" : undefined,
         onPointerDown: event => {
           blockClick.current = false;
           if (!hasMoreCards || event.pointerType !== "mouse" || event.button !== 0 || event.target.closest("form")) return;
@@ -107,12 +221,14 @@ export function createHomeToolCarousel(React, jsx, jsxs, {
           event.preventDefault();
           event.stopPropagation();
         },
-        children: cards,
+        children: sliding ? [...cards, ...Array.from({ length: repeats }, (_, repeat) => copies.map(card =>
+          React.cloneElement(card, { key: `copy-${repeat}-${card.key}`, "aria-hidden": true, "data-sample-copy": "",
+            onMouseDown: event => event.preventDefault() }))).flat()] : cards,
       }),
-      jsx("button", { className: arrowClassName, type: "button", "aria-label": previous, disabled: !hasMoreCards || atStart,
-        onClick: () => step(trackRef.current, -1), children: renderArrow(-1) }),
-      jsx("button", { className: arrowClassName, type: "button", "aria-label": next, disabled: !hasMoreCards || atEnd,
-        onClick: () => step(trackRef.current, 1), children: renderArrow(1) }),
+      jsx("button", { className: arrowClassName, type: "button", "aria-label": previous, disabled: sliding ? cards.length < 2 || paused : !hasMoreCards || atStart,
+        onClick: () => sliding ? slide.current?.(-1) : step(trackRef.current, -1), children: renderArrow(-1) }),
+      jsx("button", { className: arrowClassName, type: "button", "aria-label": next, disabled: sliding ? cards.length < 2 || paused : !hasMoreCards || atEnd,
+        onClick: () => sliding ? slide.current?.(1) : step(trackRef.current, 1), children: renderArrow(1) }),
     ] });
   };
 }

@@ -16,6 +16,7 @@ const studioText = copyCatalog(`
 모델 정보|Model details|モデル情報|模型详情|Détails des modèles
 선택됨|Selected|選択済み|已选择|Sélectionné
 지금 선택한 모델: {model}|Currently selected model: {model}|選択中のモデル: {model}|当前所选模型：{model}|Modèle sélectionné : {model}
+모델: {model}|Model: {model}|モデル: {model}|模型：{model}|Modèle : {model}
 선택된 카메라: {preset}|Selected camera: {preset}|選択中のカメラ: {preset}|当前所选相机：{preset}|Caméra sélectionnée : {preset}
 오디오 켜짐|Audio on|音声あり|音频开启|Audio activé
 오디오 꺼짐|Audio off|音声なし|音频关闭|Audio désactivé
@@ -44,6 +45,7 @@ const durationOptions = byId("duration-options");
 const ratios = byId("ratio-select");
 const modelSummary = byId("model-summary");
 const selectedModel = byId("selected-model");
+const magiBadge = byId("magi-model-badge");
 const selectedSettings = byId("selected-settings");
 const prompt = byId("prompt");
 const promptVoice = setupPromptVoice(prompt, byId("prompt-voice"), byId("prompt-voice-status"), () => language);
@@ -88,7 +90,9 @@ const blenderUploads = mountBlenderUploads(byId("blender-upload"), {
   onChange: updateControls,
 });
 const frames = new Map(Object.keys(studioVideoSizes).map(ratio => [ratio, ratio.split(":").map(Number)]));
-const requestedModel = new URLSearchParams(window.location.search).get("model");
+const modelParam = new URLSearchParams(window.location.search).get("model");
+const magiParam = modelParam?.trim().toLowerCase();
+const requestedModel = magiParam === magiModel || magiParam === "magi2" ? magiModel : modelParam;
 let selection = studioVideoModels.some(option => option.id === requestedModel) ? requestedModel : "auto";
 let access;
 let jobId;
@@ -212,6 +216,10 @@ function updateControls() {
   }
   if (!supportedDurations.includes(selectedDuration())) durationInputs[0].checked = true;
   const isMagi = option?.id === magiModel;
+  if (magiBadge) {
+    magiBadge.hidden = !isMagi;
+    if (!magiBadge.hidden) magiBadge.textContent = translate("모델: {model}", { model: option.name });
+  }
   const paid = !!option && !isMagi;
   const paidMessage = "이 모델은 유료 전용입니다.";
   const needsLogin = access?.admin === false;

@@ -33,7 +33,7 @@ const glyphs = {
   down: "m6 9 6 6 6-6",
 };
 
-export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
+export function createLipsync({ Fragment, useEffect, useRef, useState }, jsx, jsxs) {
   const icon = (name, size = 20) => jsx("svg", { viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor", strokeWidth: 1.7,
     strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, children: jsx("path", { d: glyphs[name] }) });
   const button = (children, props = {}) => jsx("button", { type: "button", ...props, children });
@@ -118,7 +118,7 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
       ] });
   }
 
-  return function Lipsync({ cardMedia }) {
+  return function Lipsync({ cardMedia, workspace }) {
     const [tool, setTool] = useState("lipsync");
     const [tab, setTab] = useState("upload");
     const [source, setSource] = useState(null);
@@ -400,11 +400,10 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
         return jsx("option", { value, children: title }, value);
       }) })] });
 
-    return jsxs("main", { className: "ls-page", lang: "ko", children: [
-      jsxs("section", { className: "ls-composer", ref: composer, "aria-labelledby": "tool-studio-title", children: [
+    const controls = jsxs("section", { className: "ls-page ls-composer", lang: "ko", ref: composer, "aria-labelledby": "ls-composer-title", children: [
         jsxs("header", { className: "ls-hero", children: [
           jsxs("div", { className: "ls-kicker", lang: "en", children: [icon("spark", 15), "AI LIPSYNC STUDIO"] }),
-          jsx("h1", { id: "tool-studio-title", children: "립싱크 ai로 2K 말하기와 노래 영상 만들기" }),
+          jsx("h2", { id: "ls-composer-title", children: "립싱크 ai로 2K 말하기와 노래 영상 만들기" }),
           jsx("p", { children: "립싱크 ai로 말하기와 노래 영상을 만들어 보세요. 기존 영상의 대사를 교체하거나 사람, 애니메이션, 동물 사진에 움직임을 더할 수 있습니다. 직접 녹음한 음성이나 텍스트 음성 변환을 사용하세요. 최대 2K까지 만들 수 있습니다." }),
         ] }),
         jsx("div", { className: "ls-chips", role: "group", "aria-label": "립싱크 도구", children: Object.entries(lipsyncTools).map(([id, [label]]) =>
@@ -490,7 +489,8 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
             ] }),
           ] }),
         ] }),
-      ] }),
+      ] });
+    return jsxs(Fragment, { children: [workspace(controls), jsxs("div", { className: "ls-page", lang: "ko", children: [
       result && jsxs("section", { className: "ls-result ls-panel", "aria-labelledby": "ls-result-title", children: [
         jsx("h2", { id: "ls-result-title", children: "생성된 립싱크 영상" }),
         jsx("video", { src: result, controls: true, playsInline: true }),
@@ -508,7 +508,7 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
         ] }),
         jsx("div", { className: "ls-examples", children: activeExamples.slice(firstExample, firstExample + 3).map(({ example, slot }) => {
           const [link, badge, title, description, model, steps, tipTitle, tip] = example;
-          return cardMedia.present(sampleId(`example-${slot}`), { title }, ({ video, editor }) => jsxs("article", { className: "ls-example ls-panel", children: [
+          return cardMedia.present(sampleId(`example-${slot}`), { title }, ({ video }) => jsxs("article", { className: "ls-example ls-panel", children: [
             jsx(ExampleVideo, { clip: video || exampleAsset(slot, "mp4"), poster: video ? undefined : exampleAsset(slot, "webp"), title }, video || slot),
             jsxs("div", { className: "ls-example-body", children: [
               jsxs("div", { className: "ls-badges", children: [jsx("span", { className: "ls-badge", children: badge }), !video && jsx("span", { className: "ls-concept", children: "콘셉트 미리보기" })] }),
@@ -518,10 +518,9 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
               jsx("ol", { children: steps.map(step => jsx("li", { children: step }, step)) }),
               jsxs("details", { className: "ls-tip", children: [jsx("summary", { children: tipTitle }), jsx("p", { children: tip })] }),
               button(["이 도구 열기", icon("arrow", 14)], { className: "ls-open-tool", disabled: busy, onClick: () => chooseTool(link, true) }),
-            ] }), editor,
+            ] }),
           ] }, slot));
         }) }),
-        cardMedia.feedbackFor(isLipsyncExampleId, false),
       ] }),
       jsxs("section", { className: "ls-section ls-ideas-section", "aria-labelledby": "ls-ideas-title", children: [
         jsx("h2", { id: "ls-ideas-title", children: "립싱크 ai로 무엇을 만들까요?" }),
@@ -532,6 +531,6 @@ export function createLipsync({ useEffect, useRef, useState }, jsx, jsxs) {
             jsx("strong", { children: title }), jsx("span", { className: "ls-idea-copy", children: description }), jsx("span", { className: "ls-idea-media", children: media }),
           ] }, link)) }),
       ] }),
-    ] });
+    ] })] });
   };
 }

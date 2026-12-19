@@ -66,12 +66,10 @@ function aimedDown(direction) {
 }
 
 function tint(normal, material) {
-  if (material === 'mark') return '#604439';
-  const wood = material === 'joint' ? [175, 132, 90] : [218, 187, 147];
-  const accent = normal[2] >= 0 ? [154, 204, 229] : [218, 142, 127];
-  const strength = Math.abs(normal[2]) * (material === 'joint' ? .16 : .51);
+  if (material === 'mark') return '#F2F7FF';
+  const color = normal[2] >= 0 ? [63, 169, 255] : [255, 59, 48];
   const light = 0.94 + .12 * dot(normal, [-.33, .85, .35]);
-  return `rgb(${wood.map((channel, index) => Math.round((channel + (accent[index] - channel) * strength) * light)).join(',')})`;
+  return `rgb(${color.map(channel => Math.min(255, Math.round(channel * light))).join(',')})`;
 }
 
 function loft(rows, { sides: segments = 12, bevel = 1, material = 'wood' } = {}) {
@@ -102,10 +100,10 @@ function loft(rows, { sides: segments = 12, bevel = 1, material = 'wood' } = {})
 }
 
 function sphere(radius, material) {
-  return loft(Array.from({ length: 7 }, (_, row) => {
+  return { jointRadius: radius, ...loft(Array.from({ length: 7 }, (_, row) => {
     const angle = Math.PI * row / 6;
     return [-Math.cos(angle) * radius, Math.max(.02, Math.sin(angle)) * radius];
-  }).map(([height, width]) => [height, width, width]), { sides: 10, material });
+  }).map(([height, width]) => [height, width, width]), { sides: 10, material }) };
 }
 
 const meshes = {
@@ -115,7 +113,7 @@ const meshes = {
     const width = headRadius * Math.max(.016, Math.sin(angle)) * (1 + .18 * upper);
     return [(upper + 1) * headLength / 2, width, .90 * width, .96 * width];
   }), { sides: 24 }),
-  mark: loft([[-.009, .001, .001], [-.006, .008, .004], [0, .011, .006], [.007, .008, .004], [.01, .001, .001]], { sides: 10, material: 'mark' }),
+  mark: loft([[-.008, .004, .004], [-.002, .016, .013], [.009, .012, .026, .006], [.023, .001, .041, .038]], { sides: 10, material: 'mark' }),
   neck: loft([[-.012, .043, .037], [.012, .049, .040], [.060, .043, .036], [.094, .037, .033]]),
   chest: loft([
     [-.024, .090, .066, .071], [.026, .108, .084, .080], [.148, .153, .094, .100],
@@ -251,6 +249,17 @@ export function projectMannequin({ parts, toWorld }, project, cameraView) {
       if (area >= -1e-6) continue;
       faces.push({ id, key: `${id}-${index}`, fill, depth: depth / indices.length,
         points: indices.map(vertex => `${points[vertex].x.toFixed(2)},${points[vertex].y.toFixed(2)}`).join(' ') });
+    }
+    if (mesh.jointRadius) {
+      for (const side of [-1, 1]) {
+        const offset = apply(frame.basis, [0, 0, side * (mesh.jointRadius + .004)]);
+        const point = project(...toWorld(add(origin, offset)));
+        const points = Array.from({ length: 8 }, (_, index) => {
+          const angle = index * Math.PI / 4;
+          return `${point.x + 1.375 * Math.cos(angle)},${point.y + 1.375 * Math.sin(angle)}`;
+        }).join(' ');
+        faces.push({ id: `${id}-dot`, key: `${id}-dot-${side}`, fill: '#fff', depth: point.depth, points });
+      }
     }
   }
   faces.sort((first, second) => cameraView ? second.depth - first.depth : first.depth - second.depth);

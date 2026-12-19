@@ -93,7 +93,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
     } : media;
 
     return render({ ...preview, editor: jsxs("form", {
-      className: "home-academy-edit home-lower-card-edit", onSubmit: save,
+      className: "home-academy-edit home-lower-card-edit", onSubmit: save, "data-sample-draft": draft ? "" : undefined,
       "aria-label": videoOnly ? text("{title} 편집", { title: media.title }) : undefined, children: [
         jsx("input", { ref: fileInput, type: "file", hidden: true, disabled: !canChoose, accept: videoOnly ? "video/mp4,video/webm" : cardMediaAccept, onChange: event => {
           const file = event.target.files[0];
@@ -113,10 +113,10 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
           }
           setDraft({ file, url: URL.createObjectURL(file) });
         } }),
-        jsxs("div", { className: "home-academy-edit-buttons", lang: videoOnly ? undefined : "en", style: videoOnly ? { gridTemplateColumns: "minmax(max-content, 1fr) 1fr 1fr" } : undefined, children: [
-          jsx("button", { type: "button", disabled: !canChoose, onClick: () => fileInput.current?.click(), lang: videoOnly ? "en" : undefined, style: videoOnly ? { whiteSpace: "nowrap" } : undefined, children: videoOnly ? "Sample Replace Upload" : cardMediaText("en", "교체 / 업로드") }),
-          jsx("button", { type: "submit", disabled: !enabled || !draft || draft !== readyDraft, children: videoOnly ? text("저장") : copy("en", "저장") }),
-          jsx("button", { type: "button", disabled: !enabled || !(draft || media.photo || media.video), onClick: reset, children: videoOnly ? text("삭제") : copy("en", "삭제") }),
+        jsxs("div", { className: "home-academy-edit-buttons", lang: "en", children: [
+          jsx("button", { type: "button", disabled: !canChoose, onClick: () => fileInput.current?.click(), children: cardMediaText("en", "교체 / 업로드") }),
+          jsx("button", { type: "submit", disabled: !enabled || !draft || draft !== readyDraft, children: copy("en", "저장") }),
+          jsx("button", { type: "button", disabled: !enabled || !(draft || media.photo || media.video), onClick: reset, children: copy("en", "삭제") }),
         ] }),
         videoOnly ? invalidFile && jsx("p", { role: "alert", children: text("4MB 이하의 16:9 MP4 또는 WebM을 선택해 주세요.") }) :
           jsx("p", { className: "home-main-sample-hint", lang: "en", role: invalidFile ? "alert" : undefined,
@@ -195,7 +195,7 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       setNotice("저장했습니다.");
     }
 
-    return jsxs("form", { className: "home-academy-edit home-lower-card-edit", "aria-label": addSample ? text("샘플 추가") : text("{title} 편집", { title }), onSubmit: save, children: [
+    return jsxs("form", { className: "home-academy-edit home-lower-card-edit", "data-sample-draft": photo || editing ? "" : undefined, "aria-label": addSample ? text("샘플 추가") : text("{title} 편집", { title }), onSubmit: save, children: [
       !mediaOnly && editing && jsxs("label", { children: [text("제목"), jsx("input", {
         ref: titleInput, required: true, maxLength: lowerCardTitleLimit, value: titleDraft ?? title,
         onChange: event => setTitleDraft(event.target.value), disabled: !enabled,
@@ -385,8 +385,12 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       return render({ title, description, photo, video, editor, image: photo && jsx(CardPhoto, { photo }, photo) });
     }
 
+    function homeMainSample() {
+      return overrides.get(homeMainSampleId)?.hidden ? {} : content(homeMainSampleId, {});
+    }
+
     function presentMainSample(render) {
-      const media = overrides.get(homeMainSampleId)?.hidden ? {} : content(homeMainSampleId, {});
+      const media = homeMainSample();
       return admin ? jsx(MainSampleEditor, { media, render, text, language, canChoose: canChooseMainSample, enabled: canChangeMainSample, change }) : render(media);
     }
 
@@ -403,10 +407,10 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
       } }) : render(media);
     }
 
-    function homePreview(id, title, defaultVideo) {
+    function homePreview(id, title, defaultVideo, readOnly = false) {
       const override = overrides.get(id);
       const media = override?.hidden ? { title: override.title ?? title } : content(id, { title });
-      const editor = admin && jsx(CardEditor, { id, title: media.title, text, language, enabled, change }, id);
+      const editor = !readOnly && admin && jsx(CardEditor, { id, title: media.title, text, language, enabled, change }, id);
       const preloading = !override && Boolean(defaultVideo) && loadState === "loading";
       return { ...media, id, preloading, video: !override && (preloading || loadState === "ready") ? defaultVideo : media.video, editor };
     }
@@ -438,6 +442,6 @@ export function createHomeLowerCardEditor({ useEffect, useRef, useState }, jsx, 
         }, children: text("샘플 추가") }) }),
       }) });
     }
-    return { content, present, presentMainSample, presentImageToVideoSample, homePreview, previewSampleIds, addPreviewSample, imageToVideoThumbnailIds, imageToVideoDraftId: admin ? imageToVideoDraftId : null, imageToVideoAddButton, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, hidden: id => overrides.get(id)?.hidden === true };
+    return { content, present, homeMainSample, presentMainSample, presentImageToVideoSample, homePreview, previewSampleIds, addPreviewSample, imageToVideoThumbnailIds, imageToVideoDraftId: admin ? imageToVideoDraftId : null, imageToVideoAddButton, feedback: feedbackFor(id => !isSampleMediaId(id) && !isHomeToolCardId(id), false), feedbackFor, admin, sampleSaving: busy, hidden: id => overrides.get(id)?.hidden === true };
   };
 }

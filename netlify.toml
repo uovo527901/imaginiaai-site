@@ -53,3 +53,9 @@
   from = "/studio/*"
   to = "/index.html"
   status = 200
+
+[[redirects]]
+  from = "/previs/"
+  to = "/index.html"
+  status = 200
+  force = true
