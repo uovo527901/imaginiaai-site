@@ -4,7 +4,7 @@ import { createHomeSampleCards } from "./home-sample-cards.mjs";
 import { createHomeToolCarousel } from "./home-tool-carousel.mjs";
 import { createSampleThumbnailPlayback } from "./sample-thumbnail-playback.mjs";
 import { createSampleSequence } from "./sample-sequence.mjs";
-import { homeToolCardIds, isHomePreviewSampleId, isHomeToolCardId, sampleMediaId } from "./home-lower-card-config.mjs";
+import { homePreviewVideoUrl, homeToolCardIds, isHomePreviewSampleId, isHomeToolCardId, sampleMediaId } from "./home-lower-card-config.mjs";
 import { landscapeSample } from "./landscape-sample.mjs";
 import { copyCatalog, siteLanguageUrl } from "./site-language.mjs";
 import { studioCopy, studioPath, studioUpload, studioVideoTabs } from "./studio-workspace.mjs";
@@ -20,6 +20,11 @@ const homePreviewSamples = [
   ["/hero-media/helicopter-explosion.mp4", "Helicopter explosion", "/hero-media/helicopter-explosion-sample.webp"],
 ].map(([source, title, poster], index) => ({ id: sampleMediaId("home", index + 1), source, title, poster }));
 const defaultPreviewIds = new Set(homePreviewSamples.map(sample => sample.id));
+const homeOpeningSampleId = sampleMediaId("home", "1797652694846-2805f3b1-d677-4010-8110-0c84db3959c9");
+const homeOpeningSample = {
+  id: homeOpeningSampleId,
+  video: homePreviewVideoUrl(homeOpeningSampleId, "home-sample-1df315f6-4f2a-46e8-bf36-cdcdb7dd7ef4.mp4"),
+};
 
 const copy = copyCatalog(`
 지금 만들기|Create now|今すぐ作成|立即创作|Créer maintenant
@@ -438,7 +443,8 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
     const initialSamplePoster = previews.find(preview => preview.preloading)?.poster;
     const editedSample = previews.find(preview => preview.id === editSampleId && preview.editor);
     const mainSample = studioLayout ? cardMedia.homeMainSample() : {};
-    const sequence = useSampleSequence({ scope: "home", cards: previews, main: mainSample, enabled: studioLayout, cycle: true, hold: sampleHover,
+    const initial = studioLayout && !cardMedia.hidden(homeOpeningSampleId) ? homeOpeningSample : undefined;
+    const sequence = useSampleSequence({ scope: "home", cards: previews, main: mainSample, initial, enabled: studioLayout, cycle: true, hold: sampleHover,
       moving: sampleMoving, blocked: busy || Boolean(fillComposer && result?.videoUrl) || cardMedia.sampleSaving || Boolean(editedSample) });
 
     React.useLayoutEffect(() => {
@@ -503,7 +509,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
             jsxs("div", { className: "home-create-sample-frame matched-workspace-frame", "data-custom-sample": Boolean(photo || clip) || undefined, children: [
               clip ? jsx("video", {
                 ...(onReady ? { muted: true, playsInline: true, preload: "metadata" } : sequence.video), src: clip,
-                poster: onReady ? undefined : sequence.active?.poster,
+                poster: onReady ? undefined : clip === homeOpeningSample.video ? "/hero-media/new-york-santa-poster.webp" : sequence.active?.poster,
                 "aria-labelledby": "home-create-sample-title", onLoadedMetadata: onReady, ...(onReady && { onError }),
               }, onReady ? "sample-draft" : sequence.active.id) : photo && jsx("img", { src: photo, alt: text("샘플 동영상"), onLoad: onReady, onError }, photo),
               clip && !onReady && jsx("button", { className: "card-preview-sound", type: "button",
@@ -518,7 +524,7 @@ export function createHomeScreens(React, jsx, jsxs, { SeedreamControls, NanoBana
               children: jsx(HomePreviewCarousel, {
               label: text("샘플 동영상"), previous: text("이전 샘플"), next: text("다음 샘플"),
               slideScope: previews.length > 3 ? "home" : undefined,
-              selectedIndex: previews.findIndex(preview => !onReady && preview.id === sequence.active?.id),
+              selectedIndex: sequence.starting ? -1 : previews.findIndex(preview => !onReady && preview.id === sequence.active?.id),
               paused: sequence.stopped || Boolean(onReady),
               onMovingChange: setSampleMoving,
               renderArrow: direction => icon(direction < 0 ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6", 16),

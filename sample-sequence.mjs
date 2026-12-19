@@ -1,7 +1,7 @@
 const introduction = "sample-introduction";
 
 export function createSampleSequence(React) {
-  return function useSampleSequence({ scope, cards, main, enabled, blocked = false, watchResult = false, cycle = false, hold = false, moving = false }) {
+  return function useSampleSequence({ scope, cards, main, initial, enabled, blocked = false, watchResult = false, cycle = false, hold = false, moving = false }) {
     const [selection, setSelection] = React.useState(null);
     const [visible, setVisible] = React.useState(() => !document.hidden);
     const [editing, setEditing] = React.useState(false);
@@ -13,7 +13,9 @@ export function createSampleSequence(React) {
     const section = React.useRef(null);
     const player = React.useRef(null);
     const available = enabled ? cards.filter(card => !card.preloading && (card.photo || card.video)) : [];
-    const active = enabled && (available.find(card => selection?.scope === scope && card.id === selection.id) ??
+    const selected = available.find(card => selection?.scope === scope && card.id === selection.id);
+    const starting = enabled && Boolean(initial && !selected);
+    const active = enabled && (selected ?? (starting ? available.find(card => card.id === initial.id) ?? initial : undefined) ??
       (cycle ? available[0] : undefined) ??
       ((main?.photo || main?.video) && (!available.length || (main.video || main.photo) !== (available[0].video || available[0].photo))
         ? { ...main, id: introduction } : available[0]));
@@ -134,7 +136,7 @@ export function createSampleSequence(React) {
     }
 
     return {
-      active, muted, stopped, select,
+      active, starting, muted, stopped, select,
       props: { ref: section },
       video: { ref: player, muted, loop: !next, playsInline: true, preload: "auto", onVolumeChange: event => setMuted(event.currentTarget.muted),
         ...(cycle && { onEnded: advance, onError: () => setFailedVideo(active?.video),
